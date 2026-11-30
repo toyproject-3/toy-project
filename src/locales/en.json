@@ -1,0 +1,344 @@
+{
+  "common": {
+    "next": "Next"
+  },
+  "onboarding": {
+    "language": {
+      "titleFirst": "Choose your",
+      "titleSecond": "language",
+      "descriptionFirst": "Ask in your preferred language",
+      "descriptionSecond": "and get translated answers.",
+      "accessibilityLabel": "Choose a language"
+    },
+    "role": {
+      "title": "What type of student are you?",
+      "description": "Your selection changes the Q&A experience.",
+      "exchange": {
+        "title": "International student",
+        "descriptionFirst": "Ask in your native language",
+        "descriptionSecond": "Get translated answers"
+      },
+      "local": {
+        "title": "Current student",
+        "descriptionFirst": "Read translated questions",
+        "descriptionSecond": "Answer in Korean"
+      }
+    },
+    "login": {
+      "greeting": "Welcome!",
+      "title": "Get started with your Google account",
+      "descriptionFirst": "Anyone with a Google account",
+      "descriptionSecond": "can get started.",
+      "button": "Sign in with Google",
+      "demoNote": "Demo sign-in is currently enabled · Google OAuth will be added later"
+    }
+  },
+  "home": {
+      "brand": "Sungshin Guide",
+      "qnaLabel": "Q&A",
+      "notifications": "Notifications",
+      "courseRegistration": "Course registration",
+      "banner": {
+        "titleFirst": "Course registration,",
+        "titleSecond": "practice ahead",
+        "description": "Practice queues & time limits",
+        "action": "Practice now"
+      },
+      "waitingTitle": "Questions waiting for answers",
+      "recentQuestions": "Recently posted",
+      "noQuestions": "There are no questions yet.",
+      "popularTitle": "Popular Sungshin Guide questions",
+      "popularDescription": "Questions students read most",
+      "categoryFilterLabel": "Popular question categories",
+      "categories": {
+        "all": "All",
+        "academic": "Academics",
+        "life": "Campus life"
+      },
+      "repliesCount": "Replies: {{count}}",
+      "aiAsk": "Ask AI",
+      "tabs": {
+        "home": "Home",
+        "course": "Courses",
+        "campus": "Campus",
+        "my": "My"
+      }
+  },
+  "coursePractice": {
+    "statusTime": "9:41",
+    "header": "Course registration practice",
+    "dday": "D-12",
+    "description": "Practice the real course registration flow",
+    "sequence": "Practice steps",
+    "steps": {
+      "search": {
+        "title": "Find courses",
+        "description": "Search courses from the course search menu",
+        "label": "STEP 1"
+      },
+      "basket": {
+        "title": "Save courses",
+        "description": "Save courses you plan to register for",
+        "label": "STEP 2"
+      },
+      "practice": {
+        "title": "Practice mode",
+        "description": "Time limits and queues, just like the real thing",
+        "label": "STEP 3"
+      }
+    },
+    "tipFirst": "Save courses ahead of time,",
+    "tipStrong": "then register faster",
+    "tipEnd": " in practice mode",
+    "start": "Start practicing",
+    "navigationLabel": "Bottom navigation",
+    "mode": {
+      "title": "How would you like to practice?",
+      "description": "Choose a course registration method",
+      "methodLabel": "Registration method",
+      "basket": "Register saved courses",
+      "basketDescription": "Register courses saved in your wishlist",
+      "courses": "Register offered courses",
+      "coursesDescription": "Search by course name (code) and register",
+      "difficulty": "Difficulty",
+      "difficultyDescription": "Queue size depends on the difficulty",
+      "difficultyLabel": "Practice difficulty",
+      "normalBadge": "Normal",
+      "normalQueue": "Dozens in queue",
+      "hardBadge": "Highly competitive",
+      "hardQueue": "Hundreds in queue",
+      "start": "Start practice"
+    },
+    "queue": {
+      "title": "Course registration opens soon",
+      "description": "You'll be taken to registration when it's your turn",
+      "positionLabel": "Queue position",
+      "ahead": "{{count}} people ahead",
+      "opening": "Opens in {{time}}",
+      "progressLabel": "Queue progress {{percent}}%"
+    },
+    "live": {
+      "timerBadge": "Practice {{time}}",
+      "summary": "Wishlist {{count}} courses",
+      "courseDetails": "{{day}} {{period}} · {{credits}} credits",
+      "apply": "Register",
+      "success": "Registered",
+      "failure": "Failed",
+      "empty": "There are no courses in your wishlist.",
+      "tabsLabel": "Practice registration menu",
+      "tabs": {
+        "basket": "Wishlist\nregister",
+        "courses": "Offered courses\nregister",
+        "history": "Registration\nhistory"
+      },
+      "reasons": {
+        "capacity": "Class is full",
+        "timeout": "Time expired"
+      },
+      "result": {
+        "title": "Registration results",
+        "summary": "{{success}} successful · {{failure}} failed",
+        "elapsed": "Time taken {{time}}",
+        "restart": "Practice again"
+      }
+    }
+  },
+  "courseSearch": {
+    "header": "Course wishlist",
+    "practiceBadge": "Practice",
+    "back": "Back",
+    "navigationLabel": "Course registration menu",
+    "tabs": {
+      "area": "By area",
+      "offered": "Courses",
+      "retake": "Retake"
+    },
+    "searchPlaceholder": "Course name (code)",
+    "add": "Add",
+    "added": "Added",
+    "empty": "No matching courses found.",
+    "categoryFilter": "Course areas",
+    "categories": {
+      "all": "All",
+      "major": "Major",
+      "general": "General"
+    },
+    "footer": {
+      "offered": "Courses",
+      "search": "Search",
+      "basket": "Wishlist",
+      "basketHistory": "History",
+      "registration": "Registration",
+      "registrationHistory": "History"
+    }
+  },
+  "courseBasket": {
+    "summary": "Wishlist {{count}} courses · {{credits}} credits",
+    "summary_one": "Wishlist {{count}} course · {{credits}} credits",
+    "summary_other": "Wishlist {{count}} courses · {{credits}} credits",
+    "courseCode": "Course code {{id}}",
+    "credit": "{{count}} credits",
+    "credit_one": "{{count}} credit",
+    "credit_other": "{{count}} credits",
+    "remove": "Cancel",
+    "empty": "There are no courses in your wishlist."
+  },
+  "courseMain": {
+    "header": "Course registration",
+    "studentInfo": "Student information",
+    "exchangeStudent": "Exchange student",
+    "menuLabel": "Course registration menu",
+    "noticeTitle": "Notices",
+    "noticeDescription": "Mobile course registration usage notices",
+    "noticeMessage": "There are no announcements yet.",
+    "lookupTitle": "Lookup",
+    "lookupDescription": "Offered course, wishlist, and registration lookup",
+    "lookupMessage": "Course lookup is coming soon.",
+    "basketTitle": "Add to wishlist",
+    "basketDescription": "View offered courses, add to wishlist, view or cancel saved courses",
+    "registrationTitle": "Registration",
+    "registrationDescription": "View or register wishlist and offered courses; view or cancel registration",
+    "confirm": "OK"
+  },
+  "qa01": {
+    "brand": "Sungshin Q&A",
+    "bottomNavLabel": "Bottom navigation",
+    "foreign": {
+      "titleFirst": "Campus questions,",
+      "titleSecond": "ask in your language",
+      "description": "AI translates for students.",
+      "searchPlaceholder": "{{name}}, what would you like to know?"
+    },
+    "student": {
+      "titleFirst": "Student questions,",
+      "titleSecond": "answer in Korean",
+      "description": "Replies appear in your language.",
+      "searchPlaceholder": "{{name}}, what question are you looking for?"
+    },
+    "filter": {
+      "accessibilityLabel": "Question categories",
+      "questionCount_one": "{{count}} question",
+      "questionCount_other": "{{count}} questions",
+      "answeredOnly": "Show answered only"
+    },
+    "categories": {
+      "all": "All",
+      "academic": "Study",
+      "life": "Life",
+      "courseRegistration": "Courses"
+    },
+    "empty": {
+      "title": "No questions yet",
+      "description": "Ask anything in your native language",
+      "askButton": "Ask question",
+      "completed": "No answered questions yet",
+      "category": "No questions in this category"
+    },
+    "search": {
+      "resultCount_one": "{{count}} result",
+      "resultCount_other": "{{count}} results",
+      "noResults": "No search results",
+      "noResultsDescription": "Try another search."
+    },
+    "card": {
+      "aiTranslation": "AI translated",
+      "noAnswer": "No answers yet. Be the first to respond!",
+      "answers_one": "{{count}} answer",
+      "answers_other": "{{count}} answers",
+      "likes_one": "{{count}} like",
+      "likes_other": "{{count}} likes"
+    },
+    "time": {
+      "minutesAgo_one": "{{count}} minute ago",
+      "minutesAgo_other": "{{count}} minutes ago",
+      "hoursAgo_one": "{{count}} hour ago",
+      "hoursAgo_other": "{{count}} hours ago",
+      "daysAgo_one": "{{count}} day ago",
+      "daysAgo_other": "{{count}} days ago",
+      "yesterday": "Yesterday",
+      "justNow": "Just now"
+    },
+    "dev": {
+      "emptyTest": "Empty test: {{state}}",
+      "on": "ON",
+      "off": "OFF"
+    }
+  },
+  "qa02": {
+    "detailTitle": "Question details",
+    "questionNotFound": "Question not found.",
+    "back": "Back",
+    "share": "Share",
+    "translationToggleLabel": "Original and translation",
+    "original": "Original",
+    "translation": "Translation",
+    "commentCount_one": "{{count}} comment",
+    "commentCount_other": "{{count}} comments",
+    "answerLabel": "Answers",
+    "studentAuthor": "Student {{name}}",
+    "answerInput": "Write an answer",
+    "commentInput": "Write a comment",
+    "commentSubmit": "Post comment",
+    "adopt": "Accept",
+    "adoptedBadge": "Accepted answer",
+    "cancel": "Cancel",
+    "culture": {
+      "title": "Cultural note",
+      "close": "Close cultural note",
+      "description": "Course add/drop period: the first week of classes when students can add or drop courses."
+    },
+    "adoption": {
+      "title": "Accept this answer?",
+      "descriptionFirst": "This answer will be highlighted",
+      "descriptionSecond": "for other students, too.",
+      "note": "This choice can't be changed later.",
+      "answerBy": "Answer from student {{name}}"
+    }
+  },
+  "qa04": {
+    "title": "Write an answer",
+    "questionBy": "International student {{name}}'s question",
+    "answerLabel": "Answer",
+    "answerPlaceholder": "Write your answer",
+    "characterCount": "{{count}} / {{min}} characters minimum",
+    "translationNote": "Automatically translated into the questioner's language ({{language}})",
+    "submit": "Post answer"
+  },
+  "qa03": {
+    "title": "Write a question",
+    "backToQuestions": "Back to questions",
+    "category": "Category",
+    "titleLabel": "Title",
+    "bodyLabel": "Question",
+    "titlePlaceholder": "Enter a question title",
+    "bodyPlaceholder": "Write your question (at least {{min}} characters)",
+    "titleCount": "{{count}} / {{max}} characters max",
+    "bodyCount": "{{count}} / {{min}} characters minimum",
+    "languageNotice": "Write in your native language; we'll translate it into Korean.",
+    "previewButton": "Preview translation",
+    "preview": {
+      "title": "Translation preview",
+      "confirmTitle": "Review the translation",
+      "description": "Review the original question and its Korean translation.",
+      "backToForm": "Back to edit question",
+      "sourceLanguage": "Original · {{language}}",
+      "koreanTranslation": "Korean translation",
+      "unsupported": "Demo translation unavailable · Showing the original text.",
+      "sameLanguage": "Korean questions are shown as written without translation.",
+      "edit": "Edit",
+      "submit": "Post question"
+    },
+    "loading": {
+      "titleFirst": "Translating {{name}}'s question",
+      "titleSecond": "into Korean",
+      "progress": "Translation in progress",
+      "cancel": "Cancel"
+    },
+    "complete": {
+      "title": "Your question is posted!",
+      "description": "Current students can now read and answer it.",
+      "list": "Question list",
+      "detail": "View question"
+    }
+  }
+}

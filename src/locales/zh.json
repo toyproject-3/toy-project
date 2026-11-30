@@ -1,0 +1,340 @@
+{
+  "common": {
+    "next": "下一步"
+  },
+  "onboarding": {
+    "language": {
+      "titleFirst": "请选择您要使用的",
+      "titleSecond": "语言",
+      "descriptionFirst": "使用所选语言提问，",
+      "descriptionSecond": "并查看翻译后的回答。",
+      "accessibilityLabel": "选择语言"
+    },
+    "role": {
+      "title": "您是哪类学生？",
+      "description": "您的选择会影响问答页面的显示。",
+      "exchange": {
+        "title": "留学生",
+        "descriptionFirst": "使用母语提问",
+        "descriptionSecond": "查看翻译后的回答"
+      },
+      "local": {
+        "title": "在校生",
+        "descriptionFirst": "查看翻译后的问题",
+        "descriptionSecond": "用韩语回答"
+      }
+    },
+    "login": {
+      "greeting": "欢迎！",
+      "title": "使用 Google 账号开始",
+      "descriptionFirst": "拥有 Google 账号即可",
+      "descriptionSecond": "开始使用。",
+      "button": "使用 Google 账号登录",
+      "demoNote": "当前为演示登录 · 后续将接入 Google OAuth"
+    }
+  },
+  "home": {
+      "brand": "成信指南",
+      "qnaLabel": "问答",
+      "notifications": "通知",
+      "courseRegistration": "选课",
+      "banner": {
+        "titleFirst": "选课，",
+        "titleSecond": "提前练习",
+        "description": "练习排队与时间限制",
+        "action": "立即练习"
+      },
+      "waitingTitle": "等待回答的问题",
+      "recentQuestions": "最新问题",
+      "noQuestions": "暂时还没有问题。",
+      "popularTitle": "成信指南热门问题",
+      "popularDescription": "留学生浏览最多的问题",
+      "categoryFilterLabel": "热门问题分类",
+      "categories": {
+        "all": "全部",
+        "academic": "学业",
+        "life": "校园生活"
+      },
+      "repliesCount": "回答：{{count}}",
+      "aiAsk": "向 AI 提问",
+      "tabs": {
+        "home": "首页",
+        "course": "选课",
+        "campus": "校园",
+        "my": "我的"
+      }
+  },
+  "coursePractice": {
+    "statusTime": "9:41",
+    "header": "选课练习",
+    "dday": "D-12",
+    "description": "按照与实际选课相同的顺序进行练习",
+    "sequence": "练习步骤",
+    "steps": {
+      "search": {
+        "title": "查找课程",
+        "description": "在课程查询中搜索可选课程",
+        "label": "STEP 1"
+      },
+      "basket": {
+        "title": "加入关注课程",
+        "description": "提前保存计划申请的课程",
+        "label": "STEP 2"
+      },
+      "practice": {
+        "title": "实战模式",
+        "description": "体验真实的时间限制与排队",
+        "label": "STEP 3"
+      }
+    },
+    "tipFirst": "提前保存课程，",
+    "tipStrong": "实战时就能更快",
+    "tipEnd": " 完成申请",
+    "start": "开始练习",
+    "navigationLabel": "底部导航",
+    "mode": {
+      "title": "想如何练习？",
+      "description": "选择一种实际选课方式",
+      "methodLabel": "选课方式",
+      "basket": "申请关注课程",
+      "basketDescription": "申请已加入关注列表的课程",
+      "courses": "申请开设课程",
+      "coursesDescription": "按课程名称（代码）搜索后直接申请",
+      "difficulty": "难度",
+      "difficultyDescription": "等待人数会因难度而异",
+      "difficultyLabel": "练习难度",
+      "normalBadge": "普通",
+      "normalQueue": "数十人等待",
+      "hardBadge": "竞争激烈",
+      "hardQueue": "数百人等待",
+      "start": "开始练习"
+    },
+    "queue": {
+      "title": "选课即将开始",
+      "description": "轮到你时将自动进入选课",
+      "positionLabel": "排队顺序",
+      "ahead": "前方还有 {{count}} 人",
+      "opening": "开放倒计时 {{time}}",
+      "progressLabel": "排队进度 {{percent}}%"
+    },
+    "live": {
+      "timerBadge": "练习 {{time}}",
+      "summary": "关注课程 {{count}} 门",
+      "courseDetails": "{{day}} {{period}} · {{credits}} 学分",
+      "apply": "申请",
+      "success": "申请完成",
+      "failure": "申请失败",
+      "empty": "关注列表中没有课程。",
+      "tabsLabel": "实战选课菜单",
+      "tabs": {
+        "basket": "关注课程\n申请",
+        "courses": "开设课程\n申请",
+        "history": "选课记录\n查询"
+      },
+      "reasons": {
+        "capacity": "名额已满",
+        "timeout": "时间已到"
+      },
+      "result": {
+        "title": "申请结果",
+        "summary": "成功 {{success}} 门 · 失败 {{failure}} 门",
+        "elapsed": "用时 {{time}}",
+        "restart": "再次练习"
+      }
+    }
+  },
+  "courseSearch": {
+    "header": "关注课程",
+    "practiceBadge": "练习",
+    "back": "返回",
+    "navigationLabel": "选课菜单",
+    "tabs": {
+      "area": "分类",
+      "offered": "开设课程",
+      "retake": "重修"
+    },
+    "searchPlaceholder": "输入课程名称（代码）",
+    "add": "添加",
+    "added": "已添加",
+    "empty": "没有找到课程数据。",
+    "categoryFilter": "课程分类",
+    "categories": {
+      "all": "全部",
+      "major": "专业",
+      "general": "通识"
+    },
+    "footer": {
+      "offered": "开设课程",
+      "search": "查询",
+      "basket": "关注课程",
+      "basketHistory": "历史记录",
+      "registration": "选课",
+      "registrationHistory": "记录"
+    }
+  },
+  "courseBasket": {
+    "summary": "关注课程 {{count}} 门 · {{credits}} 学分",
+    "courseCode": "课程编号 {{id}}",
+    "credit": "{{count}} 学分",
+    "remove": "取消",
+    "empty": "关注课程中还没有课程。"
+  },
+  "courseMain": {
+    "header": "选课",
+    "studentInfo": "学生信息",
+    "exchangeStudent": "交换生",
+    "menuLabel": "选课菜单",
+    "noticeTitle": "公告",
+    "noticeDescription": "查看手机选课使用注意事项",
+    "noticeMessage": "目前没有可查看的公告。",
+    "lookupTitle": "查询",
+    "lookupDescription": "查询开设课程、关注课程和选课记录",
+    "lookupMessage": "查询功能正在准备中。",
+    "basketTitle": "添加关注课程",
+    "basketDescription": "查询开设课程并添加关注课程，查看或取消关注",
+    "registrationTitle": "选课",
+    "registrationDescription": "查询或选课关注课程及开设课程，并查询或取消选课",
+    "confirm": "确认"
+  },
+  "qa01": {
+    "brand": "成信问答",
+    "bottomNavLabel": "底部导航",
+    "foreign": {
+      "titleFirst": "关于校园生活的问题，",
+      "titleSecond": "用母语提问",
+      "description": "AI 会翻译后转交给在校生",
+      "searchPlaceholder": "{{name}}，有什么想了解的？"
+    },
+    "student": {
+      "titleFirst": "留学生的问题，",
+      "titleSecond": "请用韩语回答",
+      "description": "回答会翻译成提问者的语言",
+      "searchPlaceholder": "{{name}}，你在找什么问题？"
+    },
+    "filter": {
+      "accessibilityLabel": "问题分类",
+      "questionCount_one": "{{count}} 个问题",
+      "questionCount_other": "{{count}} 个问题",
+      "answeredOnly": "只看已回答"
+    },
+    "categories": {
+      "all": "全部",
+      "academic": "学业",
+      "life": "生活",
+      "courseRegistration": "选课"
+    },
+    "empty": {
+      "title": "还没有问题",
+      "description": "用母语提出你想了解的问题",
+      "askButton": "提问",
+      "completed": "还没有已回答的问题",
+      "category": "此分类下暂无问题"
+    },
+    "search": {
+      "resultCount_one": "搜索结果：{{count}}",
+      "resultCount_other": "搜索结果：{{count}}",
+      "noResults": "没有搜索结果",
+      "noResultsDescription": "请尝试其他搜索内容。"
+    },
+    "card": {
+      "aiTranslation": "AI 翻译",
+      "noAnswer": "还没有回答，期待第一个回答！",
+      "answers_one": "{{count}} 个回答",
+      "answers_other": "{{count}} 个回答",
+      "likes_one": "{{count}} 个赞",
+      "likes_other": "{{count}} 个赞"
+    },
+    "time": {
+      "minutesAgo_one": "{{count}} 分钟前",
+      "minutesAgo_other": "{{count}} 分钟前",
+      "hoursAgo_one": "{{count}} 小时前",
+      "hoursAgo_other": "{{count}} 小时前",
+      "daysAgo_one": "{{count}} 天前",
+      "daysAgo_other": "{{count}} 天前",
+      "yesterday": "昨天",
+      "justNow": "刚刚"
+    },
+    "dev": {
+      "emptyTest": "空状态：{{state}}",
+      "on": "开",
+      "off": "关"
+    }
+  },
+  "qa02": {
+    "detailTitle": "问题详情",
+    "questionNotFound": "找不到该问题。",
+    "back": "返回",
+    "share": "分享",
+    "translationToggleLabel": "原文和译文",
+    "original": "原文",
+    "translation": "译文",
+    "commentCount_one": "{{count}} 条评论",
+    "commentCount_other": "{{count}} 条评论",
+    "answerLabel": "回答",
+    "studentAuthor": "在校生 {{name}}",
+    "answerInput": "填写回答",
+    "commentInput": "写下评论",
+    "commentSubmit": "发布评论",
+    "adopt": "采纳",
+    "adoptedBadge": "已采纳回答",
+    "cancel": "取消",
+    "culture": {
+      "title": "文化说明",
+      "close": "关闭文化说明",
+      "description": "选课调整期：开学后约一周内可以添加或取消课程。"
+    },
+    "adoption": {
+      "title": "要采纳这个回答吗？",
+      "descriptionFirst": "采纳后，其他同学也能",
+      "descriptionSecond": "看到这个有帮助的回答",
+      "note": "采纳后无法更改。",
+      "answerBy": "在校生 {{name}} 的回答"
+    }
+  },
+  "qa04": {
+    "title": "撰写回答",
+    "questionBy": "留学生{{name}}的问题",
+    "answerLabel": "回答",
+    "answerPlaceholder": "请输入回答",
+    "characterCount": "{{count}} / 至少 {{min}} 个字符",
+    "translationNote": "会自动翻译成提问者的语言（{{language}}）",
+    "submit": "发布"
+  },
+  "qa03": {
+    "title": "撰写问题",
+    "backToQuestions": "返回问题列表",
+    "category": "分类",
+    "titleLabel": "标题",
+    "bodyLabel": "内容",
+    "titlePlaceholder": "请输入问题标题",
+    "bodyPlaceholder": "请输入问题内容（至少 {{min}} 字）",
+    "titleCount": "{{count}} / 最多 {{max}} 字",
+    "bodyCount": "{{count}} / 至少 {{min}} 字",
+    "languageNotice": "请用母语轻松提问，我们会翻译成韩语。",
+    "previewButton": "预览翻译",
+    "preview": {
+      "title": "翻译预览",
+      "confirmTitle": "请确认翻译内容",
+      "description": "请查看问题原文和韩语译文。",
+      "backToForm": "返回修改问题",
+      "sourceLanguage": "原文 · {{language}}",
+      "koreanTranslation": "韩语译文",
+      "unsupported": "此内容暂无演示翻译 · 已显示原文。",
+      "sameLanguage": "韩语问题无需翻译，将显示原文。",
+      "edit": "修改",
+      "submit": "发布问题"
+    },
+    "loading": {
+      "titleFirst": "正在将 {{name}} 的问题",
+      "titleSecond": "翻译成韩语",
+      "progress": "正在翻译",
+      "cancel": "取消"
+    },
+    "complete": {
+      "title": "问题已发布！",
+      "description": "在校生现在可以查看并回答你的问题。",
+      "list": "返回列表",
+      "detail": "查看问题详情"
+    }
+  }
+}

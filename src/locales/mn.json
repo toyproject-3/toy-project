@@ -1,0 +1,340 @@
+{
+  "common": {
+    "next": "Дараах"
+  },
+  "onboarding": {
+    "language": {
+      "titleFirst": "Хэрэглэх хэлээ",
+      "titleSecond": "сонгоно уу",
+      "descriptionFirst": "Өөрийн сонгосон хэлээр асууж,",
+      "descriptionSecond": "орчуулсан хариулт аваарай.",
+      "accessibilityLabel": "Хэл сонгох"
+    },
+    "role": {
+      "title": "Та ямар төрлийн оюутан бэ?",
+      "description": "Таны сонголтоос хамааран асуулт, хариултын дэлгэц өөрчлөгдөнө.",
+      "exchange": {
+        "title": "Гадаад оюутан",
+        "descriptionFirst": "Эх хэлээрээ асуулт асууж",
+        "descriptionSecond": "орчуулсан хариулт авах"
+      },
+      "local": {
+        "title": "Дотоодын оюутан",
+        "descriptionFirst": "Орчуулсан асуултыг уншиж",
+        "descriptionSecond": "солонгосоор хариулах"
+      }
+    },
+    "login": {
+      "greeting": "Тавтай морил!",
+      "title": "Google бүртгэлээр эхэлцгээе",
+      "descriptionFirst": "Google бүртгэлтэй хүн бүр",
+      "descriptionSecond": "эхэлж болно.",
+      "button": "Google бүртгэлээр нэвтрэх",
+      "demoNote": "Одоогоор демо нэвтрэлт ашиглаж байна · Google OAuth-г дараа нь холбоно"
+    }
+  },
+  "home": {
+      "brand": "Сүншинь гайд",
+      "qnaLabel": "Q&A",
+      "notifications": "Мэдэгдэл",
+      "courseRegistration": "Хичээл сонголт",
+      "banner": {
+        "titleFirst": "Хичээл сонголтоо",
+        "titleSecond": "урьдчилан туршаарай",
+        "description": "Дараалал, цагийг туршиж үзээрэй",
+        "action": "Одоо турших"
+      },
+      "waitingTitle": "Хариулт хүлээж буй асуулт",
+      "recentQuestions": "Шинээр нэмэгдсэн",
+      "noQuestions": "Одоогоор асуулт алга.",
+      "popularTitle": "Сүншинь гарын авлагын түгээмэл асуулт",
+      "popularDescription": "Оюутнуудын хамгийн их үзсэн асуултууд",
+      "categoryFilterLabel": "Түгээмэл асуултын ангилал",
+      "categories": {
+        "all": "Бүгд",
+        "academic": "Сургалт",
+        "life": "Оюутны амьдрал"
+      },
+      "repliesCount": "Хариулт: {{count}}",
+      "aiAsk": "AI-аас асуух",
+      "tabs": {
+        "home": "Нүүр",
+        "course": "Хичээл",
+        "campus": "Кампус",
+        "my": "Миний"
+      }
+  },
+  "coursePractice": {
+    "statusTime": "9:41",
+    "header": "Хичээл сонголтын дадлага",
+    "dday": "D-12",
+    "description": "Бодит дарааллаар дадлага хийгээрэй",
+    "sequence": "Дадлагын алхмууд",
+    "steps": {
+      "search": {
+        "title": "Хичээл хайх",
+        "description": "Хичээл хайх цэснээс сонголтоо хайна уу",
+        "label": "STEP 1"
+      },
+      "basket": {
+        "title": "Хичээл хадгалах",
+        "description": "Бүртгүүлэх хичээлээ урьдчилан хадгалаарай",
+        "label": "STEP 2"
+      },
+      "practice": {
+        "title": "Бодит горим",
+        "description": "Цагийн хязгаар, дарааллыг бодитоор туршаарай",
+        "label": "STEP 3"
+      }
+    },
+    "tipFirst": "Хичээлээ урьдчилан хадгалбал,",
+    "tipStrong": "бодит горимд илүү хурдан",
+    "tipEnd": " бүртгүүлэх боломжтой",
+    "start": "Дадлага эхлүүлэх",
+    "navigationLabel": "Доод цэс",
+    "mode": {
+      "title": "Хэрхэн дадлага хийх вэ?",
+      "description": "Бодит хичээл сонгох аргуудаас сонгоно уу",
+      "methodLabel": "Хичээл сонгох арга",
+      "basket": "Хадгалсан хичээлээ бүртгүүлэх",
+      "basketDescription": "Сонирхсон жагсаалтад хадгалсан хичээлээ бүртгүүлнэ",
+      "courses": "Нээлттэй хичээл бүртгүүлэх",
+      "coursesDescription": "Хичээлийн нэр (код)-оор хайж бүртгүүлнэ",
+      "difficulty": "Хэцүү байдал",
+      "difficultyDescription": "Дараалалд хүлээх хүний тоо өөр байна",
+      "difficultyLabel": "Дадлагын түвшин",
+      "normalBadge": "Энгийн",
+      "normalQueue": "Хэдэн арван хүн хүлээнэ",
+      "hardBadge": "Өрсөлдөөнтэй",
+      "hardQueue": "Хэдэн зуун хүн хүлээнэ",
+      "start": "Дадлага эхлүүлэх"
+    },
+    "queue": {
+      "title": "Хичээл сонголт удахгүй эхэлнэ",
+      "description": "Таны ээлж болоход сонголт автоматаар эхэлнэ",
+      "positionLabel": "Дарааллын дугаар",
+      "ahead": "Таны өмнө {{count}} хүн",
+      "opening": "Эхлэхэд {{time}}",
+      "progressLabel": "Дарааллын явц {{percent}}%"
+    },
+    "live": {
+      "timerBadge": "Дадлага {{time}}",
+      "summary": "Хадгалсан хичээл {{count}}",
+      "courseDetails": "{{day}} {{period}} · {{credits}} кредит",
+      "apply": "Бүртгүүлэх",
+      "success": "Амжилттай бүртгэгдлээ",
+      "failure": "Бүртгэж чадсангүй",
+      "empty": "Хадгалсан хичээл байхгүй байна.",
+      "tabsLabel": "Бодит хичээл сонголтын цэс",
+      "tabs": {
+        "basket": "Хадгалсан хичээл\nбүртгүүлэх",
+        "courses": "Нээлттэй хичээл\nбүртгүүлэх",
+        "history": "Бүртгэлийн\nтүүх"
+      },
+      "reasons": {
+        "capacity": "Суудал дүүрсэн",
+        "timeout": "Хугацаа дууссан"
+      },
+      "result": {
+        "title": "Бүртгэлийн үр дүн",
+        "summary": "{{success}} амжилттай · {{failure}} амжилтгүй",
+        "elapsed": "Зарцуулсан хугацаа {{time}}",
+        "restart": "Дахин дадлага хийх"
+      }
+    }
+  },
+  "courseSearch": {
+    "header": "Сонирхсон хичээл",
+    "practiceBadge": "Дадлага",
+    "back": "Буцах",
+    "navigationLabel": "Хичээл сонголтын цэс",
+    "tabs": {
+      "area": "Бүсээр",
+      "offered": "Нээлттэй",
+      "retake": "Дахин"
+    },
+    "searchPlaceholder": "Хичээлийн нэр (код)",
+    "add": "Нэмэх",
+    "added": "Нэмсэн",
+    "empty": "Хичээл олдсонгүй.",
+    "categoryFilter": "Хичээлийн бүс",
+    "categories": {
+      "all": "Бүгд",
+      "major": "Мэргэжлийн",
+      "general": "Ерөнхий"
+    },
+    "footer": {
+      "offered": "Нээлттэй хичээл",
+      "search": "Хайх",
+      "basket": "Сонирхсон",
+      "basketHistory": "Түүх",
+      "registration": "Хичээл",
+      "registrationHistory": "Түүх"
+    }
+  },
+  "courseBasket": {
+    "summary": "Сонирхсон хичээл {{count}} · {{credits}} кредит",
+    "courseCode": "Хичээлийн код {{id}}",
+    "credit": "{{count}} кредит",
+    "remove": "Болих",
+    "empty": "Сонирхсон хичээлийн жагсаалт хоосон байна."
+  },
+  "courseMain": {
+    "header": "Хичээл сонголт",
+    "studentInfo": "Оюутны мэдээлэл",
+    "exchangeStudent": "Солилцооны оюутан",
+    "menuLabel": "Хичээл сонголтын цэс",
+    "noticeTitle": "Мэдэгдэл",
+    "noticeDescription": "Гар утсаар хичээл сонгох зааврыг үзнэ үү",
+    "noticeMessage": "Одоогоор зарлал байхгүй байна.",
+    "lookupTitle": "Хайлт",
+    "lookupDescription": "Нээлттэй, сонирхсон болон сонгосон хичээл хайх",
+    "lookupMessage": "Хайлт хийх боломжийг бэлдэж байна.",
+    "basketTitle": "Сонирхсон хичээлд нэмэх",
+    "basketDescription": "Нээлттэй хичээл хайж, сонирхсон жагсаалтад нэмэх эсвэл цуцлах",
+    "registrationTitle": "Хичээл сонголт",
+    "registrationDescription": "Сонирхсон болон нээлттэй хичээл сонгох, бүртгэлийг харах эсвэл цуцлах",
+    "confirm": "Ойлголоо"
+  },
+  "qa01": {
+    "brand": "Сүншинь Q&A",
+    "bottomNavLabel": "Доод цэс",
+    "foreign": {
+      "titleFirst": "Сургуулийн тухай",
+      "titleSecond": "эх хэлээрээ асуу",
+      "description": "AI орчуулж хүргэнэ",
+      "searchPlaceholder": "{{name}} аа, танд юу сонирхолтой байна вэ?"
+    },
+    "student": {
+      "titleFirst": "Гадаад оюутны",
+      "titleSecond": "Асуултад хариул",
+      "description": "Солонгос хариулт таны хэлээр",
+      "searchPlaceholder": "{{name}} ээ, ямар асуулт хайж байна вэ?"
+    },
+    "filter": {
+      "accessibilityLabel": "Асуултын ангилал",
+      "questionCount_one": "{{count}} асуулт",
+      "questionCount_other": "{{count}} асуулт",
+      "answeredOnly": "Зөвхөн хариулттайг харах"
+    },
+    "categories": {
+      "all": "Бүгд",
+      "academic": "Хичээл",
+      "life": "Амьдрал",
+      "courseRegistration": "Курс"
+    },
+    "empty": {
+      "title": "Одоогоор асуулт алга",
+      "description": "Эх хэлээрээ сонирхсон зүйлээ асуугаарай",
+      "askButton": "Асуух",
+      "completed": "Хариулттай асуулт алга",
+      "category": "Энэ ангилалд асуулт алга"
+    },
+    "search": {
+      "resultCount_one": "Хайлтын үр дүн: {{count}}",
+      "resultCount_other": "Хайлтын үр дүн: {{count}}",
+      "noResults": "Хайлтын үр дүн олдсонгүй",
+      "noResultsDescription": "Өөр үгээр хайж үзнэ үү."
+    },
+    "card": {
+      "aiTranslation": "AI орчуулга",
+      "noAnswer": "Одоогоор хариулт алга. Эхний хариултыг хүлээж байна!",
+      "answers_one": "{{count}} хариулт",
+      "answers_other": "{{count}} хариулт",
+      "likes_one": "{{count}} лайк",
+      "likes_other": "{{count}} лайк"
+    },
+    "time": {
+      "minutesAgo_one": "{{count}} минутын өмнө",
+      "minutesAgo_other": "{{count}} минутын өмнө",
+      "hoursAgo_one": "{{count}} цагийн өмнө",
+      "hoursAgo_other": "{{count}} цагийн өмнө",
+      "daysAgo_one": "{{count}} өдрийн өмнө",
+      "daysAgo_other": "{{count}} өдрийн өмнө",
+      "yesterday": "Өчигдөр",
+      "justNow": "Саяхан"
+    },
+    "dev": {
+      "emptyTest": "Хоосон тест: {{state}}",
+      "on": "Асаалттай",
+      "off": "Унтраалттай"
+    }
+  },
+  "qa02": {
+    "detailTitle": "Асуултын дэлгэрэнгүй",
+    "questionNotFound": "Асуулт олдсонгүй.",
+    "back": "Буцах",
+    "share": "Хуваалцах",
+    "translationToggleLabel": "Эх хувилбар ба орчуулга",
+    "original": "Эх хувилбар",
+    "translation": "Орчуулга",
+    "commentCount_one": "{{count}} сэтгэгдэл",
+    "commentCount_other": "{{count}} сэтгэгдэл",
+    "answerLabel": "Хариултууд",
+    "studentAuthor": "Оюутан {{name}}",
+    "answerInput": "Хариулт бичих",
+    "commentInput": "Сэтгэгдэл бичих",
+    "commentSubmit": "Сэтгэгдэл нийтлэх",
+    "adopt": "Сонгох",
+    "adoptedBadge": "Сонгосон хариулт",
+    "cancel": "Болих",
+    "culture": {
+      "title": "Соёлын тайлбар",
+      "close": "Соёлын тайлбарыг хаах",
+      "description": "Хичээл нэмэх, хасах хугацаа: хичээл эхэлснээс хойш ойролцоогоор 7 хоногийн дотор хичээл нэмэх эсвэл хасах боломжтой."
+    },
+    "adoption": {
+      "title": "Энэ хариултыг сонгох уу?",
+      "descriptionFirst": "Сонгосон хариулт",
+      "descriptionSecond": "бусад оюутнуудад ч тусална.",
+      "note": "Сонгосон хариултыг дараа нь өөрчлөх боломжгүй.",
+      "answerBy": "Оюутан {{name}}-ы хариулт"
+    }
+  },
+  "qa04": {
+    "title": "Хариулт бичих",
+    "questionBy": "Гадаад оюутан {{name}}-ын асуулт",
+    "answerLabel": "Хариулт",
+    "answerPlaceholder": "Хариултаа бичнэ үү",
+    "characterCount": "{{count}} / хамгийн багадаа {{min}} тэмдэгт",
+    "translationNote": "Асуулт асуусан хүний хэл ({{language}}) рүү автоматаар орчуулагдана",
+    "submit": "Илгээх"
+  },
+  "qa03": {
+    "title": "Асуулт бичих",
+    "backToQuestions": "Асуултын жагсаалт руу буцах",
+    "category": "Ангилал",
+    "titleLabel": "Гарчиг",
+    "bodyLabel": "Агуулга",
+    "titlePlaceholder": "Асуултын гарчгаа бичнэ үү",
+    "bodyPlaceholder": "Асуултаа дор хаяж {{min}} тэмдэгтээр бичнэ үү",
+    "titleCount": "{{count}} / дээд тал нь {{max}} тэмдэгт",
+    "bodyCount": "{{count}} / хамгийн багадаа {{min}} тэмдэгт",
+    "languageNotice": "Эх хэлээрээ чөлөөтэй бичээрэй, бид солонгос хэл рүү орчуулна.",
+    "previewButton": "Орчуулгыг урьдчилан харах",
+    "preview": {
+      "title": "Орчуулгын урьдчилсан харагдац",
+      "confirmTitle": "Орчуулгаа шалгана уу",
+      "description": "Асуултын эх бичвэр болон солонгос орчуулгыг шалгана уу.",
+      "backToForm": "Асуултаа засах руу буцах",
+      "sourceLanguage": "Эх бичвэр · {{language}}",
+      "koreanTranslation": "Солонгос орчуулга",
+      "unsupported": "Демо орчуулга байхгүй · Эх бичвэрийг хэвээр харууллаа.",
+      "sameLanguage": "Солонгос асуултыг орчуулахгүйгээр эхээр нь харуулна.",
+      "edit": "Засах",
+      "submit": "Асуулт нийтлэх"
+    },
+    "loading": {
+      "titleFirst": "{{name}}-ын асуултыг",
+      "titleSecond": "солонгос хэл рүү орчуулж байна",
+      "progress": "Орчуулж байна",
+      "cancel": "Цуцлах"
+    },
+    "complete": {
+      "title": "Таны асуулт нийтлэгдлээ!",
+      "description": "Дотоодын оюутнууд таны асуултыг уншиж, хариулах боломжтой.",
+      "list": "Жагсаалт руу",
+      "detail": "Асуултын дэлгэрэнгүйг харах"
+    }
+  }
+}

@@ -1,0 +1,131 @@
+.app-shell.on03-shell {
+  padding-bottom: 0;
+}
+
+.on03-header-spacer {
+  height: 40px;
+}
+
+.on03-welcome {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+}
+
+.on03-mascot {
+  display: block;
+  width: 157px;
+  height: 230px;
+  object-fit: contain;
+}
+
+.on03-progress-dots {
+  display: flex;
+  height: 58px;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 28px 0 24px;
+}
+
+.on03-progress-dots span {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 3px;
+  background: #d4d4dc;
+}
+
+.on03-progress-dots span.active {
+  width: 18px;
+  flex-basis: 18px;
+  background: #6b36e8;
+}
+
+.on03-title {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  color: #191919;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.44px;
+  line-height: 32px;
+  text-align: center;
+}
+
+.on03-description-spacer {
+  height: 10px;
+}
+
+.on03-description {
+  display: flex;
+  flex-direction: column;
+  width: 179px;
+  margin: 0;
+  color: #868692;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: -0.3px;
+  line-height: 23px;
+  text-align: center;
+}
+
+.on03-description span {
+  white-space: nowrap;
+}
+
+.on03-login-actions {
+  position: fixed;
+  z-index: 8;
+  bottom: calc(34px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  display: flex;
+  width: min(350px, calc(100vw - 40px));
+  flex-direction: column;
+  gap: 10px;
+  transform: translateX(-50%);
+}
+
+.on03-google-button {
+  display: flex;
+  width: 100%;
+  height: 56px;
+  flex: 0 0 56px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid #d4d4dc;
+  border-radius: 10px;
+  background: #fff;
+  color: #191919;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.34px;
+  line-height: 24px;
+}
+
+.on03-google-button:focus-visible {
+  outline: 2px solid #6b36e8;
+  outline-offset: 3px;
+}
+
+.on03-google-button img {
+  display: block;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  object-fit: contain;
+}
+
+.on03-login-note {
+  width: 100%;
+  margin: 0;
+  color: #868692;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.24px;
+  line-height: 17px;
+  text-align: center;
+  white-space: nowrap;
+}
