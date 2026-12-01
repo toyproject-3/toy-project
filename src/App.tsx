@@ -1,7 +1,7 @@
 import {Fragment,useEffect,useRef,useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {Link,NavLink,Navigate,Route,Routes,useLocation,useNavigate,useParams} from 'react-router-dom';
-import {Bell,BookOpen,ChevronLeft,ChevronRight,Clock,GraduationCap,Home as HomeIcon,LibraryBig,MessageCircle,Search,UserRound} from 'lucide-react';
+import {Bell,BookOpen,ChevronLeft,ChevronRight,GraduationCap,Home as HomeIcon,LibraryBig,MessageCircle,Search,UserRound,X} from 'lucide-react';
 import {initialQuestions,languageNames,sampleCourses,supportedLanguages,type Course,type Language,type Question,type Role} from './data';
 import {translateQuestionToKorean,type QuestionTranslationResult} from './questionTranslationService';
 import i18n from './i18n';
@@ -58,12 +58,22 @@ import cr02EmptySearchIcon from './assets/figma/cr02-empty-search.svg';
 import crMainGearIcon from './assets/figma/cr-main-gear.svg';
 import crMainBellIcon from './assets/figma/cr-main-bell.svg';
 import crMainChevronRightIcon from './assets/figma/cr-main-chevron-right.svg';
+import my01BellIcon from './assets/figma/my01-bell.svg';
+import my01ChevronRightIcon from './assets/figma/my01-chevron-right.svg';
+import my01GearIcon from './assets/figma/my01-gear.svg';
+import my01GlobeIcon from './assets/figma/my01-globe.svg';
+import my01ProfileTabIcon from './assets/figma/my01-tab-profile.svg';
+import my01ShortcutChatIcon from './assets/figma/my01-shortcut-chat.svg';
+import my03BackIcon from './assets/figma/my03-back.svg';
+import my03ChevronRightIcon from './assets/figma/my03-chevron-right.svg';
 import crMainLookupIcon from './assets/figma/cr-main-lookup.svg';
 import crMainCartIcon from './assets/figma/cr-main-cart.svg';
 import crMainRegisterIcon from './assets/figma/cr-main-register.svg';
 import ForeignQnaDetail from './ForeignQnaDetail';
 import StudentAnswerPage from './StudentAnswerPage';
 import './home.css';
+import './my01.css';
+import './my02.css';
 import './on01.css';
 import './on02.css';
 import './on03.css';
@@ -77,11 +87,14 @@ import './cr02.css';
 import './cr04.css';
 import './cr05.css';
 import './cr05-registration.css';
+import './my03.css';
 
 type Session={language:Language;role:Role;name:string};
 type QuestionDraft=Pick<Question,'category'|'title'|'body'>;
 const languageSubtitles:Record<Language,string>={en:'영어',zh:'중국어',mn:'몽골어',ko:'Korean'};
+const myLanguageOptions:readonly Language[]=['ko','en','zh','mn'];
 const identity=(s:Session)=>s.role==='local'?'김성신':s.name;
+const myProfileMock:Record<Role,{name:string;email:string}>={exchange:{name:'Nguyen An',email:'an.nguyen@gmail.com'},local:{name:'김성신',email:'sungshin.kim@gmail.com'}};
 function App(){
  const [session,setSession]=useState<Session|null>(null);
  const [onboardingLang,setOnboardingLang]=useState<Language>(()=>supportedLanguages.find(language=>language===i18n.language)??'ko');
@@ -92,8 +105,11 @@ function App(){
  const [notifications,setNotifications]=useState<number[]>([1]);
  const navigate=useNavigate();
  const location=useLocation();
- const changeOnboardingLanguage=(language:Language)=>{setOnboardingLang(language);void i18n.changeLanguage(language)};
+ const changeLanguage=(language:Language)=>{setOnboardingLang(language);setSession(current=>current?{...current,language}:current);void i18n.changeLanguage(language)};
  const homeActive=Boolean(session&&location.pathname==='/');
+ const myActive=Boolean(session&&location.pathname==='/my');
+ const myActivityActive=Boolean(session&&location.pathname==='/my/activity');
+ const myLanguageActive=Boolean(session&&location.pathname==='/my/language');
  const on01Active=Boolean(!session&&location.pathname==='/welcome');
  const on02Active=Boolean(!session&&location.pathname==='/role');
  const on03Active=Boolean(!session&&location.pathname==='/login');
@@ -107,12 +123,12 @@ function App(){
  const addAnswer=(qid:number,text:string)=>{setQuestions(prev=>prev.map(q=>q.id===qid?{...q,answers:[...q.answers,{id:Date.now(),author:identity(session!),text,translation:text,likes:0}]}:q));setNotifications(prev=>[qid,...prev.filter(x=>x!==qid)])};
  const adopt=(qid:number,aid:number)=>setQuestions(prev=>prev.map(q=>q.id!==qid||q.acceptedId!==undefined||!q.answers.some(answer=>answer.id===aid)?q:{...q,acceptedId:aid}));
  const like=(qid:number,aid?:number)=>setQuestions(prev=>prev.map(q=>q.id!==qid?q:aid?{...q,answers:q.answers.map(a=>a.id===aid?{...a,likes:a.likes+1}:a)}:{...q,likes:q.likes+1}));
- return <div className={`app-shell${homeActive?' home-shell':''}${on01Active?' on01-shell':''}${on02Active?' on02-shell':''}${on03Active?' on03-shell':''}${qa01Active?' qa01-shell':''}${qa03Active?' qa03-shell':''}${qa02StudentActive?' qa02-student-shell':''}${qa02ExchangeActive?' qa02-exchange-shell':''}${qa04StudentActive?' qa04-student-shell':''}`}>
+ return <div className={`app-shell${homeActive?' home-shell':''}${myActive?' my-shell':''}${myActivityActive?' my02-shell':''}${myLanguageActive?' my03-shell':''}${on01Active?' on01-shell':''}${on02Active?' on02-shell':''}${on03Active?' on03-shell':''}${qa01Active?' qa01-shell':''}${qa03Active?' qa03-shell':''}${qa02StudentActive?' qa02-student-shell':''}${qa02ExchangeActive?' qa02-exchange-shell':''}${qa04StudentActive?' qa04-student-shell':''}`}>
   <Routes>
-   <Route path="/welcome" element={<LanguageSelectionPage language={onboardingLang} onLanguageChange={changeOnboardingLanguage} onNext={()=>navigate('/role')}/>}/>
+   <Route path="/welcome" element={<LanguageSelectionPage language={onboardingLang} onLanguageChange={changeLanguage} onNext={()=>navigate('/role')}/>}/>
    <Route path="/role" element={<RoleSelectionPage role={onboardingRole} onRoleChange={setOnboardingRole} onNext={()=>navigate('/login')}/>}/>
    <Route path="/login" element={<GoogleLoginPage onLogin={()=>{setSession({role:onboardingRole,language:onboardingLang,name:onboardingRole==='local'?'성신':'An'});navigate('/')}}/>}/>
-   <Route path="*" element={session?<><Routes><Route path="/" element={<HomePage questions={questions}/>}/><Route path="/notifications" element={<Notifications ids={notifications} questions={questions}/>}/><Route path="/search" element={<SearchPage questions={questions} role={role}/>}/><Route path="/qna" element={<QnaPage questions={questions} role={role}/>}/><Route path="/qna/new" element={<NewQuestion draft={newQuestionDraft} onDraftChange={setNewQuestionDraft} language={session.language} userName={identity(session)} onCreate={(question,translation)=>{const id=addQuestion(question,translation);setNewQuestionDraft({category:'학사',title:'',body:''});return id}}/>}/><Route path="/qna/:id/answer" element={role==='local'?<StudentAnswerPage questions={questions} onAnswer={addAnswer} language={session.language}/>:<Navigate to="/qna" replace/>}/><Route path="/qna/:id" element={role==='local'?<StudentQnaDetail questions={questions}/>:<ForeignQnaDetail questions={questions} language={session.language} onAdopt={adopt} onLike={like} user={identity(session)}/>}/><Route path="/course/*" element={<CoursePractice basket={basket} setBasket={setBasket}/>}/><Route path="/library/*" element={<LibraryPage/>}/><Route path="/my" element={<MyPage session={session} questions={questions} onLanguage={language=>setSession({...session,language})} onLogout={()=>{setSession(null);navigate('/welcome')}}/>}/></Routes>{qa01Active?<Qa01BottomNav/>:!(qa03Active||qa02StudentActive||qa02ExchangeActive||qa04StudentActive)&&<BottomNav home={homeActive}/>}</>:<WelcomeRedirect/>}/>
+   <Route path="*" element={session?<><Routes><Route path="/" element={<HomePage questions={questions}/>}/><Route path="/notifications" element={<Notifications ids={notifications} questions={questions}/>}/><Route path="/search" element={<SearchPage questions={questions} role={role}/>}/><Route path="/qna" element={<QnaPage questions={questions} role={role}/>}/><Route path="/qna/new" element={<NewQuestion draft={newQuestionDraft} onDraftChange={setNewQuestionDraft} language={session.language} userName={identity(session)} onCreate={(question,translation)=>{const id=addQuestion(question,translation);setNewQuestionDraft({category:'학사',title:'',body:''});return id}}/>}/><Route path="/qna/:id/answer" element={role==='local'?<StudentAnswerPage questions={questions} onAnswer={addAnswer} language={session.language}/>:<Navigate to="/qna" replace/>}/><Route path="/qna/:id" element={role==='local'?<StudentQnaDetail questions={questions}/>:<ForeignQnaDetail questions={questions} language={session.language} onAdopt={adopt} onLike={like} user={identity(session)}/>}/><Route path="/course/*" element={<CoursePractice basket={basket} setBasket={setBasket}/>}/><Route path="/library/*" element={<LibraryPage/>}/><Route path="/my/activity" element={<MyActivityPage session={session} questions={questions}/>}/><Route path="/my/language" element={<MyLanguageSettingsPage language={session.language} onLanguageChange={changeLanguage}/>}/><Route path="/my" element={<MyPage session={session} questions={questions}/>}/></Routes>{qa01Active?<Qa01BottomNav/>:!(qa03Active||qa02StudentActive||qa02ExchangeActive||qa04StudentActive||myActivityActive||myLanguageActive)&&<BottomNav home={homeActive} myPage={myActive}/>}</>:<WelcomeRedirect/>}/>
   </Routes>
  </div>;
 }
@@ -142,13 +158,13 @@ function GoogleLoginPage({onLogin}:{onLogin:()=>void}) {
   <div className="on02-home-indicator" aria-hidden="true"/>
  </main>;
 }
-function BottomNav({home=false,coursePracticeIntro=false,inCoursePractice=false}:{home?:boolean;coursePracticeIntro?:boolean;inCoursePractice?:boolean}){
+function BottomNav({home=false,myPage=false,coursePracticeIntro=false,inCoursePractice=false}:{home?:boolean;myPage?:boolean;coursePracticeIntro?:boolean;inCoursePractice?:boolean}){
  const {t}=useTranslation();
  const location=useLocation();
  if(location.pathname.startsWith('/course')&&!inCoursePractice)return null;
- const localized=home||coursePracticeIntro;
- const tabs=[{to:'/',label:localized?t('home.tabs.home'):'홈',Icon:HomeIcon,asset:tabHomeIcon,cr01Asset:cr01TabHomeIcon},{to:'/qna',label:localized?t('home.qnaLabel'):'QnA',Icon:MessageCircle,asset:tabQnaIcon,cr01Asset:cr01TabQnaIcon},{to:'/course',label:localized?t('home.tabs.course'):'수강신청',Icon:GraduationCap,asset:tabCourseIcon,cr01Asset:cr01TabCourseIcon},{to:'/library',label:localized?t('home.tabs.campus'):'캠퍼스',Icon:LibraryBig,asset:tabCampusIcon,cr01Asset:cr01TabCampusIcon},{to:'/my',label:localized?t('home.tabs.my'):'마이',Icon:UserRound,asset:tabMyIcon,cr01Asset:cr01TabMyIcon}];
- return <nav className={`bottom-nav${home?' home-bottom-nav':''}${coursePracticeIntro?' cr01-bottom-nav':''}`} aria-label={coursePracticeIntro?t('coursePractice.navigationLabel'):undefined}>{tabs.map(({to,label,Icon,asset,cr01Asset})=><NavLink end={to==='/'} key={to} to={to} className={({isActive})=>isActive?'active':''}>{home||coursePracticeIntro?<img className={coursePracticeIntro?'cr01-tab-icon':'home-tab-icon'} src={coursePracticeIntro?cr01Asset:asset} alt=""/>:<Icon size={21}/>}<span>{label}</span></NavLink>)}</nav>;
+ const localized=home||myPage||coursePracticeIntro;
+ const tabs=[{to:'/',label:localized?t('home.tabs.home'):'홈',Icon:HomeIcon,asset:tabHomeIcon,cr01Asset:cr01TabHomeIcon,myPageAsset:cr01TabHomeIcon},{to:'/qna',label:localized?t('home.qnaLabel'):'QnA',Icon:MessageCircle,asset:tabQnaIcon,cr01Asset:cr01TabQnaIcon,myPageAsset:tabQnaIcon},{to:'/course',label:localized?t('home.tabs.course'):'수강신청',Icon:GraduationCap,asset:tabCourseIcon,cr01Asset:cr01TabCourseIcon,myPageAsset:tabCourseIcon},{to:'/library',label:localized?t('home.tabs.campus'):'캠퍼스',Icon:LibraryBig,asset:tabCampusIcon,cr01Asset:cr01TabCampusIcon,myPageAsset:tabCampusIcon},{to:'/my',label:localized?t('home.tabs.my'):'마이',Icon:UserRound,asset:tabMyIcon,cr01Asset:cr01TabMyIcon,myPageAsset:my01ProfileTabIcon}];
+ return <nav className={`bottom-nav${home||myPage?' home-bottom-nav':''}${coursePracticeIntro?' cr01-bottom-nav':''}`} aria-label={coursePracticeIntro?t('coursePractice.navigationLabel'):undefined}>{tabs.map(({to,label,Icon,asset,cr01Asset,myPageAsset})=><NavLink end={to==='/'} key={to} to={to} className={({isActive})=>isActive?'active':''}>{home||myPage||coursePracticeIntro?<img className={coursePracticeIntro?'cr01-tab-icon':'home-tab-icon'} src={coursePracticeIntro?cr01Asset:myPage?myPageAsset:asset} alt=""/>:<Icon size={21}/>}<span>{label}</span></NavLink>)}</nav>;
 }
 function Qa01BottomNav(){const {t}=useTranslation();const tabs=[{to:'/',label:t('home.tabs.home'),icon:qa01TabHomeIcon},{to:'/qna',label:t('home.qnaLabel'),icon:qa01TabQnaIcon},{to:'/course',label:t('home.tabs.course'),icon:qa01TabCourseIcon},{to:'/library',label:t('home.tabs.campus'),icon:qa01TabCampusIcon},{to:'/my',label:t('home.tabs.my'),icon:qa01TabProfileIcon}] as const;return <><nav className="qa01-bottom-nav" aria-label={t('qa01.bottomNavLabel')}>{tabs.map(tab=><NavLink end={tab.to==='/'} key={tab.to} to={tab.to} className={({isActive})=>isActive?'active':''}><img src={tab.icon} alt=""/><span>{tab.label}</span></NavLink>)}</nav><div className="qa01-home-indicator" aria-hidden="true"/></>}
 function Category({category}:{category:string}){return <span className="tag">{category}</span>}
@@ -474,6 +490,7 @@ function formatPracticeTime(seconds:number){
  return `${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;
 }
 function CoursePractice({basket,setBasket}:{basket:Course[];setBasket:React.Dispatch<React.SetStateAction<Course[]>>}){
+ const navigate=useNavigate();
  const [step,setStep]=useState(0);
  const [search,setSearch]=useState('');
  const [menuMessage,setMenuMessage]=useState<'notice'|'lookup'|null>(null);
@@ -481,72 +498,157 @@ function CoursePractice({basket,setBasket}:{basket:Course[];setBasket:React.Disp
  const [practiceMethod,setPracticeMethod]=useState<'basket'|'courses'>('basket');
  const [time,setTime]=useState(60);
  const [queue,setQueue]=useState(0);
- const [applied,setApplied]=useState<string[]>([]);
  const [applicationResults,setApplicationResults]=useState<Record<string,CourseApplicationOutcome>>({});
  const [resultElapsed,setResultElapsed]=useState(0);
- const [manual,setManual]=useState('');
+ const [registeredCourses,setRegisteredCourses]=useState<Course[]>([]);
+ const [activeLiveTab,setActiveLiveTab]=useState<'basket'|'courses'|'history'>('basket');
+ const [alert,setAlert]=useState<{course:Course;status:CourseApplicationOutcome['status']}|null>(null);
+ const [manual,setManual]=useState('BA045600');
  const [result,setResult]=useState(false);
+ const resultShownRef=useRef(false);
+ const finishPractice=(recordUnfinished=false)=>{
+  if(resultShownRef.current)return;
+  resultShownRef.current=true;
+  if(recordUnfinished){
+   const normalizedManual=normalizeCourseCode(manual.trim());
+   const manualCourse=practiceMethod==='courses'?sampleCourses.find(course=>[course.registrationCode,course.id].some(code=>code!==undefined&&normalizeCourseCode(code)===normalizedManual)):undefined;
+   const unfinishedCourses=practiceMethod==='basket'?basket:manualCourse?[manualCourse]:[];
+   const finalResults={...applicationResults};
+   unfinishedCourses.forEach(course=>{
+    finalResults[course.id]??={status:'failure',reason:'timeout',elapsedSeconds:60-time};
+   });
+   setApplicationResults(finalResults);
+  }
+  setQueue(0);
+  setAlert(null);
+  setResultElapsed(60-time);
+  setResult(true);
+ };
  useEffect(()=>{if(step!==5||queue>0||result)return;const timer=setInterval(()=>setTime(n=>Math.max(0,n-1)),1000);return ()=>clearInterval(timer)},[step,queue,result]);
  useEffect(()=>{
-  if(step!==5||queue>0||time!==0||result)return;
-  if(practiceMethod==='basket')setApplicationResults(previous=>basket.reduce<Record<string,CourseApplicationOutcome>>((next,course)=>{next[course.id]=previous[course.id]??{status:'failure',reason:'timeout',elapsedSeconds:60};return next;},{}));
-  setResultElapsed(60);
-  setResult(true);
- },[step,queue,time,result,practiceMethod,basket]);
+  if(step!==5||queue>0||time!==0||result||resultShownRef.current)return;
+  finishPractice(true);
+ },[step,queue,time,result,practiceMethod,basket,manual,applicationResults]);
  useEffect(()=>{if(step!==5||queue===0)return;const timer=setInterval(()=>setQueue(n=>Math.max(0,n-(mode==='normal'?10:25))),1000);return ()=>clearInterval(timer)},[step,queue,mode]);
  const navigateStep=(next:number)=>{if(step===5&&next!==5){setQueue(0);setTime(60)}setStep(next);window.scrollTo({top:0})};
- const start=()=>{setTime(60);setQueue(mode==='normal'?40:250);setApplied([]);setApplicationResults({});setResultElapsed(0);setResult(false);navigateStep(5)};
- const reset=()=>{setApplied([]);setApplicationResults({});setResultElapsed(0);setResult(false);navigateStep(0)};
- const applyBasketCourse=(course:Course)=>{
+ const start=()=>{resultShownRef.current=false;setTime(60);setQueue(mode==='normal'?40:250);setApplicationResults({});setRegisteredCourses([]);setActiveLiveTab(practiceMethod);setAlert(null);setManual('BA045600');setResultElapsed(0);setResult(false);navigateStep(5)};
+ const reset=()=>{setApplicationResults({});setRegisteredCourses([]);setAlert(null);setManual('BA045600');setResultElapsed(0);setResult(false);navigateStep(4)};
+ const applyCourse=(course:Course)=>{
   if(time===0||result||applicationResults[course.id])return;
   const status=getCourseApplicationOutcome(course.id,mode);
   const outcome:CourseApplicationOutcome={status,...(status==='failure'?{reason:'capacity' as const}:{}),elapsedSeconds:60-time};
-  const nextResults={...applicationResults,[course.id]:outcome};
-  setApplicationResults(nextResults);
-  if(status==='success')setApplied(previous=>previous.includes(course.id)?previous:[...previous,course.id]);
-  if(basket.length>0&&basket.every(item=>nextResults[item.id])){
-   setResultElapsed(60-time);
-   setResult(true);
-  }
+  setApplicationResults(previous=>({...previous,[course.id]:outcome}));
+  if(status==='success')setRegisteredCourses(previous=>previous.some(item=>item.id===course.id)?previous:[...previous,course]);
+  setAlert({course,status});
  };
+ const confirmAlert=()=>{
+  const basketComplete=practiceMethod==='basket'&&basket.length>0&&basket.every(course=>course.id===alert?.course.id||Boolean(applicationResults[course.id]));
+  setAlert(null);
+  if(basketComplete)finishPractice();
+ };
+ const resultCourses=sampleCourses.filter(course=>applicationResults[course.id]);
+ let practiceScreen:React.ReactNode=null;
+ if(step===0)practiceScreen=<CoursePracticeIntro onStart={()=>navigateStep(1)}/>;
+ else if(step===1)practiceScreen=<CourseRegistrationMenu message={menuMessage} onMessage={setMenuMessage} onDismissMessage={()=>setMenuMessage(null)} onShowCourses={()=>navigateStep(2)} onStartPractice={()=>navigateStep(4)}/>;
+ else if(step===2)practiceScreen=<CourseSearchScreen search={search} onSearchChange={setSearch} basket={basket} onToggleCourse={course=>setBasket(prev=>prev.some(item=>item.id===course.id)?prev.filter(item=>item.id!==course.id):[...prev,course])} onBack={()=>navigateStep(1)} onShowBasket={()=>navigateStep(3)}/>;
+ else if(step===3)practiceScreen=<CourseBasketScreen basket={basket} onRemoveCourse={courseId=>setBasket(prev=>prev.filter(course=>course.id!==courseId))} onShowCourses={()=>navigateStep(2)}/>;
+ else if(step===4)practiceScreen=<CoursePracticeModeScreen mode={mode} onModeChange={setMode} practiceMethod={practiceMethod} onPracticeMethodChange={setPracticeMethod} onBack={()=>navigateStep(1)} onStart={start}/>;
+ else if(step===5&&queue>0)practiceScreen=<CoursePracticeQueueScreen mode={mode} queue={queue}/>;
+ else if(step===5&&result)practiceScreen=<CoursePracticeBasketResultScreen basket={resultCourses} applicationResults={applicationResults} elapsedSeconds={resultElapsed} mode={mode} onReset={reset} onHome={()=>navigate('/')}/>;
+ else if(step===5&&activeLiveTab==='history')practiceScreen=<CourseRegistrationHistoryScreen courses={registeredCourses} time={time} onRemove={courseId=>setRegisteredCourses(previous=>previous.filter(course=>course.id!==courseId))} onBack={()=>navigateStep(4)} activeTab={activeLiveTab} onTabChange={setActiveLiveTab}/>;
+ else if(step===5&&activeLiveTab==='basket')practiceScreen=<CoursePracticeBasketScreen basket={basket} time={time} applicationResults={applicationResults} onApply={applyCourse} onBack={()=>navigateStep(4)} activeTab={activeLiveTab} onTabChange={setActiveLiveTab}/>;
+ else if(step===5&&activeLiveTab==='courses')practiceScreen=<CoursePracticeDirectEntryScreen query={manual} time={time} applicationResults={applicationResults} onQueryChange={setManual} onApply={applyCourse} onFinish={()=>finishPractice()} onBack={()=>navigateStep(4)} activeTab={activeLiveTab} onTabChange={setActiveLiveTab}/>;
  return <>
-  {step===0?<CoursePracticeIntro onStart={()=>navigateStep(1)}/>:step===1?<CourseRegistrationMenu message={menuMessage} onMessage={setMenuMessage} onDismissMessage={()=>setMenuMessage(null)} onShowCourses={()=>navigateStep(2)} onStartPractice={()=>navigateStep(4)}/>:step===2?<CourseSearchScreen search={search} onSearchChange={setSearch} basket={basket} onToggleCourse={course=>setBasket(prev=>prev.some(item=>item.id===course.id)?prev.filter(item=>item.id!==course.id):[...prev,course])} onBack={()=>navigateStep(1)} onShowBasket={()=>navigateStep(3)}/>:step===3?<CourseBasketScreen basket={basket} onRemoveCourse={courseId=>setBasket(prev=>prev.filter(course=>course.id!==courseId))} onShowCourses={()=>navigateStep(2)}/>:step===4?<CoursePracticeModeScreen mode={mode} onModeChange={setMode} practiceMethod={practiceMethod} onPracticeMethodChange={setPracticeMethod} onBack={()=>navigateStep(1)} onStart={start}/>:step===5&&queue>0?<CoursePracticeQueueScreen mode={mode} queue={queue}/>:step===5&&practiceMethod==='basket'&&!result?<CoursePracticeBasketScreen basket={basket} time={time} applicationResults={applicationResults} onApply={applyBasketCourse} onBack={()=>navigateStep(4)}/>:step===5&&practiceMethod==='basket'&&result?<CoursePracticeBasketResultScreen basket={basket} applicationResults={applicationResults} elapsedSeconds={resultElapsed} onReset={reset}/>:<>
-   <Header title="수강신청 연습"/>
-   <div className="content">
-    {step===5&&!result&&<>
-     <div className="timer"><Clock size={22}/> {queue>0?'입장 대기 중':`남은 시간 00:${String(time).padStart(2,'0')}`}</div>
-     {queue>0?<div className="centered"><div className="mascot">⌛</div><h2>내 앞에 {queue}명</h2><p className="muted">차례가 되면 자동으로 시작해요.</p></div>:<>
-      <h2>실전 모드</h2>
-      <p className="muted">제한 시간 안에 과목별 신청을 눌러주세요.</p>
-      {basket.map(c=><div className="course-row" key={c.id}><div><strong>{c.name}</strong><small>{c.id} · {c.credits}학점</small></div><button className="outline" disabled={applied.includes(c.id)} onClick={()=>{setApplied(prev=>[...prev,c.id]);if(applied.length+1===basket.length)setResult(true)}}>{applied.includes(c.id)?'신청 완료':'신청'}</button></div>)}
-      <div className="inline-form"><input value={manual} onChange={e=>setManual(e.target.value)} placeholder="학수번호 직접 입력"/><button onClick={()=>{const c=sampleCourses.find(x=>x.id===manual);if(c&&!basket.some(x=>x.id===c.id))setBasket(prev=>[...prev,c]);setManual('')}}>추가</button></div>
-      <button className="primary full" onClick={()=>setResult(true)}>연습 종료 · 결과 보기</button>
-     </>}
-    </>}
-    {step===5&&result&&practiceMethod==='courses'&&<>
-     <div className="centered"><div className="mascot">✓</div><h2>{applied.length===basket.length?'모두 신청 성공!':'신청 결과 확인'}</h2><p>성공 {applied.length}과목 · 실패 {basket.length-applied.length}과목</p><p className="muted">걸린 시간 00:{String(60-time).padStart(2,'0')}</p></div>
-     {basket.map(c=><div className="course-row" key={c.id}><strong>{c.name}</strong><span className={applied.includes(c.id)?'accepted':'error'}>{applied.includes(c.id)?'성공':'시간 초과/미신청'}</span></div>)}
-     <button className="primary full" onClick={reset}>다시 연습하기</button>
-    </>}
-   </div>
-  </>}
-  {step===0||step===5&&queue===0&&practiceMethod==='courses'?<BottomNav coursePracticeIntro={step===0} inCoursePractice/>:null}
+  {practiceScreen}
+  {step===0?<BottomNav coursePracticeIntro inCoursePractice/>:null}
+  {step===5&&alert&&!result?<CoursePracticeAlert course={alert.course} status={alert.status} onConfirm={confirmAlert}/>:null}
  </>;
 }
-function CoursePracticeBasketScreen({basket,time,applicationResults,onApply,onBack}:{basket:Course[];time:number;applicationResults:Record<string,CourseApplicationOutcome>;onApply:(course:Course)=>void;onBack:()=>void}){
+function normalizeCourseCode(code:string){return code.replace(/[^a-zA-Z0-9]/g,'').toUpperCase()}
+function getCourseRegistrationCode(course:Course){return course.registrationCode??course.id}
+type CoursePracticeTab='basket'|'courses'|'history';
+function CoursePracticeTabs({activeTab,onTabChange,variant='legacy'}:{activeTab:CoursePracticeTab;onTabChange:(tab:CoursePracticeTab)=>void;variant?:'legacy'|'v5'}){
+ const {t}=useTranslation();
+ const tabs:[CoursePracticeTab,string][]=[
+  ['basket','coursePractice.live.tabs.basket'],
+  ['courses','coursePractice.live.tabs.courses'],
+  ['history','coursePractice.live.tabs.history']
+ ];
+ return <nav className={`cr02-app-tabs${variant==='v5'?' cr05-v5-tabs':''}`} aria-label={t('coursePractice.live.tabsLabel')}>
+  {tabs.map(([key,label])=><button type="button" className={activeTab===key?'active':''} aria-current={activeTab===key?'page':undefined} key={key} onClick={()=>onTabChange(key)}><span className="cr05-live-tab-copy">{t(label)}</span></button>)}
+ </nav>;
+}
+function CoursePracticeHeader({time,onBack}:{time:number;onBack:()=>void}){
+ const {t}=useTranslation();
+ return <header className="cr02-school-header">
+  <div className="cr02-status-bar" aria-hidden="true">
+   <strong>{t('coursePractice.statusTime')}</strong>
+   <span className="cr02-status-icons"><span className="cr02-signal"><i/><i/><i/><i/></span><span className="cr02-battery"><i/></span></span>
+  </div>
+  <div className="cr02-title-row">
+   <button type="button" className="cr02-back" aria-label={t('courseSearch.back')} onClick={onBack}><img src={cr02SearchBackIcon} alt=""/></button>
+   <strong>{t('courseMain.header')}</strong>
+   <span className="cr02-practice-badge">{t('coursePractice.live.timerBadge',{time:formatPracticeTime(time)})}</span>
+  </div>
+ </header>;
+}
+function CoursePracticeCourseRow({code,name,details,status,buttonLabel,disabled,onApply}:{code:string;name:string;details:string;status?:CourseApplicationOutcome['status'];buttonLabel:string;disabled:boolean;onApply:()=>void}){
+ return <Fragment>
+  <article className="cr03-course-row">
+   <div className="cr03-course-copy">
+    <p className="cr03-course-title"><span className="cr03-course-code">[{code}]</span>{' '}{name}</p>
+    <div className="cr03-course-details">{details}</div>
+   </div>
+   <button type="button" className={`cr03-remove cr05-apply-button${status?` ${status}`:''}`} disabled={disabled} onClick={onApply}>{buttonLabel}</button>
+  </article>
+  <div className="cr03-course-separator"/>
+ </Fragment>;
+}
+function CoursePracticeDirectEntryScreen({query,time,applicationResults,onQueryChange,onApply,onFinish,onBack,activeTab,onTabChange}:{query:string;time:number;applicationResults:Record<string,CourseApplicationOutcome>;onQueryChange:(query:string)=>void;onApply:(course:Course)=>void;onFinish:()=>void;onBack:()=>void;activeTab:CoursePracticeTab;onTabChange:(tab:CoursePracticeTab)=>void}){
+ const {t}=useTranslation();
+ const normalizedQuery=normalizeCourseCode(query.trim());
+ const course=normalizedQuery?sampleCourses.find(item=>[item.registrationCode,item.id].some(code=>code!==undefined&&normalizeCourseCode(code)===normalizedQuery)):undefined;
+ const outcome=course?applicationResults[course.id]:undefined;
+ const tabs:[CourseSearchTab,string][]=[
+  ['area','courseSearch.tabs.area'],
+  ['offered','courseSearch.tabs.offered'],
+  ['retake','courseSearch.tabs.retake']
+ ];
+ return <main className="cr02-search-screen cr05-application-screen cr05-direct-entry-screen">
+  <CoursePracticeHeader time={time} onBack={onBack}/>
+  <div className="cr02-toolbar cr05-direct-toolbar">
+   <div className="cr02-filter-tabs" role="tablist">
+    {tabs.map(([key,label])=><button type="button" role="tab" aria-selected={key==='offered'} disabled className={`cr05-direct-tab${key==='offered'?' active':''}`} key={key}>{t(label)}</button>)}
+   </div>
+   <label className="cr02-search-field">
+    <img src={cr02SearchIcon} alt=""/>
+    <input type="text" aria-label={t('coursePractice.live.direct.searchPlaceholder')} autoComplete="off" value={query} placeholder={t('coursePractice.live.direct.searchPlaceholder')} onChange={event=>onQueryChange(event.target.value)}/>
+   </label>
+  </div>
+  <div className="cr02-results cr05-direct-results">
+   {course?<section className="cr02-course-group" aria-label={getCourseInitial(course.name)}>
+    <div className="cr02-group-heading"><span>{getCourseInitial(course.name)}</span></div>
+    <div className="cr02-group-rule"/>
+     <CoursePracticeCourseRow
+      code={course.registrationCode??course.id}
+      name={course.name}
+      details={`${t('coursePractice.live.courseDetails',{day:course.day,period:course.period,credits:course.credits})}${outcome?.status==='failure'&&outcome.reason?` · ${t(`coursePractice.live.reasons.${outcome.reason}`)}`:''}`}
+      status={outcome?.status}
+      buttonLabel={t(outcome?`coursePractice.live.${outcome.status}`:'coursePractice.live.apply')}
+      disabled={Boolean(outcome)||time===0}
+      onApply={()=>onApply(course)}
+     />
+   </section>:query.trim()?<p className="cr05-direct-empty" role="status">{t('coursePractice.live.direct.noResults')}</p>:null}
+   <div className="cr02-initial-index" aria-hidden="true">{courseIndexItems.map((item,index)=><span className={item==='•'?'separator':''} key={`${item}-${index}`}>{item}</span>)}</div>
+  </div>
+  <button type="button" className="cr05-direct-finish" onClick={onFinish} disabled={time===0}>{t('coursePractice.live.finishPractice')}</button>
+  <CoursePracticeTabs activeTab={activeTab} onTabChange={onTabChange}/>
+ </main>;
+}
+function CoursePracticeBasketScreen({basket,time,applicationResults,onApply,onBack,activeTab,onTabChange}:{basket:Course[];time:number;applicationResults:Record<string,CourseApplicationOutcome>;onApply:(course:Course)=>void;onBack:()=>void;activeTab:CoursePracticeTab;onTabChange:(tab:CoursePracticeTab)=>void}){
  const {t}=useTranslation();
  return <main className="cr02-search-screen cr03-basket-screen cr05-application-screen">
-  <header className="cr02-school-header">
-   <div className="cr02-status-bar" aria-hidden="true">
-    <strong>{t('coursePractice.statusTime')}</strong>
-    <span className="cr02-status-icons"><span className="cr02-signal"><i/><i/><i/><i/></span><span className="cr02-battery"><i/></span></span>
-   </div>
-   <div className="cr02-title-row">
-    <button type="button" className="cr02-back" aria-label={t('courseSearch.back')} onClick={onBack}><img src={cr02SearchBackIcon} alt=""/></button>
-    <strong>{t('courseMain.header')}</strong>
-    <span className="cr02-practice-badge">{t('coursePractice.live.timerBadge',{time:formatPracticeTime(time)})}</span>
-   </div>
-  </header>
+  <CoursePracticeHeader time={time} onBack={onBack}/>
   {basket.length>0&&<>
    <div className="cr03-summary">{t('coursePractice.live.summary',{count:basket.length})}</div>
    <div className="cr03-summary-separator"/>
@@ -554,50 +656,163 @@ function CoursePracticeBasketScreen({basket,time,applicationResults,onApply,onBa
   <div className={`cr02-results cr03-results${basket.length===0?' is-empty':''}`}>
    {basket.length>0?basket.map(course=>{
     const outcome=applicationResults[course.id];
-    const statusKey=outcome?`coursePractice.live.${outcome.status}`:'coursePractice.live.apply';
+    const statusKey=outcome?.status==='success'?'coursePractice.live.registered':outcome?.status==='failure'?'coursePractice.live.failure':'coursePractice.live.apply';
     return <Fragment key={course.id}>
-     <article className="cr03-course-row">
-      <div className="cr03-course-copy">
-       <p className="cr03-course-title"><span className="cr03-course-code">[{course.id}]</span>{' '}{course.name}</p>
-       <div className="cr03-course-details">{t('coursePractice.live.courseDetails',{day:course.day,period:course.period,credits:course.credits})}</div>
-      </div>
-      <button type="button" className={`cr03-remove cr05-apply-button${outcome?` ${outcome.status}`:''}`} disabled={Boolean(outcome)||time===0} onClick={()=>onApply(course)}>{t(statusKey)}</button>
-     </article>
-     <div className="cr03-course-separator"/>
+     <CoursePracticeCourseRow
+      code={course.id}
+      name={course.name}
+      details={t('coursePractice.live.courseDetails',{day:course.day,period:course.period,credits:course.credits})}
+      status={outcome?.status}
+      buttonLabel={t(statusKey)}
+      disabled={Boolean(outcome)||time===0}
+      onApply={()=>onApply(course)}
+     />
     </Fragment>;
    }):<div className="cr03-empty-state"><p>{t('coursePractice.live.empty')}</p></div>}
   </div>
-  <nav className="cr02-app-tabs" aria-label={t('coursePractice.live.tabsLabel')}>
-   <button type="button" className="active" aria-current="page" disabled><span className="cr05-live-tab-copy">{t('coursePractice.live.tabs.basket')}</span></button>
-   <button type="button" disabled><span className="cr05-live-tab-copy">{t('coursePractice.live.tabs.courses')}</span></button>
-   <button type="button" disabled><span className="cr05-live-tab-copy">{t('coursePractice.live.tabs.history')}</span></button>
-  </nav>
+  <CoursePracticeTabs activeTab={activeTab} onTabChange={onTabChange}/>
  </main>;
 }
-function CoursePracticeBasketResultScreen({basket,applicationResults,elapsedSeconds,onReset}:{basket:Course[];applicationResults:Record<string,CourseApplicationOutcome>;elapsedSeconds:number;onReset:()=>void}){
+function CourseRegistrationHistoryScreen({courses,time,onRemove,onBack,activeTab,onTabChange}:{courses:Course[];time:number;onRemove:(courseId:string)=>void;onBack:()=>void;activeTab:CoursePracticeTab;onTabChange:(tab:CoursePracticeTab)=>void}){
  const {t}=useTranslation();
- const successCount=basket.filter(course=>applicationResults[course.id]?.status==='success').length;
- const failureCount=basket.length-successCount;
- return <main className="cr05-result-screen">
-  <Header title={t('coursePractice.live.result.title')}/>
-  <div className="content cr05-result-content">
-  <div className="centered">
-   <h2>{t('coursePractice.live.result.title')}</h2>
-   <p>{t('coursePractice.live.result.summary',{success:successCount,failure:failureCount})}</p>
-   <p className="muted">{t('coursePractice.live.result.elapsed',{time:formatPracticeTime(elapsedSeconds)})}</p>
+ const totalCredits=courses.reduce((total,course)=>total+course.credits,0);
+ return <main className="cr05-v5-screen cr05-history-screen">
+  <header className="cr05-v5-header">
+   <button type="button" className="cr05-v5-back" aria-label={t('courseSearch.back')} onClick={onBack}>‹</button>
+   <strong>{t('courseMain.header')}</strong>
+   <span className="cr05-v5-timer">{t('coursePractice.live.timerBadge',{time:formatPracticeTime(time)})}</span>
+  </header>
+  <div className="cr05-v5-summary">{t('coursePractice.live.history.summary',{count:courses.length,credits:totalCredits})}</div>
+  <div className="cr05-v5-history-list">
+   {courses.map(course=><Fragment key={course.id}>
+    <article className="cr05-history-row">
+     <div className="cr05-history-copy">
+      <p><strong>[{getCourseRegistrationCode(course)}]</strong> {course.name}</p>
+      <span>{t('coursePractice.live.courseDetails',{day:course.day,period:course.period,credits:course.credits})}</span>
+     </div>
+     <button type="button" className="cr05-history-remove" aria-label={`${t('coursePractice.live.history.remove')} ${course.name}`} onClick={()=>onRemove(course.id)}>{t('coursePractice.live.history.remove')}</button>
+    </article>
+    <div className="cr05-v5-divider"/>
+   </Fragment>)}
   </div>
-  {basket.map(course=>{
-   const outcome=applicationResults[course.id];
-   const status=outcome?.status??'failure';
-   const reason=outcome?.reason;
-   return <div className="course-row cr05-result-row" key={course.id}>
-    <div><strong>{course.name}</strong><small>{course.id}</small></div>
-    <span className={status==='success'?'accepted':'error'}>{t(`coursePractice.live.${status}`)}{status==='failure'&&` · ${t(`coursePractice.live.reasons.${reason??'timeout'}`)}`}</span>
-   </div>;
-  })}
-  <button className="primary full" onClick={onReset}>{t('coursePractice.live.result.restart')}</button>
-  </div>
+  <CoursePracticeTabs activeTab={activeTab} onTabChange={onTabChange} variant="v5"/>
  </main>;
+}
+function CoursePracticeAlert({course,status,onConfirm}:{course:Course;status:CourseApplicationOutcome['status'];onConfirm:()=>void}){
+ const {t}=useTranslation();
+ const messageKey=status==='success'?'coursePractice.live.alerts.success':'coursePractice.live.alerts.capacityFailure';
+ return <div className="cr05-alert-backdrop">
+  <section className="cr05-alert-dialog" role="alertdialog" aria-modal="true" aria-labelledby="cr05-alert-title" aria-describedby="cr05-alert-message">
+   <div className="cr05-alert-content">
+    <h2 id="cr05-alert-title">{t('courseMain.header')}</h2>
+    <p id="cr05-alert-message">{t(messageKey,{courseCode:getCourseRegistrationCode(course),courseName:course.name})}</p>
+   </div>
+   <div className="cr05-alert-divider"/>
+   <button type="button" autoFocus onClick={onConfirm}>{t('courseMain.confirm')}</button>
+  </section>
+ </div>;
+}
+function CoursePracticeBasketResultScreen({basket,applicationResults,elapsedSeconds,mode,onReset,onHome}:{basket:Course[];applicationResults:Record<string,CourseApplicationOutcome>;elapsedSeconds:number;mode:'normal'|'hard';onReset:()=>void;onHome:()=>void}){
+ const {t}=useTranslation();
+ const successCourses=basket.filter(course=>applicationResults[course.id]?.status==='success');
+ const failedCourses=basket.filter(course=>applicationResults[course.id]?.status==='failure');
+ const successCount=successCourses.length;
+ const failureCount=failedCourses.length;
+ const isSuccess=failureCount===0;
+ const now=new Date();
+ const dateLabel=`${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')}`;
+ const [copyMessage,setCopyMessage]=useState('');
+ const copyCodes=async()=>{
+  try{
+   await navigator.clipboard.writeText(basket.map(course=>course.id).join(' '));
+   setCopyMessage(t('coursePractice.live.result.copySuccess'));
+  }catch{
+   setCopyMessage(t('coursePractice.live.result.copyFailure'));
+  }
+ };
+ return <main className="cr05-result-screen">
+  <header className={`cr05-result-hero${isSuccess?' cr05-result-hero-success':' cr05-result-hero-failure'}`}>
+   <div className="cr02-status-bar" aria-hidden="true">
+    <strong>{t('coursePractice.statusTime')}</strong>
+    <span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span>
+   </div>
+   <button className="cr05-result-back" type="button" aria-label={t('coursePractice.live.result.back')} onClick={onReset}><ChevronLeft size={24}/></button>
+   <div className="cr05-result-hero-copy">
+    <div>
+     <p>{dateLabel} · {t(`coursePractice.mode.${mode==='normal'?'normalBadge':'hardBadge'}`)}</p>
+     <h1>{isSuccess?t('coursePractice.live.result.allSuccess'):t('coursePractice.live.result.failureTitle',{count:failureCount})}</h1>
+    </div>
+    <span className="cr05-result-mascot">
+     <img src={isSuccess?qa03MascotJump:qa01MascotSad} alt=""/>
+    </span>
+   </div>
+  </header>
+  <div className="cr05-result-content">
+   <div className="cr05-result-stats">
+    <CoursePracticeResultStat tone="success" label={t('coursePractice.live.result.successLabel')} value={t('coursePractice.live.result.courseCount',{count:successCount})}/>
+    <CoursePracticeResultStat tone="failure" label={t('coursePractice.live.result.failureLabel')} value={t('coursePractice.live.result.courseCount',{count:failureCount})}/>
+    <CoursePracticeResultStat tone="elapsed" label={t('coursePractice.live.result.elapsedLabel')} value={formatPracticeTime(elapsedSeconds)}/>
+    <CoursePracticeResultStat tone="difficulty" label={t('coursePractice.live.result.difficultyLabel')} value={t(`coursePractice.mode.${mode==='normal'?'normalBadge':'hardBadge'}`)}/>
+   </div>
+   {isSuccess?<CoursePracticeTimetable courses={successCourses}/>:<section className="cr05-result-tips">
+    <article className="cr05-result-tip">
+     <h2>{t('coursePractice.live.result.tipOneLabel')}</h2>
+     <p className="cr05-result-tip-title">{t('coursePractice.live.result.tipOne')}</p>
+     <ul className="cr05-result-failure-list">
+      {failedCourses.map(course=><li key={course.id}>{t('coursePractice.live.result.failureDetail',{courseName:course.name,courseCode:course.id,reason:t(`coursePractice.live.reasons.${applicationResults[course.id]?.reason??'timeout'}`)})}</li>)}
+     </ul>
+    </article>
+    <article className="cr05-result-tip">
+     <h2>{t('coursePractice.live.result.tipTwoLabel')}</h2>
+     <p className="cr05-result-tip-title">{t('coursePractice.live.result.tipTwo')}</p>
+     <div className="cr05-result-code-row">
+      <p>{basket.map(course=>course.id).join(' · ')}</p>
+      <button type="button" onClick={copyCodes}>{t('coursePractice.live.result.copy')}</button>
+     </div>
+     {copyMessage&&<p className="cr05-result-copy-message" role="status">{copyMessage}</p>}
+    </article>
+   </section>}
+  </div>
+  <footer className={`cr05-result-actions${isSuccess?' cr05-result-actions-success':''}`}>
+   {isSuccess&&<button type="button" className="cr05-result-home" onClick={onHome}>{t('coursePractice.live.result.home')}</button>}
+   <button type="button" className="cr05-result-retry" onClick={onReset}>{t('coursePractice.live.result.restart')}</button>
+  </footer>
+  <span className="cr05-result-home-indicator" aria-hidden="true"/>
+ </main>;
+}
+function CoursePracticeResultStat({tone,label,value}:{tone:'success'|'failure'|'elapsed'|'difficulty';label:string;value:string}){
+ return <div className={`cr05-result-stat cr05-result-stat-${tone}`}>
+  <span className="cr05-result-stat-label">{label}</span>
+  <strong>{value}</strong>
+ </div>;
+}
+const coursePracticeWeekdays=[['월','mon'],['화','tue'],['수','wed'],['목','thu'],['금','fri']] as const;
+function getCoursePeriodRange(period:string){
+ const match=period.match(/(\d+)\s*-\s*(\d+)/);
+ if(!match)return null;
+ const start=Number(match[1]);
+ const end=Number(match[2]);
+ if(start<1||end>6||end<start)return null;
+ return {start,span:end-start+1};
+}
+function CoursePracticeTimetable({courses}:{courses:Course[]}){
+ const {t}=useTranslation();
+ return <section className="cr05-result-schedule" aria-label={t('coursePractice.live.result.scheduleTitle')}>
+  <span className="cr05-result-schedule-spacer" aria-hidden="true"/>
+  <h2>{t('coursePractice.live.result.scheduleTitle')}</h2>
+  <div className="cr05-result-timetable">
+   {coursePracticeWeekdays.map(([day,key])=><div className="cr05-result-day" key={day}>
+    <span className="cr05-result-weekday">{t(`coursePractice.live.result.days.${key}`)}</span>
+    <div className="cr05-result-day-slots">
+     {Array.from({length:6},(_,index)=><span className="cr05-result-slot" style={{gridRow:index+1}} key={`slot-${day}-${index}`} aria-hidden="true"/>)}
+     {courses.filter(course=>course.day===day).map(course=>{
+      const range=getCoursePeriodRange(course.period);
+      return range?<span className="cr05-result-course-block" style={{gridRow:`${range.start} / span ${range.span}`}} key={course.id} aria-label={`${course.name}, ${t(`coursePractice.live.result.days.${key}`)}, ${course.period}`}>{course.name}</span>:null;
+     })}
+    </div>
+   </div>)}
+  </div>
+ </section>;
 }
 function CoursePracticeQueueScreen({mode,queue}:{mode:'normal'|'hard';queue:number}){
  const {t}=useTranslation();
@@ -905,6 +1120,171 @@ function CourseBasketScreen({basket,onRemoveCourse,onShowCourses}:{basket:Course
  </main>;
 }
 function LibraryPage(){const [floor,setFloor]=useState(4);const [tab,setTab]=useState<'home'|'rules'|'guide'>('home');return <><Header title={tab==='home'?'성신 도서관':tab==='rules'?'이용 규칙':'좌석 예약 가이드'}/><div className="content">{tab==='home'?<><h2>층을 골라 시설을 확인하세요</h2><div className="chips">{[1,2,3,4].map(n=><button key={n} className={floor===n?'selected':''} onClick={()=>setFloor(n)}>{n}F</button>)}</div><div className="panel"><h3>운영 시간</h3><p className="muted">학기 중 · 방학 · 주말/공휴일</p><p>실제 운영 시간 확인 후 반영 예정</p></div><div className="panel"><h3>{floor}F 구역 · 조건</h3><p>A구역 · 일반 열람석 (예시)</p><p>B구역 · 노트북석 (예시)</p></div><div className="split"><button className="outline" onClick={()=>setTab('rules')}>이용 규칙</button><button className="outline" onClick={()=>setTab('guide')}>좌석 예약 가이드</button></div></>:<><button className="soft" onClick={()=>setTab('home')}><ChevronLeft size={17}/> 도서관 메인</button>{tab==='rules'?<><h2>구역별 이용 규칙</h2><div className="panel"><h3>A구역 · 일반 열람석</h3><p>음료 ✕ · 노트북 ✕</p></div><div className="panel"><h3>B구역 · 노트북석</h3><p>뚜껑 있는 음료 ○ · 노트북 ○</p></div></>:<><h2>좌석 예약, 이렇게 해요</h2>{['예약 앱 / 키오스크 접속','학번으로 로그인','층 · 좌석 선택','이용 시간 연장 · 반납'].map((s,i)=><div className="panel" key={s}><span className="tag">STEP {i+1}</span><h3>{s}</h3></div>)}</>}<p className="notice">이 화면의 시설·예약 정보는 예시입니다. 학교 공식 안내 확인 후 교체해야 합니다.</p></>}</div></>}
-function MyPage({session,questions,onLanguage,onLogout}:{session:Session;questions:Question[];onLanguage:(x:Language)=>void;onLogout:()=>void}){const [tab,setTab]=useState<'profile'|'history'|'settings'>('profile');const own=questions.filter(q=>q.author===identity(session));return <><Header title={tab==='profile'?'마이':tab==='history'?'내 질문 · 답변':'설정'}/><div className="content">{tab==='profile'?<><h2>{identity(session)} 님</h2><p>오늘도 학교생활 화이팅!</p><div className="panel"><span className="tag">{session.role==='local'?'재학생':'유학생'}</span><p className="muted">Google 로그인 연동 예정</p></div><button className="choice" onClick={()=>setTab('history')}>내 질문 · 답변 <ChevronRight size={18}/></button><button className="choice" onClick={()=>setTab('settings')}>설정 <ChevronRight size={18}/></button></>:tab==='history'?<><button className="soft" onClick={()=>setTab('profile')}><ChevronLeft size={18}/> 마이</button><h2>내 질문 · 답변</h2>{own.map(q=><QuestionCard key={q.id} q={q} role={session.role}/>)}{own.length===0&&<Empty text="아직 작성한 질문이 없어요"/>}</>:<><button className="soft" onClick={()=>setTab('profile')}><ChevronLeft size={18}/> 마이</button><h2>설정</h2><div className="panel"><label>번역 언어<select value={session.language} onChange={e=>onLanguage(e.target.value as Language)}>{supportedLanguages.map(k=><option key={k} value={k}>{languageNames[k]}</option>)}</select></label></div><div className="panel"><h3>알림</h3>{['내 질문에 답변이 달리면','댓글 · 좋아요','수강신청 D-day'].map(x=><label className="setting" key={x}>{x}<input type="checkbox" defaultChecked/></label>)}</div><button className="outline full" onClick={onLogout}>로그아웃</button></>}</div></>}
+type MyActivityData={questions:Question[];answers:Question[]};
+function getMyActivity(questions:Question[],userName:string):MyActivityData{
+ const currentAuthor=userName.trim();
+ if(!currentAuthor)return {questions:[],answers:[]};
+ const isCurrentAuthor=(author?:string)=>typeof author==='string'&&author.trim().length>0&&author.trim()===currentAuthor;
+ return {
+  questions:questions.filter(question=>isCurrentAuthor(question.author)),
+  answers:questions.filter(question=>question.answers.some(answer=>isCurrentAuthor(answer.author)))
+ };
+}
+function MyPage({session,questions}:{session:Session;questions:Question[]}){
+ const {t}=useTranslation();
+ const userName=identity(session);
+ const profile=session.role==='local'
+  ?{name:userName,email:myProfileMock.local.email}
+  :{name:session.name==='An'?myProfileMock.exchange.name:session.name,email:myProfileMock.exchange.email};
+ const activity=getMyActivity(questions,userName);
+ const isLocal=session.role==='local';
+ const primaryActivity=isLocal?activity.answers:activity.questions;
+ const activityRows=primaryActivity.slice(0,2).map(question=>({
+  id:String(question.id),
+  text:isLocal?question.translation:question.title,
+  accepted:isLocal
+   ?question.answers.some(answer=>answer.id===question.acceptedId&&answer.author?.trim()===userName.trim())
+   :question.acceptedId!==undefined
+ }));
+ const shortcuts:{label:string;icon:string;to?:string}[]=[
+  {label:t('myPage.shortcuts.questions'),icon:my01ShortcutChatIcon,to:'/my/activity'},
+  {label:t('myPage.shortcuts.language'),icon:my01GlobeIcon,to:'/my/language'},
+  {label:t('myPage.shortcuts.notifications'),icon:my01BellIcon}
+ ];
+ return <main className="my-page">
+  <div className="my-status-bar" aria-hidden="true">
+   <strong>9:41</strong>
+   <span className="my-status-icons"><span className="my-signal"><i/><i/><i/><i/></span><span className="my-battery"><i/></span></span>
+  </div>
+  <span className="my-settings-icon" aria-hidden="true"><img src={my01GearIcon} alt=""/></span>
+  <img className="my-mascot" src={qa01MascotStudy} alt=""/>
+  <div className="my-page-content">
+   <section className="my-profile">
+    <h1 className="my-greeting"><span><strong>{profile.name}</strong>{session.language==='ko'?t('myPage.nameSuffix'):''}</span><span>{t('myPage.greetingLine')}</span></h1>
+    <div className="my-profile-meta"><span className="my-role-badge">{t(`myPage.roles.${session.role}`)}</span><span className="my-email">{profile.email}</span></div>
+   </section>
+   <div className="my-shortcuts">
+    {shortcuts.map(shortcut=>{
+     const content=<><span className="my-shortcut-icon"><img src={shortcut.icon} alt=""/></span><span className="my-shortcut-label">{shortcut.label}</span></>;
+     return shortcut.to
+      ?<Link className="my-shortcut" key={shortcut.label} to={shortcut.to}>{content}</Link>
+      :<div className="my-shortcut" key={shortcut.label}>{content}</div>;
+    })}
+   </div>
+   <section className="my-activity-card">
+    <div className="my-activity-heading"><h2><span>{t(isLocal?'myPage.activity.answers':'myPage.activity.questions')}</span><strong>{primaryActivity.length}</strong></h2><Link to="/my/activity" className="my-view-all">{t('myPage.viewAll')}</Link></div>
+    <p className="my-activity-recent">{t('myPage.recentItems')}</p>
+    <div className="my-activity-list">
+     {activityRows.length?activityRows.map(row=><article className="my-activity-row" key={row.id}><p>{row.text}</p>{row.accepted&&<span className="my-accepted-badge">{t(isLocal?'myPage.acceptedAnswer':'myPage.acceptedQuestion')}</span>}</article>):<p className="my-activity-empty">{t('myPage.emptyActivity')}</p>}
+    </div>
+   </section>
+    <Link to="/my/language" className="my-language-card"><strong>{t('myPage.translationLanguage')}</strong><span>{languageNames[session.language]}<img src={my01ChevronRightIcon} alt=""/></span></Link>
+  </div>
+ </main>;
+}
+function MyLanguageSettingsPage({language,onLanguageChange}:{language:Language;onLanguageChange:(language:Language)=>void}){
+  const {t}=useTranslation();
+  const [pickerOpen,setPickerOpen]=useState(false);
+  useEffect(()=>{
+   if(!pickerOpen)return;
+   const closeOnEscape=(event:KeyboardEvent)=>{if(event.key==='Escape')setPickerOpen(false)};
+   window.addEventListener('keydown',closeOnEscape);
+   return()=>window.removeEventListener('keydown',closeOnEscape);
+  },[pickerOpen]);
+  return <main className="my03-page">
+   <div className="my-status-bar" aria-hidden="true">
+    <strong>9:41</strong>
+    <span className="my-status-icons"><span className="my-signal"><i/><i/><i/><i/></span><span className="my-battery"><i/></span></span>
+   </div>
+   <div className="my03-scroll">
+    <header className="my03-topbar">
+     <Link to="/my" className="my03-back" aria-label={t('myPage.backToMy')}><img src={my03BackIcon} alt=""/></Link>
+    </header>
+    <section className="my03-title"><h1>{t('myPage.settingsTitle')}</h1></section>
+    <section className="my03-language-section">
+     <button type="button" className="my03-language-row" onClick={()=>setPickerOpen(true)} aria-haspopup="dialog" aria-expanded={pickerOpen} aria-label={`${t('myPage.translationLanguage')}: ${languageNames[language]}`}>
+      <strong>{t('myPage.translationLanguage')}</strong>
+      <span>{languageNames[language]}</span>
+      <img src={my03ChevronRightIcon} alt=""/>
+     </button>
+     <div className="my03-language-note">
+      <p>{t('myPage.translationNoticeFirst')}<br/>{t('myPage.translationNoticeSecond')}</p>
+     </div>
+    </section>
+    <div className="my03-divider" aria-hidden="true"/>
+   </div>
+   <div className="my03-home-indicator" aria-hidden="true"/>
+   {pickerOpen&&<div className="my03-picker-shade" onClick={()=>setPickerOpen(false)}>
+    <section className="my03-picker" role="dialog" aria-modal="true" aria-labelledby="my03-picker-title" onClick={event=>event.stopPropagation()}>
+     <header className="my03-picker-header">
+      <h2 id="my03-picker-title">{t('myPage.chooseLanguage')}</h2>
+      <button type="button" className="my03-picker-close" aria-label={t('myPage.closeLanguageSelector')} onClick={()=>setPickerOpen(false)}><X size={20}/></button>
+     </header>
+     <div className="my03-language-options" role="radiogroup" aria-label={t('myPage.translationLanguage')}>
+      {myLanguageOptions.map(option=><button type="button" role="radio" aria-checked={language===option} className={`my03-language-option${language===option?' selected':''}`} key={option} onClick={()=>{onLanguageChange(option);setPickerOpen(false)}}>
+       <span>{languageNames[option]}</span><span className="my03-radio" aria-hidden="true"/>
+      </button>)}
+     </div>
+    </section>
+   </div>}
+  </main>;
+}
+function MyActivityPage({session,questions}:{session:Session;questions:Question[]}){
+ const {t}=useTranslation();
+ const userName=identity(session);
+ const activity=getMyActivity(questions,userName);
+ const [activeTab,setActiveTab]=useState<'questions'|'answers'>(session.role==='local'?'answers':'questions');
+ const [answeredOnly,setAnsweredOnly]=useState(false);
+ const activeItems=activity[activeTab];
+ const visibleItems=activeTab==='questions'&&answeredOnly?activeItems.filter(question=>question.answers.length>0):activeItems;
+ const showFilter=activeTab==='questions'&&activeItems.length>0;
+ const filterEmpty=activeItems.length>0&&visibleItems.length===0;
+
+ return <main className="my02-page">
+  <Qa03StatusBar/>
+  <div className="my02-scroll">
+   <header className="my02-topbar">
+    <Link to="/my" className="my02-back" aria-label={t('qa02.back')}><img src={on02BackIcon} alt=""/></Link>
+    <h1>{t('myActivity.title')}</h1>
+    <span className="my02-header-placeholder" aria-hidden="true"/>
+   </header>
+   <div className="my02-tabs" role="tablist" aria-label={t('myActivity.title')}>
+    {(['questions','answers'] as const).map(tab=><button type="button" role="tab" aria-selected={activeTab===tab} className={`my02-tab${activeTab===tab?' active':''}`} key={tab} onClick={()=>{setActiveTab(tab);setAnsweredOnly(false)}}><span>{t(`myActivity.tabs.${tab}`)}</span><strong>{activity[tab].length}</strong></button>)}
+   </div>
+   {showFilter&&<div className="my02-filter"><button type="button" className="qa01-completed-filter" aria-pressed={answeredOnly} onClick={()=>setAnsweredOnly(value=>!value)}><span className={`qa01-checkbox${answeredOnly?' selected':''}`}><img src={qa01CheckIcon} alt=""/></span><span>{t('myActivity.answeredOnly')}</span></button></div>}
+   {visibleItems.length>0
+    ?<section className="my02-list">{visibleItems.map(question=><MyActivityQuestionCard key={question.id} question={question} role={session.role} accepted={activeTab==='answers'?question.answers.some(answer=>answer.id===question.acceptedId&&answer.author?.trim()===userName.trim()):question.acceptedId!==undefined}/>)}</section>
+    :filterEmpty
+     ?<p className="my02-filter-empty">{t('qa01.empty.completed')}</p>
+     :<MyActivityEmpty tab={activeTab}/>}
+  </div>
+  <Qa03HomeIndicator/>
+ </main>;
+}
+function MyActivityQuestionCard({question,role,accepted}:{question:Question;role:Role;accepted:boolean}){
+ const {t}=useTranslation();
+ const categoryKeys:Record<string,string>={'학사':'qa01.categories.academic','생활':'qa01.categories.life','수강신청':'qa01.categories.courseRegistration'};
+ const category=categoryKeys[question.category]?t(categoryKeys[question.category]):question.category;
+ const timeParts=question.createdAt.match(/^(\d+)(분|시간|일) 전$/);
+ const createdAt=timeParts?t(`qa01.time.${timeParts[2]==='분'?'minutesAgo':timeParts[2]==='시간'?'hoursAgo':'daysAgo'}`,{count:Number(timeParts[1])}):question.createdAt==='어제'?t('qa01.time.yesterday'):question.createdAt==='방금 전'?t('qa01.time.justNow'):question.createdAt;
+
+ return <Link to={`/qna/${question.id}`} className="qa01-card my02-card">
+  <div className="qa01-card-tags"><span className="qa01-tag">{category}</span><span className="qa01-translation-tag"><img src={qa01SparkIcon} alt=""/><span>{t('qa01.card.aiTranslation')}</span></span><span className="my02-tag-spacer"/>{accepted&&<span className="my02-accepted-tag">{t('myActivity.accepted')}</span>}</div>
+  <h2 className="qa01-question-title"><span>{t('myActivity.questionPrefix')}</span> {role==='local'?question.translation:question.title}</h2>
+  <div className="qa01-card-info my02-card-info"><span>{category} · {createdAt} · {t('myActivity.answerCount',{count:question.answers.length})}</span></div>
+ </Link>;
+}
+function MyActivityEmpty({tab}:{tab:'questions'|'answers'}){
+ const {t}=useTranslation();
+ const isQuestionTab=tab==='questions';
+ return <section className="my02-empty-state">
+  <img className="my02-empty-mascot" src={qa01MascotSad} alt=""/>
+  <div className="my02-empty-spacer" aria-hidden="true"/>
+  <h2>{t(isQuestionTab?'myActivity.emptyQuestionsTitle':'myActivity.emptyAnswersTitle')}</h2>
+  <p>{t(isQuestionTab?'myActivity.emptyQuestionsDescription':'myActivity.emptyAnswersDescription')}</p>
+  <div className="my02-empty-spacer" aria-hidden="true"/>
+  <Link to={isQuestionTab?'/qna/new':'/qna'} className="my02-empty-action">{t(isQuestionTab?'myActivity.askQuestion':'myActivity.browseQuestions')}</Link>
+ </section>;
+}
 function Empty({text,description='다른 내용을 확인해 보세요.'}:{text:string;description?:string}){return <div className="empty"><BookOpen size={30}/><strong>{text}</strong><p>{description}</p></div>}
 export default App;

@@ -64,6 +64,53 @@
         "my": "마이"
       }
   },
+  "myPage": {
+    "nameSuffix": " 님",
+    "greetingLine": "오늘도 학교생활 화이팅!",
+    "roles": {
+      "exchange": "유학생",
+      "local": "재학생"
+    },
+    "shortcuts": {
+      "questions": "내 질문 · 답변",
+      "language": "번역 언어",
+      "notifications": "알림"
+    },
+    "activity": {
+      "questions": "내 질문",
+      "answers": "내 답변"
+    },
+    "viewAll": "전체보기",
+    "recentItems": "최근 최대 2개 · 최신순",
+    "acceptedQuestion": "채택 완료",
+    "acceptedAnswer": "채택됨",
+    "emptyActivity": "표시할 질문·답변이 없어요.",
+    "translationLanguage": "번역 언어",
+    "settingsTitle": "설정",
+    "translationNoticeFirst": "질문과 답변이 이 언어로 번역돼요 :)",
+    "translationNoticeSecond": "언제든 바꿀 수 있어요",
+    "chooseLanguage": "언어 선택",
+    "backToMy": "마이페이지로 돌아가기",
+    "closeLanguageSelector": "언어 선택 닫기"
+  },
+  "myActivity": {
+    "title": "내 질문 · 답변",
+    "tabs": {
+      "questions": "내 질문",
+      "answers": "내 답변"
+    },
+    "answeredOnly": "답변 완료만 보기",
+    "accepted": "채택 완료",
+    "questionPrefix": "Q.",
+    "answerCount_one": "답변 {{count}}",
+    "answerCount_other": "답변 {{count}}",
+    "emptyQuestionsTitle": "아직 쓴 질문이 없어요",
+    "emptyQuestionsDescription": "궁금한 걸 물어보세요",
+    "askQuestion": "질문하러 가기",
+    "emptyAnswersTitle": "아직 답변한 질문이 없어요",
+    "emptyAnswersDescription": "답변을 기다리는 질문을 확인해 보세요",
+    "browseQuestions": "질문 보러 가기"
+  },
   "coursePractice": {
     "statusTime": "9:41",
     "header": "수강신청 연습",
@@ -121,10 +168,24 @@
       "timerBadge": "연습 {{time}}",
       "summary": "관심강좌 {{count}}과목",
       "courseDetails": "{{day}} {{period}} · {{credits}}학점",
+      "finishPractice": "연습 종료 / 결과 보기",
       "apply": "신청",
       "success": "신청 완료",
       "failure": "신청 실패",
+      "registered": "신청됨",
       "empty": "관심강좌에 담긴 과목이 없습니다.",
+      "direct": {
+        "searchPlaceholder": "학수번호 입력",
+        "noResults": "해당 학수번호의 과목이 없습니다."
+      },
+      "history": {
+        "summary": "신청 {{count}}과목 · {{credits}}학점",
+        "remove": "삭제"
+      },
+      "alerts": {
+        "success": "[{{courseCode}}] {{courseName}}\n신청되었습니다.",
+        "capacityFailure": "[{{courseCode}}] {{courseName}}\n정원이 초과되어 신청할 수 없습니다."
+      },
       "tabsLabel": "실전 수강신청 메뉴",
       "tabs": {
         "basket": "관심강좌\n신청",
@@ -139,7 +200,34 @@
         "title": "신청 결과 확인",
         "summary": "성공 {{success}}과목 · 실패 {{failure}}과목",
         "elapsed": "소요 시간 {{time}}",
-        "restart": "다시 연습하기"
+        "restart": "다시 연습하기",
+        "allSuccess": "모두 신청 성공!",
+        "failureTitle_one": "{{count}}과목 신청 실패",
+        "failureTitle_other": "{{count}}과목 신청 실패",
+        "successLabel": "성공",
+        "failureLabel": "실패",
+        "courseCount_one": "{{count}}과목",
+        "courseCount_other": "{{count}}과목",
+        "elapsedLabel": "걸린 시간",
+        "difficultyLabel": "난이도",
+        "scheduleTitle": "내 시간표",
+        "days": {
+          "mon": "월",
+          "tue": "화",
+          "wed": "수",
+          "thu": "목",
+          "fri": "금"
+        },
+        "tipOneLabel": "Tip #1",
+        "tipOne": "다른 분반을 담아보세요",
+        "failureDetail": "{{courseName}} ({{courseCode}}) · {{reason}}",
+        "tipTwoLabel": "Tip #2",
+        "tipTwo": "학수번호를 미리 복사해두세요",
+        "copy": "복사",
+        "copySuccess": "학수번호를 복사했어요.",
+        "copyFailure": "학수번호를 복사하지 못했어요.",
+        "back": "뒤로가기",
+        "home": "홈으로"
       }
     }
   },

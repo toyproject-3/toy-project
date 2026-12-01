@@ -1,0 +1,401 @@
+.app-shell.my-shell {
+  width: min(100%, 390px);
+  max-width: 390px;
+  min-height: 100dvh;
+  overflow: hidden;
+  padding-bottom: 0;
+  background: #fff;
+}
+
+.my-page {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+  border-radius: 36px;
+  background: #fff;
+  color: #191919;
+}
+
+.my-status-bar,
+.my-status-icons,
+.my-signal {
+  display: flex;
+  align-items: center;
+}
+
+.my-status-bar {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 47px;
+  justify-content: space-between;
+  padding: 0 35px 0 40px;
+  color: #191919;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.my-status-icons {
+  gap: 14px;
+}
+
+.my-signal {
+  height: 14px;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.my-signal i {
+  width: 3px;
+  border-radius: 1px;
+  background: #191919;
+}
+
+.my-signal i:nth-child(1) {
+  height: 5px;
+}
+
+.my-signal i:nth-child(2) {
+  height: 8px;
+}
+
+.my-signal i:nth-child(3) {
+  height: 11px;
+}
+
+.my-signal i:nth-child(4) {
+  height: 14px;
+}
+
+.my-battery {
+  position: relative;
+  width: 25px;
+  height: 12px;
+  border: 1px solid #191919;
+  border-radius: 4px;
+}
+
+.my-battery::after {
+  position: absolute;
+  top: 3px;
+  right: -3px;
+  width: 2px;
+  height: 4px;
+  border-radius: 0 2px 2px 0;
+  background: #191919;
+  content: '';
+}
+
+.my-battery i {
+  position: absolute;
+  inset: 2px;
+  border-radius: 2px;
+  background: #191919;
+}
+
+.my-settings-icon {
+  position: absolute;
+  z-index: 1;
+  top: 56px;
+  right: 20px;
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.my-settings-icon img,
+.my-mascot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.my-mascot {
+  position: absolute;
+  z-index: 1;
+  top: 104px;
+  right: 20px;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: #efebfd;
+}
+
+.my-page-content {
+  position: relative;
+  height: 100%;
+  overflow-y: auto;
+  padding: 112px 20px 104px;
+  scrollbar-width: none;
+}
+
+.my-page-content::-webkit-scrollbar {
+  display: none;
+}
+
+.my-greeting {
+  display: flex;
+  max-width: calc(100% - 78px);
+  flex-direction: column;
+  margin: 0;
+  color: #191919;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  line-height: 28px;
+}
+
+.my-greeting strong {
+  color: #6b36e8;
+}
+
+.my-greeting span:last-child {
+  font-size: 18px;
+  white-space: nowrap;
+}
+
+.my-profile-meta {
+  display: flex;
+  min-height: 22px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.my-role-badge {
+  display: inline-flex;
+  min-height: 22px;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #efebfd;
+  color: #6b36e8;
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.my-email {
+  overflow: hidden;
+  color: #868692;
+  font-size: 12px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.my-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 26px;
+}
+
+.my-shortcut {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+}
+
+.my-shortcut-icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  place-items: center;
+  border-radius: 50%;
+  background: #f7f7fa;
+}
+
+.my-shortcut-icon img {
+  display: block;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.my-shortcut-label {
+  margin-top: 8px;
+  color: #5e5e68;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.my-activity-card,
+.my-language-card {
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgb(25 25 25 / 7%);
+}
+
+.my-activity-card {
+  margin-top: 25px;
+  padding: 20px 18px;
+}
+
+.my-activity-heading,
+.my-activity-heading h2 {
+  display: flex;
+  align-items: center;
+}
+
+.my-activity-heading {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.my-activity-heading h2 {
+  gap: 4px;
+  margin: 0;
+  color: #191919;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  line-height: 20px;
+}
+
+.my-activity-heading h2 strong {
+  color: #6b36e8;
+}
+
+.my-view-all {
+  color: #868692;
+  font-size: 12px;
+  line-height: 18px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.my-activity-recent {
+  margin: 16px 0 14px;
+  color: #868692;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.my-activity-list {
+  display: grid;
+  gap: 12px;
+}
+
+.my-activity-row {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: #f7f7fa;
+}
+
+.my-activity-row p {
+  min-width: 0;
+  margin: 0;
+  color: #191919;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.my-accepted-badge {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #e2f7e7;
+  color: #25a84e;
+  font-size: 10px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.my-activity-empty {
+  margin: 0;
+  padding: 14px 0;
+  color: #868692;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.my-language-card {
+  display: flex;
+  min-height: 60px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 0 18px;
+}
+
+.my-language-card > strong {
+  color: #191919;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+.my-language-card > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #6b36e8;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.my-language-card img {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.my-shell .bottom-nav {
+  width: min(100%, 390px);
+  height: 84px;
+  align-items: flex-start;
+  padding: 8px 8px 14px;
+  border-top-color: #eeeef2;
+}
+
+.my-shell .bottom-nav a {
+  gap: 4px;
+  color: #868692;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 14px;
+}
+
+.my-shell .bottom-nav a.active {
+  color: #6b36e8;
+  font-weight: 700;
+}
+
+.my-shell .home-tab-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+}
+
+.my-shell .bottom-nav::after {
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  width: 134px;
+  height: 5px;
+  transform: translateX(-50%);
+  border-radius: 3px;
+  background: #191919;
+  content: '';
+  pointer-events: none;
+}

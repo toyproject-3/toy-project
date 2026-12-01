@@ -64,6 +64,53 @@
         "my": "Миний"
       }
   },
+  "myPage": {
+    "nameSuffix": "",
+    "greetingLine": "Өдөртөө амжилт хүсье!",
+    "roles": {
+      "exchange": "Гадаад оюутан",
+      "local": "Дотоодын оюутан"
+    },
+    "shortcuts": {
+      "questions": "Асуулт · хариулт",
+      "language": "Орчуулгын хэл",
+      "notifications": "Мэдэгдэл"
+    },
+    "activity": {
+      "questions": "Миний асуулт",
+      "answers": "Миний хариулт"
+    },
+    "viewAll": "Бүгдийг харах",
+    "recentItems": "Сүүлийн 2 · хамгийн шинэ нь эхэнд",
+    "acceptedQuestion": "Зөвшөөрсөн",
+    "acceptedAnswer": "Зөвшөөрсөн",
+    "emptyActivity": "Одоогоор асуулт, хариулт алга.",
+    "translationLanguage": "Орчуулгын хэл",
+    "settingsTitle": "Тохиргоо",
+    "translationNoticeFirst": "Асуулт, хариултыг энэ хэл рүү орчуулна :)",
+    "translationNoticeSecond": "Хэзээ ч өөрчилж болно",
+    "chooseLanguage": "Хэл сонгох",
+    "backToMy": "Миний хуудас руу буцах",
+    "closeLanguageSelector": "Хэл сонголтыг хаах"
+  },
+  "myActivity": {
+    "title": "Миний асуулт · хариулт",
+    "tabs": {
+      "questions": "Миний асуулт",
+      "answers": "Миний хариулт"
+    },
+    "answeredOnly": "Зөвхөн хариулттайг харуулах",
+    "accepted": "Зөвшөөрсөн",
+    "questionPrefix": "Q.",
+    "answerCount_one": "{{count}} хариулт",
+    "answerCount_other": "{{count}} хариулт",
+    "emptyQuestionsTitle": "Асуулт асуугаагүй байна",
+    "emptyQuestionsDescription": "Мэдэхийг хүссэн зүйлээ асуугаарай",
+    "askQuestion": "Асуулт асуух",
+    "emptyAnswersTitle": "Хариулсан асуулт алга",
+    "emptyAnswersDescription": "Хариулт хүлээж буй асуултуудыг үзээрэй",
+    "browseQuestions": "Асуулт үзэх"
+  },
   "coursePractice": {
     "statusTime": "9:41",
     "header": "Хичээл сонголтын дадлага",
@@ -121,10 +168,24 @@
       "timerBadge": "Дадлага {{time}}",
       "summary": "Хадгалсан хичээл {{count}}",
       "courseDetails": "{{day}} {{period}} · {{credits}} кредит",
+      "finishPractice": "Дадлага дуусгах / Үр дүн харах",
       "apply": "Бүртгүүлэх",
       "success": "Амжилттай бүртгэгдлээ",
       "failure": "Бүртгэж чадсангүй",
+      "registered": "Бүртгэгдсэн",
       "empty": "Хадгалсан хичээл байхгүй байна.",
+      "direct": {
+        "searchPlaceholder": "Хичээлийн код оруулна уу",
+        "noResults": "Энэ кодтой хичээл олдсонгүй."
+      },
+      "history": {
+        "summary": "{{count}} хичээл · {{credits}} кредит бүртгэгдсэн",
+        "remove": "Устгах"
+      },
+      "alerts": {
+        "success": "[{{courseCode}}] {{courseName}}\nамжилттай бүртгэгдлээ.",
+        "capacityFailure": "[{{courseCode}}] {{courseName}}\nСуудал дүүрсэн тул бүртгүүлэх боломжгүй."
+      },
       "tabsLabel": "Бодит хичээл сонголтын цэс",
       "tabs": {
         "basket": "Хадгалсан хичээл\nбүртгүүлэх",
@@ -139,7 +200,34 @@
         "title": "Бүртгэлийн үр дүн",
         "summary": "{{success}} амжилттай · {{failure}} амжилтгүй",
         "elapsed": "Зарцуулсан хугацаа {{time}}",
-        "restart": "Дахин дадлага хийх"
+        "restart": "Дахин дадлага хийх",
+        "allSuccess": "Бүх хичээл амжилттай бүртгэгдлээ!",
+        "failureTitle_one": "{{count}} хичээл бүртгүүлж чадсангүй",
+        "failureTitle_other": "{{count}} хичээл бүртгүүлж чадсангүй",
+        "successLabel": "Амжилттай",
+        "failureLabel": "Амжилтгүй",
+        "courseCount_one": "{{count}} хичээл",
+        "courseCount_other": "{{count}} хичээл",
+        "elapsedLabel": "Зарцуулсан хугацаа",
+        "difficultyLabel": "Дадлагын түвшин",
+        "scheduleTitle": "Миний хуваарь",
+        "days": {
+          "mon": "Дав",
+          "tue": "Мяг",
+          "wed": "Лха",
+          "thu": "Пүр",
+          "fri": "Баасан"
+        },
+        "tipOneLabel": "Tip #1",
+        "tipOne": "Өөр бүлэг сонгоод үзээрэй",
+        "failureDetail": "{{courseName}} ({{courseCode}}) · {{reason}}",
+        "tipTwoLabel": "Tip #2",
+        "tipTwo": "Хичээлийн кодыг урьдчилан хуулна уу",
+        "copy": "Хуулах",
+        "copySuccess": "Хичээлийн кодыг хууллаа.",
+        "copyFailure": "Хичээлийн кодыг хуулж чадсангүй.",
+        "back": "Буцах",
+        "home": "Нүүр хуудас"
       }
     }
   },

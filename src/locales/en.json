@@ -64,6 +64,53 @@
         "my": "My"
       }
   },
+  "myPage": {
+    "nameSuffix": "",
+    "greetingLine": "Have a great day on campus!",
+    "roles": {
+      "exchange": "International student",
+      "local": "Current student"
+    },
+    "shortcuts": {
+      "questions": "My Q&A",
+      "language": "Language",
+      "notifications": "Notifications"
+    },
+    "activity": {
+      "questions": "My questions",
+      "answers": "My answers"
+    },
+    "viewAll": "View all",
+    "recentItems": "Latest 2 items",
+    "acceptedQuestion": "Accepted",
+    "acceptedAnswer": "Accepted",
+    "emptyActivity": "No questions or answers yet.",
+    "translationLanguage": "Translation language",
+    "settingsTitle": "Settings",
+    "translationNoticeFirst": "Questions and answers are translated into this language :)",
+    "translationNoticeSecond": "You can change it anytime",
+    "chooseLanguage": "Choose a language",
+    "backToMy": "Back to My page",
+    "closeLanguageSelector": "Close language selector"
+  },
+  "myActivity": {
+    "title": "My questions · answers",
+    "tabs": {
+      "questions": "My questions",
+      "answers": "My answers"
+    },
+    "answeredOnly": "Show answered only",
+    "accepted": "Accepted",
+    "questionPrefix": "Q.",
+    "answerCount_one": "{{count}} reply",
+    "answerCount_other": "{{count}} replies",
+    "emptyQuestionsTitle": "You haven't asked a question yet",
+    "emptyQuestionsDescription": "Ask us anything",
+    "askQuestion": "Ask a question",
+    "emptyAnswersTitle": "You haven't answered any questions yet",
+    "emptyAnswersDescription": "Explore questions waiting for an answer",
+    "browseQuestions": "Browse questions"
+  },
   "coursePractice": {
     "statusTime": "9:41",
     "header": "Course registration practice",
@@ -121,10 +168,24 @@
       "timerBadge": "Practice {{time}}",
       "summary": "Wishlist {{count}} courses",
       "courseDetails": "{{day}} {{period}} · {{credits}} credits",
+      "finishPractice": "End practice / View results",
       "apply": "Register",
       "success": "Registered",
       "failure": "Failed",
+      "registered": "Registered",
       "empty": "There are no courses in your wishlist.",
+      "direct": {
+        "searchPlaceholder": "Enter course code",
+        "noResults": "No course found for this course code."
+      },
+      "history": {
+        "summary": "{{count}} courses registered · {{credits}} credits",
+        "remove": "Delete"
+      },
+      "alerts": {
+        "success": "[{{courseCode}}] {{courseName}}\nhas been registered.",
+        "capacityFailure": "[{{courseCode}}] {{courseName}}\nThe course is full and cannot be registered."
+      },
       "tabsLabel": "Practice registration menu",
       "tabs": {
         "basket": "Wishlist\nregister",
@@ -139,7 +200,34 @@
         "title": "Registration results",
         "summary": "{{success}} successful · {{failure}} failed",
         "elapsed": "Time taken {{time}}",
-        "restart": "Practice again"
+        "restart": "Practice again",
+        "allSuccess": "All courses registered!",
+        "failureTitle_one": "{{count}} course failed",
+        "failureTitle_other": "{{count}} courses failed",
+        "successLabel": "Success",
+        "failureLabel": "Failed",
+        "courseCount_one": "{{count}} course",
+        "courseCount_other": "{{count}} courses",
+        "elapsedLabel": "Time elapsed",
+        "difficultyLabel": "Difficulty",
+        "scheduleTitle": "My timetable",
+        "days": {
+          "mon": "Mon",
+          "tue": "Tue",
+          "wed": "Wed",
+          "thu": "Thu",
+          "fri": "Fri"
+        },
+        "tipOneLabel": "Tip #1",
+        "tipOne": "Try another section",
+        "failureDetail": "{{courseName}} ({{courseCode}}) · {{reason}}",
+        "tipTwoLabel": "Tip #2",
+        "tipTwo": "Copy course codes in advance",
+        "copy": "Copy",
+        "copySuccess": "Course codes copied.",
+        "copyFailure": "Could not copy course codes.",
+        "back": "Back",
+        "home": "Home"
       }
     }
   },

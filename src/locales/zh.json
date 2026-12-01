@@ -64,6 +64,53 @@
         "my": "我的"
       }
   },
+  "myPage": {
+    "nameSuffix": "",
+    "greetingLine": "今天也要享受校园生活！",
+    "roles": {
+      "exchange": "留学生",
+      "local": "在校生"
+    },
+    "shortcuts": {
+      "questions": "我的问答",
+      "language": "翻译语言",
+      "notifications": "通知"
+    },
+    "activity": {
+      "questions": "我的提问",
+      "answers": "我的回答"
+    },
+    "viewAll": "查看全部",
+    "recentItems": "最近最多 2 条 · 最新优先",
+    "acceptedQuestion": "已采纳",
+    "acceptedAnswer": "已采纳",
+    "emptyActivity": "暂无问题或回答。",
+    "translationLanguage": "翻译语言",
+    "settingsTitle": "设置",
+    "translationNoticeFirst": "问题和回答会翻译成此语言 :)",
+    "translationNoticeSecond": "随时可以更改",
+    "chooseLanguage": "选择语言",
+    "backToMy": "返回我的页面",
+    "closeLanguageSelector": "关闭语言选择"
+  },
+  "myActivity": {
+    "title": "我的提问 · 回答",
+    "tabs": {
+      "questions": "我的提问",
+      "answers": "我的回答"
+    },
+    "answeredOnly": "只显示已回答的问题",
+    "accepted": "已采纳",
+    "questionPrefix": "Q.",
+    "answerCount_one": "回答 {{count}}",
+    "answerCount_other": "回答 {{count}}",
+    "emptyQuestionsTitle": "还没有提过问题",
+    "emptyQuestionsDescription": "提出你想了解的问题",
+    "askQuestion": "去提问",
+    "emptyAnswersTitle": "还没有回答过问题",
+    "emptyAnswersDescription": "查看正在等待回答的问题",
+    "browseQuestions": "查看问题"
+  },
   "coursePractice": {
     "statusTime": "9:41",
     "header": "选课练习",
@@ -121,10 +168,24 @@
       "timerBadge": "练习 {{time}}",
       "summary": "关注课程 {{count}} 门",
       "courseDetails": "{{day}} {{period}} · {{credits}} 学分",
+      "finishPractice": "结束练习 / 查看结果",
       "apply": "申请",
       "success": "申请完成",
       "failure": "申请失败",
+      "registered": "已申请",
       "empty": "关注列表中没有课程。",
+      "direct": {
+        "searchPlaceholder": "输入课程编号",
+        "noResults": "未找到该课程编号对应的课程。"
+      },
+      "history": {
+        "summary": "已申请 {{count}} 门 · {{credits}} 学分",
+        "remove": "删除"
+      },
+      "alerts": {
+        "success": "[{{courseCode}}] {{courseName}}\n已成功申请。",
+        "capacityFailure": "[{{courseCode}}] {{courseName}}\n名额已满，无法申请。"
+      },
       "tabsLabel": "实战选课菜单",
       "tabs": {
         "basket": "关注课程\n申请",
@@ -139,7 +200,34 @@
         "title": "申请结果",
         "summary": "成功 {{success}} 门 · 失败 {{failure}} 门",
         "elapsed": "用时 {{time}}",
-        "restart": "再次练习"
+        "restart": "再次练习",
+        "allSuccess": "全部申请成功！",
+        "failureTitle_one": "{{count}}门课程申请失败",
+        "failureTitle_other": "{{count}}门课程申请失败",
+        "successLabel": "成功",
+        "failureLabel": "失败",
+        "courseCount_one": "{{count}}门课程",
+        "courseCount_other": "{{count}}门课程",
+        "elapsedLabel": "用时",
+        "difficultyLabel": "难度",
+        "scheduleTitle": "我的课表",
+        "days": {
+          "mon": "周一",
+          "tue": "周二",
+          "wed": "周三",
+          "thu": "周四",
+          "fri": "周五"
+        },
+        "tipOneLabel": "Tip #1",
+        "tipOne": "试试选择其他班级",
+        "failureDetail": "{{courseName}} ({{courseCode}}) · {{reason}}",
+        "tipTwoLabel": "Tip #2",
+        "tipTwo": "提前复制课程编号",
+        "copy": "复制",
+        "copySuccess": "课程编号已复制。",
+        "copyFailure": "无法复制课程编号。",
+        "back": "返回",
+        "home": "返回首页"
       }
     }
   },
