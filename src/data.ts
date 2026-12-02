@@ -1,7 +1,7 @@
 export type Role = 'exchange'|'local';
 export type Language = 'en'|'zh'|'mn'|'ko';
 export type Answer = {id:number;author:string;text:string;translation:string;likes:number};
-export type Question = {id:number;category:string;author:string;title:string;translation:string;body:string;bodyTranslation:string;likes:number;answers:Answer[];acceptedId?:number;createdAt:string};
+export type Question = {id:number;category:string;author:string;title:string;translation:string;body:string;bodyTranslation:string;likes:number;views?:number;answers:Answer[];acceptedId?:number;createdAt:string};
 export type Course = {id:string;registrationCode?:string;name:string;credits:number;day:string;period:string;category:string};
 export const initialQuestions:Question[]=[
  {id:1,category:'학사',author:'An',title:'Can I change my courses during the add/drop period?',translation:'수강 정정 기간에 과목을 바꿀 수 있나요?',body:'I registered for Marketing, but I want to take a different class. Can I change it?',bodyTranslation:'마케팅원론을 신청했는데 다른 수업을 듣고 싶어요. 바꿀 수 있나요?',likes:5,createdAt:'2시간 전',answers:[{id:11,author:'김성신',text:'정정 기간에 학교 포털에서 기존 과목을 취소하고 새 과목을 신청하면 돼요.',translation:'You can cancel the old course and register for a new one on the school portal during the add/drop period.',likes:2},{id:12,author:'이수정',text:'수강신청 공지사항도 확인해 보세요.',translation:'Please check the course registration announcements too.',likes:1}]},

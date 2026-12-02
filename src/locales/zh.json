@@ -49,6 +49,7 @@
       "noQuestions": "暂时还没有问题。",
       "popularTitle": "成信指南热门问题",
       "popularDescription": "留学生浏览最多的问题",
+      "noPopularQuestions": "由于尚无浏览量数据，暂时无法显示热门问题。",
       "categoryFilterLabel": "热门问题分类",
       "categories": {
         "all": "全部",
@@ -60,9 +61,174 @@
       "tabs": {
         "home": "首页",
         "course": "选课",
-        "campus": "校园",
+        "campus": "图书馆",
         "my": "我的"
       }
+  },
+  "chatbot": {
+    "title": "水龙 AI",
+    "back": "返回",
+    "welcomeFirst": "你好，{{name}}！我是水龙 AI。",
+    "welcomeSecond": "欢迎询问成信女大的校园生活相关问题。",
+    "suggestionHeading": "你可以问这些问题",
+    "suggestions": {
+      "libraryLaptop": "图书馆哪里可以使用笔记本电脑？",
+      "courseChange": "选课调整期是什么时候？",
+      "registrationCard": "外国人登录证在哪里续签？"
+    },
+    "notice": "AI 的回答可能有误。重要信息请务必查看学校公告。",
+    "inputLabel": "输入问题",
+    "placeholder": "请输入你想了解的问题",
+    "send": "发送问题",
+    "mockLabel": "模拟回复",
+    "mockReply": "AI 回答功能正在准备中。准确信息请查看学校官方通知。",
+    "viewLibraryRules": "查看图书馆使用规则",
+    "responseError": "暂时无法加载测试回复，请稍后重试。"
+  },
+  "library": {
+    "title": "成信图书馆",
+    "introFirst": "第一次来图书馆？",
+    "introSecond": "也不用担心",
+    "branch": "修正校区中央图书馆",
+    "rulesTitle": "入馆须知 4 项",
+    "viewAll": "查看全部",
+    "rules": {
+      "checkIn": {
+        "title": "入馆时请刷学生证",
+        "description": "不可使用二维码截图"
+      },
+      "seatBreak": {
+        "title": "离开座位请在 60 分钟内返回",
+        "description": "超时座位将被取消"
+      },
+      "returnItems": {
+        "title": "使用后请自行归还",
+        "description": "未归还可能会限制使用"
+      },
+      "lateEntry": {
+        "title": "23:30 后禁止入馆",
+        "description": "晚到将无法入场"
+      }
+    },
+    "hoursTitle": "开放时间",
+    "hours": {
+      "readingRooms": "阅览室",
+      "readingHours": "06:00 – 23:30",
+      "materialsLoans": "资料室 · 借阅",
+      "weekdayHours": "工作日 09:00 – 19:00",
+      "weekends": "周末 · 节假日",
+      "closed": "资料室 · 借阅休息",
+      "notice": "寒暑假及考试期间时间可能调整"
+    },
+    "activitiesTitle": "按需求找地点",
+    "activities": {
+      "laptop": {
+        "title": "使用笔记本电脑",
+        "location": "1层 Central Plaza",
+        "tag": "可打字"
+      },
+      "quietStudy": {
+        "title": "安静学习",
+        "location": "3层专注阅览室",
+        "tag": "不可用键盘"
+      },
+      "groupStudy": {
+        "title": "小组作业 · 学习",
+        "location": "4–6层讨论室",
+        "tag": "App 预约"
+      },
+      "food": {
+        "title": "用餐",
+        "location": "3层 Sumire（室外）",
+        "tag": "可用餐"
+      }
+    },
+    "seatBanner": {
+      "title": "请在 App 上预约座位",
+      "action": "查看座位预约指南"
+    },
+    "rulesPage": {
+      "header": "使用规则",
+      "title": "常见的 8 个错误",
+      "description": "提前了解，避免到场后不知所措。",
+      "items": {
+        "leaveBelongings": {
+          "title": "离开时长时间放置个人物品",
+          "description": "超过 60 分钟，座位将被取消。"
+        },
+        "leaveWithoutReturning": {
+          "title": "使用后直接离开",
+          "description": "请自行归还座位。"
+        },
+        "lateEntry": {
+          "title": "深夜进入图书馆",
+          "description": "23:30 后不能入馆。"
+        },
+        "weekendBorrowing": {
+          "title": "周末借书",
+          "description": "借阅台仅在工作日开放。"
+        },
+        "eatInWrongPlace": {
+          "title": "吃零食",
+          "description": "可以喝饮料，食物请在指定区域食用。"
+        },
+        "typeInQuietRoom": {
+          "title": "在专注阅览室打字",
+          "description": "请到 1 层 Central Plaza 等可打字区域。"
+        },
+        "soloStudyRoomBooking": {
+          "title": "独自预约学习室",
+          "description": "到场人数需超过房间容量的一半。"
+        },
+        "qrScreenshot": {
+          "title": "使用二维码截图入馆",
+          "description": "请打开 App 扫码。"
+        }
+      }
+    },
+    "seatGuide": {
+      "header": "座位预约指南",
+      "titleFirst": "座位预约，",
+      "titleSecond": "这样操作",
+      "description": "使用学校 App 或图书馆座位分配机",
+      "stepsTitle": "预约步骤",
+      "stepLabel": "STEP {{number}}",
+      "steps": {
+        "install": {
+          "title": "安装应用 · 登录",
+          "description": "也可以使用英文"
+        },
+        "selectSeat": {
+          "title": "选择座位 · 取票",
+          "description": "不可使用二维码截图"
+        },
+        "enter": {
+          "title": "20 分钟内入馆",
+          "description": "请在 20 分钟内通过闸机"
+        },
+        "useAndReturn": {
+          "title": "使用 4 小时 · 归还",
+          "description": "使用后请务必归还"
+        }
+      },
+      "noteFirst": "预约学习室时，预约时间前后",
+      "noteEmphasis": "所有人都必须刷学生证"
+    }
+  },
+  "notifications": {
+    "title": "通知",
+    "today": "今天",
+    "previous": "更早",
+    "answerReceived": "{{name}}回答了你的问题",
+    "bannerTitle": "你的问题收到新回答了",
+    "emptyTitle": "暂时没有通知",
+    "emptyDescription": "有人回答你的问题后，我们会在这里通知你。",
+    "askQuestion": "去提问",
+    "questionUnavailable": "找不到该问题。",
+    "unread": "未读通知",
+    "unknownTime": "时间未知",
+    "answerCount_one": "{{count}} 个回答",
+    "answerCount_other": "{{count}} 个回答"
   },
   "myPage": {
     "nameSuffix": "",
@@ -319,10 +485,14 @@
       "category": "此分类下暂无问题"
     },
     "search": {
-      "resultCount_one": "搜索结果：{{count}}",
-      "resultCount_other": "搜索结果：{{count}}",
+      "placeholder": "搜索你想了解的问题",
+      "prompt": "请输入要搜索的问题。",
+      "accessibilityLabel": "搜索问答问题",
+      "submit": "搜索",
+      "resultCount_one": "\"{{term}}\" 搜索结果：{{count}}",
+      "resultCount_other": "\"{{term}}\" 搜索结果：{{count}}",
       "noResults": "没有搜索结果",
-      "noResultsDescription": "请尝试其他搜索内容。"
+      "noResultsDescription": "请尝试其他词语，或直接提出问题。"
     },
     "card": {
       "aiTranslation": "AI 翻译",

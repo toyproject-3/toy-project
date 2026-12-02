@@ -101,13 +101,21 @@
 .qa03-category-list {
   display: flex;
   width: 100%;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.qa03-category-list::-webkit-scrollbar {
+  display: none;
 }
 
 .qa03-category-chip {
   display: flex;
   min-height: 36px;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   padding: 6px 14px;
@@ -119,6 +127,7 @@
   font-weight: 400;
   letter-spacing: -0.28px;
   line-height: 21px;
+  white-space: nowrap;
 }
 
 .qa03-category-chip.selected {
@@ -227,10 +236,11 @@
   right: 20px;
   bottom: 34px;
   left: 20px;
-  display: flex;
-  height: 56px;
-  align-items: center;
-  justify-content: center;
+  display: -webkit-box;
+  min-height: 56px;
+  max-height: 68px;
+  overflow: hidden;
+  padding: 10px 14px;
   border: 0;
   border-radius: 10px;
   background: #6b36e8;
@@ -239,6 +249,11 @@
   font-weight: 700;
   letter-spacing: -0.34px;
   line-height: 24px;
+  text-align: center;
+  -webkit-box-orient: vertical;
+  -webkit-box-pack: center;
+  -webkit-line-clamp: 2;
+  white-space: normal;
 }
 
 .qa03-preview-button:disabled {
@@ -392,20 +407,24 @@
 }
 
 .qa03-flow-button {
-  display: flex;
+  display: -webkit-box;
   min-width: 0;
-  height: 56px;
+  min-height: 56px;
+  max-height: 68px;
   flex: 1;
-  align-items: center;
-  justify-content: center;
-  padding: 0 12px;
+  overflow: hidden;
+  padding: 10px 12px;
   border: 1px solid #6b36e8;
   border-radius: 10px;
   font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.32px;
   line-height: 22px;
-  white-space: nowrap;
+  text-align: center;
+  -webkit-box-orient: vertical;
+  -webkit-box-pack: center;
+  -webkit-line-clamp: 2;
+  white-space: normal;
 }
 
 .qa03-flow-button.primary {

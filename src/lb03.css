@@ -1,0 +1,271 @@
+.app-shell.lb03-shell {
+  width: min(390px, 100%);
+  max-width: 390px;
+  height: 100dvh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  overflow: hidden;
+  padding-bottom: 0;
+  border-radius: 36px;
+  background: #fff;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 12%);
+}
+
+.lb03-page {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: #fff;
+  color: #191919;
+}
+
+.lb03-status {
+  z-index: 2;
+}
+
+.lb03-status .on01-signal {
+  right: 75px;
+  left: auto;
+}
+
+.lb03-status .on01-battery {
+  right: 35px;
+  left: auto;
+}
+
+.lb03-scroll {
+  position: absolute;
+  inset: 47px 0 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-bottom: 24px;
+  scrollbar-width: none;
+}
+
+.lb03-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.lb03-topbar {
+  display: grid;
+  height: 56px;
+  grid-template-columns: 24px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 20px;
+}
+
+.lb03-back,
+.lb03-topbar-space,
+.lb03-back img {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+.lb03-topbar h1 {
+  overflow: hidden;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.32px;
+  line-height: 24px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb03-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 20px 24px;
+}
+
+.lb03-heading h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.44px;
+  line-height: 32px;
+  overflow-wrap: anywhere;
+}
+
+.lb03-heading h2 span {
+  display: block;
+}
+
+.lb03-heading p {
+  margin: 0;
+  color: #5e5e68;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.lb03-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 20px;
+}
+
+.lb03-steps > h3 {
+  margin: 0;
+  color: #6b36e8;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.lb03-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 4px 18px;
+  border-radius: 16px;
+  background: #f7f7fa;
+}
+
+.lb03-step-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 0;
+}
+
+.lb03-step-row + .lb03-step-row {
+  border-top: 1px solid #eeeef2;
+}
+
+.lb03-step-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.lb03-step-icon img {
+  display: block;
+}
+
+.lb03-step-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.lb03-step-copy h4,
+.lb03-step-copy p {
+  width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.lb03-step-copy h4 {
+  color: #191919;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.lb03-step-copy p {
+  color: #5e5e68;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.lb03-step-chip {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #efebfd;
+  color: #6b36e8;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.lb03-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 36px 20px 0;
+  text-align: center;
+}
+
+.lb03-note p,
+.lb03-note strong {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.lb03-note p {
+  color: #5e5e68;
+  font-weight: 400;
+}
+
+.lb03-note strong {
+  color: #6b36e8;
+  font-weight: 700;
+}
+
+.lb03-home-indicator {
+  position: absolute;
+  z-index: 3;
+  bottom: 8px;
+  left: 50%;
+  width: 134px;
+  height: 5px;
+  transform: translateX(-50%);
+  border-radius: 3px;
+  background: #191919;
+}
+
+@media (max-width: 359px) {
+  .lb03-topbar {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .lb03-heading {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .lb03-steps {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .lb03-card {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .lb03-step-row {
+    gap: 8px;
+  }
+
+  .lb03-note {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+}

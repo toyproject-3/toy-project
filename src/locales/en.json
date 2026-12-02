@@ -49,6 +49,7 @@
       "noQuestions": "There are no questions yet.",
       "popularTitle": "Popular Sungshin Guide questions",
       "popularDescription": "Questions students read most",
+      "noPopularQuestions": "Popular questions aren't available because view counts aren't tracked yet.",
       "categoryFilterLabel": "Popular question categories",
       "categories": {
         "all": "All",
@@ -60,9 +61,174 @@
       "tabs": {
         "home": "Home",
         "course": "Courses",
-        "campus": "Campus",
+        "campus": "Library",
         "my": "My"
       }
+  },
+  "chatbot": {
+    "title": "Suryong AI",
+    "back": "Back",
+    "welcomeFirst": "Hi {{name}}! I'm Suryong AI.",
+    "welcomeSecond": "Ask me anything about school life at Sungshin.",
+    "suggestionHeading": "Here are a few things you can ask",
+    "suggestions": {
+      "libraryLaptop": "Where can I use my laptop in the library?",
+      "courseChange": "When is the add/drop period?",
+      "registrationCard": "Where do I renew my alien registration card?"
+    },
+    "notice": "AI answers may be inaccurate. Please check official school notices for important information.",
+    "inputLabel": "Enter a question",
+    "placeholder": "Ask me anything",
+    "send": "Send question",
+    "mockLabel": "Mock response",
+    "mockReply": "AI responses are being prepared. Please check the university's official notices for accurate information.",
+    "viewLibraryRules": "View library rules",
+    "responseError": "The test response could not be loaded. Please try again."
+  },
+  "library": {
+    "title": "Sungshin Library",
+    "introFirst": "New to the library?",
+    "introSecond": "You'll be just fine.",
+    "branch": "Sujeong Campus Central Library",
+    "rulesTitle": "4 things to know",
+    "viewAll": "View all",
+    "rules": {
+      "checkIn": {
+        "title": "Scan your student ID to enter",
+        "description": "Screenshots of QR codes won't work"
+      },
+      "seatBreak": {
+        "title": "Return within 60 minutes",
+        "description": "Your seat will be canceled otherwise"
+      },
+      "returnItems": {
+        "title": "Return items yourself after use",
+        "description": "Your access may be restricted otherwise"
+      },
+      "lateEntry": {
+        "title": "No entry after 23:30",
+        "description": "Late arrivals won't be admitted"
+      }
+    },
+    "hoursTitle": "Operating hours",
+    "hours": {
+      "readingRooms": "Reading rooms",
+      "readingHours": "06:00 – 23:30",
+      "materialsLoans": "Materials & loans",
+      "weekdayHours": "Weekdays 09:00 – 19:00",
+      "weekends": "Weekends & holidays",
+      "closed": "Materials & loans closed",
+      "notice": "Hours may change during breaks and exam periods"
+    },
+    "activitiesTitle": "Find a place for what you want to do",
+    "activities": {
+      "laptop": {
+        "title": "Use a laptop",
+        "location": "1F Central Plaza",
+        "tag": "Typing OK"
+      },
+      "quietStudy": {
+        "title": "Study quietly",
+        "location": "3F Focus Reading Room",
+        "tag": "No keyboards"
+      },
+      "groupStudy": {
+        "title": "Group work · study",
+        "location": "4F–6F Study Rooms",
+        "tag": "Reserve in app"
+      },
+      "food": {
+        "title": "Have a meal",
+        "location": "3F Sumire (outdoor)",
+        "tag": "Food OK"
+      }
+    },
+    "seatBanner": {
+      "title": "Reserve your seat in the app",
+      "action": "View the seat reservation guide"
+    },
+    "rulesPage": {
+      "header": "Library rules",
+      "title": "8 common mistakes",
+      "description": "Know before you go to avoid surprises.",
+      "items": {
+        "leaveBelongings": {
+          "title": "Leaving your belongings too long",
+          "description": "Your seat is canceled after 60 minutes."
+        },
+        "leaveWithoutReturning": {
+          "title": "Leaving without checking out",
+          "description": "Please release your seat yourself."
+        },
+        "lateEntry": {
+          "title": "Entering late at night",
+          "description": "Entry is not allowed after 23:30."
+        },
+        "weekendBorrowing": {
+          "title": "Borrowing books on weekends",
+          "description": "The lending desk is open weekdays only."
+        },
+        "eatInWrongPlace": {
+          "title": "Eating snacks",
+          "description": "Drinks are OK; eat food only in designated areas."
+        },
+        "typeInQuietRoom": {
+          "title": "Typing in the quiet reading room",
+          "description": "Type in the 1F Central Plaza or other designated areas."
+        },
+        "soloStudyRoomBooking": {
+          "title": "Booking a study room alone",
+          "description": "More than half the room's capacity must attend."
+        },
+        "qrScreenshot": {
+          "title": "Entering with a QR screenshot",
+          "description": "Open the app and scan the code."
+        }
+      }
+    },
+    "seatGuide": {
+      "header": "Seat reservation guide",
+      "titleFirst": "Seat reservation,",
+      "titleSecond": "here's how",
+      "description": "Use the school app or a library seat-assignment kiosk",
+      "stepsTitle": "Reservation steps",
+      "stepLabel": "STEP {{number}}",
+      "steps": {
+        "install": {
+          "title": "Install the app · sign in",
+          "description": "You can use it in English, too"
+        },
+        "selectSeat": {
+          "title": "Choose a seat · get a ticket",
+          "description": "QR screenshots aren't accepted"
+        },
+        "enter": {
+          "title": "Enter within 20 minutes",
+          "description": "Pass through the gate within 20 minutes"
+        },
+        "useAndReturn": {
+          "title": "Use for 4 hours · return",
+          "description": "Be sure to return it when you're done"
+        }
+      },
+      "noteFirst": "For study rooms, before or after your reserved time,",
+      "noteEmphasis": "everyone must scan their student ID"
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "today": "Today",
+    "previous": "Earlier",
+    "answerReceived": "{{name}} replied to your question",
+    "bannerTitle": "You have a new answer",
+    "emptyTitle": "No notifications yet",
+    "emptyDescription": "We'll let you know here when someone answers your question.",
+    "askQuestion": "Ask a question",
+    "questionUnavailable": "This question is no longer available.",
+    "unread": "Unread notification",
+    "unknownTime": "Time unavailable",
+    "answerCount_one": "{{count}} answer",
+    "answerCount_other": "{{count}} answers"
   },
   "myPage": {
     "nameSuffix": "",
@@ -323,10 +489,14 @@
       "category": "No questions in this category"
     },
     "search": {
-      "resultCount_one": "{{count}} result",
-      "resultCount_other": "{{count}} results",
+      "placeholder": "Search for a question",
+      "prompt": "Enter a question to search.",
+      "accessibilityLabel": "Search Q&A questions",
+      "submit": "Search",
+      "resultCount_one": "\"{{term}}\" — {{count}} result",
+      "resultCount_other": "\"{{term}}\" — {{count}} results",
       "noResults": "No search results",
-      "noResultsDescription": "Try another search."
+      "noResultsDescription": "Try another word or ask your question directly."
     },
     "card": {
       "aiTranslation": "AI translated",

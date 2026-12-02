@@ -1,0 +1,91 @@
+.cb02-messages {
+  gap: 16px;
+}
+
+.cb02-user-row {
+  display: flex;
+  width: 100%;
+  justify-content: flex-end;
+}
+
+.cb02-user-bubble {
+  max-width: min(211px, 100%);
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #6b36e8;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.cb02-ai-row {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.cb02-ai-bubble {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #f7f7fa;
+}
+
+.cb02-mock-label {
+  color: #6b36e8;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.cb02-ai-bubble p {
+  width: 100%;
+  margin: 0;
+  color: #191919;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.cb02-library-link {
+  display: inline-flex;
+  min-height: 35px;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fff;
+  color: #6b36e8;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.cb02-library-link img {
+  display: block;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+}
+
+.cb02-error {
+  margin: 0;
+  color: #c95362;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.cb01-input:disabled,
+.cb01-send:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}

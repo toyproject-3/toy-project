@@ -1,14 +1,30 @@
 import {Fragment,useEffect,useRef,useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {Link,NavLink,Navigate,Route,Routes,useLocation,useNavigate,useParams} from 'react-router-dom';
-import {Bell,BookOpen,ChevronLeft,ChevronRight,GraduationCap,Home as HomeIcon,LibraryBig,MessageCircle,Search,UserRound,X} from 'lucide-react';
+import {ChevronLeft,MessageCircle,X} from 'lucide-react';
 import {initialQuestions,languageNames,sampleCourses,supportedLanguages,type Course,type Language,type Question,type Role} from './data';
+import ChatbotConversationPage from './ChatbotConversationPage';
+import ChatbotStartPage from './ChatbotStartPage';
+import {createMockReply,isLibraryQuestion,type ChatbotMessage} from './chatbotMock';
+import {libraryInformationVerification} from './libraryVerification';
 import {translateQuestionToKorean,type QuestionTranslationResult} from './questionTranslationService';
 import i18n from './i18n';
 import chatbotIcon from './assets/figma/chatbot.svg';
 import chevronRightIcon from './assets/figma/chevron-right.svg';
 import chevronSectionIcon from './assets/figma/chevron-section.svg';
 import headerBellIcon from './assets/figma/header-bell.svg';
+import lb01BellIcon from './assets/figma/lb01-bell.svg';
+import lb01BookIcon from './assets/figma/lb01-book.svg';
+import lb01ChevronIcon from './assets/figma/lb01-chevron.svg';
+import lb01ChevronWhiteIcon from './assets/figma/lb01-chevron-white.svg';
+import lb01FoodIcon from './assets/figma/lb01-food.svg';
+import lb01HeroBookIcon from './assets/figma/lb01-hero-book.svg';
+import lb01LaptopIcon from './assets/figma/lb01-laptop.svg';
+import lb01TabBookIcon from './assets/figma/lb01-tab-book.svg';
+import lb01UsersIcon from './assets/figma/lb01-users.svg';
+import lb03StepEnterIcon from './assets/figma/lb03-step-enter.svg';
+import lb03StepPhoneIcon from './assets/figma/lb03-step-phone.svg';
+import lb03StepSeatIcon from './assets/figma/lb03-step-seat.svg';
 import logoWhite from './assets/figma/logo-white.png';
 import mascotHappy from './assets/figma/mascot-happy.png';
 import qa03MascotJump from './assets/figma/qa03-mascot-jump.png';
@@ -32,12 +48,6 @@ import qa01MascotSad from './assets/figma/qa01-mascot-sad.png';
 import qa01MascotStudy from './assets/figma/qa01-mascot-study.png';
 import qa01SearchIcon from './assets/figma/qa01-search.svg';
 import qa01SparkIcon from './assets/figma/qa01-spark.svg';
-import qa01TabCampusIcon from './assets/figma/qa01-tab-campus.svg';
-import qa01TabCourseIcon from './assets/figma/qa01-tab-course.svg';
-import qa01TabHomeIcon from './assets/figma/qa01-tab-home.svg';
-import qa01TabProfileIcon from './assets/figma/qa01-tab-profile.svg';
-import qa01TabQnaIcon from './assets/figma/qa01-tab-qna.svg';
-import tabCampusIcon from './assets/figma/tab-campus.svg';
 import tabCourseIcon from './assets/figma/tab-course.svg';
 import tabHomeIcon from './assets/figma/tab-home.svg';
 import tabMyIcon from './assets/figma/tab-my.svg';
@@ -46,11 +56,6 @@ import checkIcon from './assets/figma/check.svg';
 import cr01StepSearchIcon from './assets/figma/cr01-step-search.svg';
 import cr01StepCartIcon from './assets/figma/cr01-step-cart.svg';
 import cr01StepClockIcon from './assets/figma/cr01-step-clock.svg';
-import cr01TabHomeIcon from './assets/figma/cr01-tab-home.svg';
-import cr01TabQnaIcon from './assets/figma/cr01-tab-qna.svg';
-import cr01TabCourseIcon from './assets/figma/cr01-tab-course.svg';
-import cr01TabCampusIcon from './assets/figma/cr01-tab-campus.svg';
-import cr01TabMyIcon from './assets/figma/cr01-tab-my.svg';
 import cr02SearchBackIcon from './assets/figma/cr02-search-back.svg';
 import cr02SearchIcon from './assets/figma/cr02-search-icon.svg';
 import cr02EmptyBackIcon from './assets/figma/cr02-empty-back.svg';
@@ -62,7 +67,6 @@ import my01BellIcon from './assets/figma/my01-bell.svg';
 import my01ChevronRightIcon from './assets/figma/my01-chevron-right.svg';
 import my01GearIcon from './assets/figma/my01-gear.svg';
 import my01GlobeIcon from './assets/figma/my01-globe.svg';
-import my01ProfileTabIcon from './assets/figma/my01-tab-profile.svg';
 import my01ShortcutChatIcon from './assets/figma/my01-shortcut-chat.svg';
 import my03BackIcon from './assets/figma/my03-back.svg';
 import my03ChevronRightIcon from './assets/figma/my03-chevron-right.svg';
@@ -88,52 +92,168 @@ import './cr04.css';
 import './cr05.css';
 import './cr05-registration.css';
 import './my03.css';
+import './hm02.css';
+import './lb01.css';
+import './lb02.css';
+import './lb03.css';
+import './bottomNav.css';
 
 type Session={language:Language;role:Role;name:string};
 type QuestionDraft=Pick<Question,'category'|'title'|'body'>;
+type AnswerNotification={id:string;questionId:number;answerId:number;recipientId:string;authorId:string;authorName:string;authorRole:Role;createdAt:string;isRead:boolean};
+const QUESTIONS_STORAGE_KEY='sungshin-guide-mock-questions';
+const NOTIFICATIONS_STORAGE_KEY='sungshin-guide-mock-notifications';
 const languageSubtitles:Record<Language,string>={en:'영어',zh:'중국어',mn:'몽골어',ko:'Korean'};
 const myLanguageOptions:readonly Language[]=['ko','en','zh','mn'];
 const identity=(s:Session)=>s.role==='local'?'김성신':s.name;
+const mockUserId=(name:string)=>name.trim().toLowerCase();
+const sameUser=(first:string,second:string)=>mockUserId(first)===mockUserId(second);
+function isStoredAnswer(value:unknown):value is Question['answers'][number]{
+ if(typeof value!=='object'||value===null)return false;
+ const item=value as Record<string,unknown>;
+ return typeof item.id==='number'&&typeof item.author==='string'&&typeof item.text==='string'&&typeof item.translation==='string'&&typeof item.likes==='number';
+}
+function isStoredQuestion(value:unknown):value is Question{
+ if(typeof value!=='object'||value===null)return false;
+ const item=value as Record<string,unknown>;
+ return typeof item.id==='number'&&typeof item.category==='string'&&typeof item.author==='string'&&typeof item.title==='string'&&typeof item.translation==='string'&&typeof item.body==='string'&&typeof item.bodyTranslation==='string'&&typeof item.likes==='number'&&(item.views===undefined||(typeof item.views==='number'&&Number.isInteger(item.views)&&item.views>=0))&&typeof item.createdAt==='string'&&Array.isArray(item.answers)&&item.answers.every(isStoredAnswer);
+}
+function isStoredNotification(value:unknown):value is AnswerNotification{
+ if(typeof value!=='object'||value===null)return false;
+ const item=value as Record<string,unknown>;
+ return typeof item.id==='string'&&typeof item.questionId==='number'&&typeof item.answerId==='number'&&typeof item.recipientId==='string'&&typeof item.authorId==='string'&&typeof item.authorName==='string'&&(item.authorRole==='local'||item.authorRole==='exchange')&&typeof item.createdAt==='string'&&typeof item.isRead==='boolean';
+}
+function isArrayOf<T>(value:unknown,isItem:(item:unknown)=>item is T):value is T[]{return Array.isArray(value)&&value.every(isItem)}
+function readStoredArray<T>(key:string,isItem:(item:unknown)=>item is T,fallback:T[]):T[]{
+ const stored=localStorage.getItem(key);
+ if(stored===null)return fallback;
+ let parsed:unknown;
+ try{parsed=JSON.parse(stored)}catch(error){console.error(`Unable to parse stored mock data for ${key}.`,error);localStorage.removeItem(key);return fallback}
+ if(isArrayOf(parsed,isItem))return parsed;
+ console.error(`Ignoring invalid stored mock data for ${key}.`);
+ localStorage.removeItem(key);
+ return fallback;
+}
+function notificationDateGroup(createdAt:string):'today'|'previous'{
+ const date=new Date(createdAt);
+ return Number.isNaN(date.getTime())||date.toDateString()!==new Date().toDateString()?'previous':'today';
+}
+function getNotificationRelativeTime(createdAt:string):{key:string;count?:number}{
+ const timestamp=Date.parse(createdAt);
+ if(Number.isNaN(timestamp))return {key:'notifications.unknownTime'};
+ const elapsedSeconds=Math.max(0,Math.floor((Date.now()-timestamp)/1000));
+ if(elapsedSeconds<60)return {key:'qa01.time.justNow'};
+ const minutes=Math.floor(elapsedSeconds/60);
+ if(minutes<60)return {key:'qa01.time.minutesAgo',count:minutes};
+ const hours=Math.floor(minutes/60);
+ if(hours<24)return {key:'qa01.time.hoursAgo',count:hours};
+ return {key:'qa01.time.daysAgo',count:Math.floor(hours/24)};
+}
+function questionTimestamp(createdAt:string,now:number):number{
+ const timestamp=Date.parse(createdAt);
+ if(Number.isFinite(timestamp))return timestamp;
+ if(createdAt==='방금 전')return now;
+ if(createdAt==='어제')return now-86_400_000;
+ const relative=createdAt.match(/^(\d+)\s*(분|시간|일) 전$/);
+ if(!relative)return Number.NEGATIVE_INFINITY;
+ const [,amount,unit]=relative;
+ const unitMilliseconds=unit==='분'?60_000:unit==='시간'?3_600_000:86_400_000;
+ return now-Number(amount)*unitMilliseconds;
+}
 const myProfileMock:Record<Role,{name:string;email:string}>={exchange:{name:'Nguyen An',email:'an.nguyen@gmail.com'},local:{name:'김성신',email:'sungshin.kim@gmail.com'}};
 function App(){
  const [session,setSession]=useState<Session|null>(null);
  const [onboardingLang,setOnboardingLang]=useState<Language>(()=>supportedLanguages.find(language=>language===i18n.language)??'ko');
  const [onboardingRole,setOnboardingRole]=useState<Role>('exchange');
- const [questions,setQuestions]=useState<Question[]>(initialQuestions);
+ const [questions,setQuestions]=useState<Question[]>(()=>readStoredArray(QUESTIONS_STORAGE_KEY,isStoredQuestion,initialQuestions));
  const [newQuestionDraft,setNewQuestionDraft]=useState<QuestionDraft>({category:'학사',title:'',body:''});
+ const [chatbotDraft,setChatbotDraft]=useState('');
+ const [chatbotMessages,setChatbotMessages]=useState<ChatbotMessage[]>([]);
+ const [chatbotSending,setChatbotSending]=useState(false);
+ const [chatbotError,setChatbotError]=useState('');
+ const chatbotSendingRef=useRef(false);
+ const nextChatbotMessageId=useRef(0);
  const [basket,setBasket]=useState<Course[]>([]);
- const [notifications,setNotifications]=useState<number[]>([1]);
+ const [notifications,setNotifications]=useState<AnswerNotification[]>(()=>readStoredArray(NOTIFICATIONS_STORAGE_KEY,isStoredNotification,[]));
+ const nextAnswerId=useRef(0);
  const navigate=useNavigate();
  const location=useLocation();
+ useEffect(()=>{localStorage.setItem(QUESTIONS_STORAGE_KEY,JSON.stringify(questions))},[questions]);
+ useEffect(()=>{localStorage.setItem(NOTIFICATIONS_STORAGE_KEY,JSON.stringify(notifications))},[notifications]);
  const changeLanguage=(language:Language)=>{setOnboardingLang(language);setSession(current=>current?{...current,language}:current);void i18n.changeLanguage(language)};
  const homeActive=Boolean(session&&location.pathname==='/');
  const myActive=Boolean(session&&location.pathname==='/my');
  const myActivityActive=Boolean(session&&location.pathname==='/my/activity');
  const myLanguageActive=Boolean(session&&location.pathname==='/my/language');
+ const notificationsActive=Boolean(session&&location.pathname==='/notifications');
+ const libraryActive=Boolean(session&&location.pathname.startsWith('/library'));
+ const libraryRulesActive=Boolean(session&&location.pathname==='/library/rules');
+ const librarySeatGuideActive=Boolean(session&&location.pathname==='/library/seat-guide');
  const on01Active=Boolean(!session&&location.pathname==='/welcome');
  const on02Active=Boolean(!session&&location.pathname==='/role');
  const on03Active=Boolean(!session&&location.pathname==='/login');
- const qa01Active=Boolean(session&&location.pathname==='/qna');
+ const qa01Active=Boolean(session&&(location.pathname==='/qna'||location.pathname==='/qna/search'));
  const qa03Active=Boolean(session&&location.pathname==='/qna/new');
  const qa02StudentActive=Boolean(session?.role==='local'&&/^\/qna\/\d+$/.test(location.pathname));
  const qa02ExchangeActive=Boolean(session?.role==='exchange'&&/^\/qna\/\d+$/.test(location.pathname));
  const qa04StudentActive=Boolean(session?.role==='local'&&/^\/qna\/\d+\/answer$/.test(location.pathname));
+ const chatbotActive=Boolean(session&&location.pathname.startsWith('/chatbot'));
  const role=session?.role??'exchange';
+ const userNotifications=session?notifications.filter(notification=>sameUser(notification.recipientId,identity(session))):[];
+ const activeNotification=userNotifications.find(notification=>!notification.isRead&&questions.some(question=>question.id===notification.questionId));
  const addQuestion=(q:QuestionDraft,translation:QuestionTranslationResult)=>{const id=Math.max(Date.now(),...questions.map(question=>question.id+1));setQuestions(prev=>[{...q,id,author:identity(session!),translation:translation.title,bodyTranslation:translation.body,likes:0,answers:[],createdAt:'방금 전'},...prev]);return id};
- const addAnswer=(qid:number,text:string)=>{setQuestions(prev=>prev.map(q=>q.id===qid?{...q,answers:[...q.answers,{id:Date.now(),author:identity(session!),text,translation:text,likes:0}]}:q));setNotifications(prev=>[qid,...prev.filter(x=>x!==qid)])};
+ const addAnswer=(qid:number,text:string)=>{
+  const question=questions.find(item=>item.id===qid);
+  if(!question){console.error(`Cannot add an answer to missing question ${qid}.`);return}
+  const authorName=identity(session!);
+  const answerId=Math.max(Date.now(),nextAnswerId.current+1);
+  nextAnswerId.current=answerId;
+  const answer={id:answerId,author:authorName,text,translation:text,likes:0};
+  setQuestions(prev=>prev.map(item=>item.id===qid?{...item,answers:[...item.answers,answer]}:item));
+  if(question.author.trim()&&!sameUser(question.author,authorName)){
+   const notification:AnswerNotification={id:`${qid}:${answerId}`,questionId:qid,answerId,recipientId:mockUserId(question.author),authorId:mockUserId(authorName),authorName,authorRole:session!.role,createdAt:new Date().toISOString(),isRead:false};
+   setNotifications(prev=>prev.some(item=>item.id===notification.id)?prev:[notification,...prev]);
+  }
+ };
+ const markNotificationRead=(id:string)=>setNotifications(prev=>prev.map(notification=>notification.id===id?{...notification,isRead:true}:notification));
  const adopt=(qid:number,aid:number)=>setQuestions(prev=>prev.map(q=>q.id!==qid||q.acceptedId!==undefined||!q.answers.some(answer=>answer.id===aid)?q:{...q,acceptedId:aid}));
  const like=(qid:number,aid?:number)=>setQuestions(prev=>prev.map(q=>q.id!==qid?q:aid?{...q,answers:q.answers.map(a=>a.id===aid?{...a,likes:a.likes+1}:a)}:{...q,likes:q.likes+1}));
- return <div className={`app-shell${homeActive?' home-shell':''}${myActive?' my-shell':''}${myActivityActive?' my02-shell':''}${myLanguageActive?' my03-shell':''}${on01Active?' on01-shell':''}${on02Active?' on02-shell':''}${on03Active?' on03-shell':''}${qa01Active?' qa01-shell':''}${qa03Active?' qa03-shell':''}${qa02StudentActive?' qa02-student-shell':''}${qa02ExchangeActive?' qa02-exchange-shell':''}${qa04StudentActive?' qa04-student-shell':''}`}>
+ const createChatbotMessage=(message:Omit<ChatbotMessage,'id'>):ChatbotMessage=>({id:++nextChatbotMessageId.current,...message});
+ const submitChatbotQuestion=async(value:string)=>{
+  const question=value.trim();
+  if(!session||!question||chatbotSendingRef.current)return;
+  const language=session.language;
+  const showLibraryRulesLink=isLibraryQuestion(question);
+  chatbotSendingRef.current=true;
+  setChatbotSending(true);
+  setChatbotError('');
+  setChatbotDraft('');
+  const userMessage=createChatbotMessage({role:'user',text:question});
+  setChatbotMessages(previous=>[...previous,userMessage]);
+  if(location.pathname!=='/chatbot/conversation')navigate('/chatbot/conversation');
+  try{
+   const response=await createMockReply(language);
+   const assistantMessage=createChatbotMessage({role:'assistant',text:response,isMockResponse:true,showLibraryRulesLink});
+   setChatbotMessages(previous=>[...previous,assistantMessage]);
+  }catch(error){
+   console.error('Unable to generate chatbot mock response.',error);
+   setChatbotError(i18n.getFixedT(language)('chatbot.responseError'));
+  }finally{
+   chatbotSendingRef.current=false;
+   setChatbotSending(false);
+  }
+ };
+ return <div className={`app-shell${homeActive?' home-shell':''}${myActive?' my-shell':''}${myActivityActive?' my02-shell':''}${myLanguageActive?' my03-shell':''}${notificationsActive?' hm02-shell':''}${libraryActive&&!libraryRulesActive&&!librarySeatGuideActive?' lb01-shell':''}${libraryRulesActive?' lb02-shell':''}${librarySeatGuideActive?' lb03-shell':''}${on01Active?' on01-shell':''}${on02Active?' on02-shell':''}${on03Active?' on03-shell':''}${qa01Active?' qa01-shell':''}${qa03Active?' qa03-shell':''}${qa02StudentActive?' qa02-student-shell':''}${qa02ExchangeActive?' qa02-exchange-shell':''}${qa04StudentActive?' qa04-student-shell':''}${chatbotActive?' cb01-shell':''}`}>
   <Routes>
    <Route path="/welcome" element={<LanguageSelectionPage language={onboardingLang} onLanguageChange={changeLanguage} onNext={()=>navigate('/role')}/>}/>
    <Route path="/role" element={<RoleSelectionPage role={onboardingRole} onRoleChange={setOnboardingRole} onNext={()=>navigate('/login')}/>}/>
    <Route path="/login" element={<GoogleLoginPage onLogin={()=>{setSession({role:onboardingRole,language:onboardingLang,name:onboardingRole==='local'?'성신':'An'});navigate('/')}}/>}/>
-   <Route path="*" element={session?<><Routes><Route path="/" element={<HomePage questions={questions}/>}/><Route path="/notifications" element={<Notifications ids={notifications} questions={questions}/>}/><Route path="/search" element={<SearchPage questions={questions} role={role}/>}/><Route path="/qna" element={<QnaPage questions={questions} role={role}/>}/><Route path="/qna/new" element={<NewQuestion draft={newQuestionDraft} onDraftChange={setNewQuestionDraft} language={session.language} userName={identity(session)} onCreate={(question,translation)=>{const id=addQuestion(question,translation);setNewQuestionDraft({category:'학사',title:'',body:''});return id}}/>}/><Route path="/qna/:id/answer" element={role==='local'?<StudentAnswerPage questions={questions} onAnswer={addAnswer} language={session.language}/>:<Navigate to="/qna" replace/>}/><Route path="/qna/:id" element={role==='local'?<StudentQnaDetail questions={questions}/>:<ForeignQnaDetail questions={questions} language={session.language} onAdopt={adopt} onLike={like} user={identity(session)}/>}/><Route path="/course/*" element={<CoursePractice basket={basket} setBasket={setBasket}/>}/><Route path="/library/*" element={<LibraryPage/>}/><Route path="/my/activity" element={<MyActivityPage session={session} questions={questions}/>}/><Route path="/my/language" element={<MyLanguageSettingsPage language={session.language} onLanguageChange={changeLanguage}/>}/><Route path="/my" element={<MyPage session={session} questions={questions}/>}/></Routes>{qa01Active?<Qa01BottomNav/>:!(qa03Active||qa02StudentActive||qa02ExchangeActive||qa04StudentActive||myActivityActive||myLanguageActive)&&<BottomNav home={homeActive} myPage={myActive}/>}</>:<WelcomeRedirect/>}/>
+   <Route path="/library/seat-guide" element={session?<LibrarySeatGuidePage/>:<WelcomeRedirect/>}/>
+   <Route path="*" element={session?<><Routes><Route path="/" element={<HomePage questions={questions}/>}/><Route path="/notifications" element={<Notifications notifications={userNotifications} questions={questions} onRead={markNotificationRead}/>}/><Route path="/search" element={<Navigate to="/qna/search" replace/>}/><Route path="/qna" element={<QnaPage questions={questions} role={role} notification={activeNotification} onNotificationRead={markNotificationRead}/>}/><Route path="/qna/search" element={<SearchPage questions={questions} role={role}/>}/><Route path="/qna/new" element={<NewQuestion draft={newQuestionDraft} onDraftChange={setNewQuestionDraft} language={session.language} userName={identity(session)} onCreate={(question,translation)=>{const id=addQuestion(question,translation);setNewQuestionDraft({category:'학사',title:'',body:''});return id}}/>}/><Route path="/qna/:id/answer" element={role==='local'?<StudentAnswerPage questions={questions} onAnswer={addAnswer} language={session.language}/>:<Navigate to="/qna" replace/>}/><Route path="/qna/:id" element={role==='local'?<StudentQnaDetail questions={questions}/>:<ForeignQnaDetail questions={questions} language={session.language} onAdopt={adopt} onLike={like} user={identity(session)}/>}/><Route path="/course/*" element={<CoursePractice basket={basket} setBasket={setBasket}/>}/><Route path="/library/rules" element={<LibraryRulesPage/>}/><Route path="/library/*" element={<LibraryPage/>}/><Route path="/my/activity" element={<MyActivityPage session={session} questions={questions}/>}/><Route path="/my/language" element={<MyLanguageSettingsPage language={session.language} onLanguageChange={changeLanguage}/>}/><Route path="/my" element={<MyPage session={session} questions={questions}/>}/><Route path="/chatbot" element={<ChatbotStartPage value={chatbotDraft} userName={identity(session)} sending={chatbotSending} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion}/>}/><Route path="/chatbot/conversation" element={chatbotMessages.length?<ChatbotConversationPage messages={chatbotMessages} value={chatbotDraft} sending={chatbotSending} error={chatbotError} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion}/>:<Navigate to="/chatbot" replace/>}/></Routes>{!(qa03Active||qa02StudentActive||qa02ExchangeActive||qa04StudentActive||myActivityActive||myLanguageActive||notificationsActive||libraryRulesActive||chatbotActive)&&<BottomNav/>}</>:<WelcomeRedirect/>}/>
   </Routes>
  </div>;
 }
 function WelcomeRedirect(){const nav=useNavigate();useEffect(()=>{void nav('/welcome',{replace:true})},[nav]);return null}
-function Header({title,back,action}:{title:string;back?:string;action?:React.ReactNode}){return <header className="header">{back?<Link to={back} className="header-back"><ChevronLeft size={21}/></Link>:<span className="brandmark">✦</span>}<strong>{title}</strong><span className="header-action">{action}</span></header>}
 function LanguageSelectionPage({language,onLanguageChange,onNext}:{language:Language;onLanguageChange:(language:Language)=>void;onNext:()=>void}){const {t}=useTranslation();return <main className="on01-page"><div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div><div className="on01-progress"><span>1/3</span></div><section className="on01-title-group"><h1>{t('onboarding.language.titleFirst')}<br/>{t('onboarding.language.titleSecond')}</h1><p>{t('onboarding.language.descriptionFirst')}<br/>{t('onboarding.language.descriptionSecond')}</p></section><div className="on01-language-list" role="radiogroup" aria-label={t('onboarding.language.accessibilityLabel')}>{supportedLanguages.map(option=>{const selected=language===option;return <button type="button" role="radio" aria-checked={selected} className={`on01-language-card${selected?' selected':''}`} key={option} onClick={()=>onLanguageChange(option)}><span className="on01-language-copy"><strong>{languageNames[option]}</strong><span>{languageSubtitles[option]}</span></span><span className={`on01-check${selected?' selected':''}`}><img src={checkIcon} alt=""/></span></button>})}</div><button type="button" className="on01-next" onClick={onNext}>{t('common.next')}</button><div className="on01-home-indicator" aria-hidden="true"/></main>}
 function RoleSelectionPage({role,onRoleChange,onNext}:{role:Role;onRoleChange:(role:Role)=>void;onNext:()=>void}){const {t}=useTranslation();const options=[{id:'exchange',title:t('onboarding.role.exchange.title'),description:[t('onboarding.role.exchange.descriptionFirst'),t('onboarding.role.exchange.descriptionSecond')],icon:on02GlobeIcon},{id:'local',title:t('onboarding.role.local.title'),description:[t('onboarding.role.local.descriptionFirst'),t('onboarding.role.local.descriptionSecond')],icon:on02BookIcon}] as const;return <main className="on02-page"><div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div><div className="on02-content"><header className="on02-topbar"><Link to="/welcome" className="on02-back" aria-label="이전 단계"><img src={on02BackIcon} alt=""/></Link><span className="on02-progress">2/3</span></header><section className="on02-title-group"><h1>{t('onboarding.role.title')}</h1><p>{t('onboarding.role.description')}</p></section><div className="on02-role-list" role="radiogroup" aria-label="신분 선택">{options.map(option=>{const selected=role===option.id;return <button key={option.id} type="button" role="radio" aria-checked={selected} className={`on02-role-card${selected?' selected':''}`} onClick={()=>onRoleChange(option.id)}><span className="on02-role-icon"><img src={option.icon} alt=""/></span><strong>{option.title}</strong><span className="on02-role-description"><span>{option.description[0]}</span><span>{option.description[1]}</span></span><span className={`on02-role-check${selected?' selected':''}`}><img src={on02CheckIcon} alt=""/></span></button>})}</div></div><button type="button" className="on02-next" onClick={onNext}>{t('common.next')}</button><div className="on02-home-indicator" aria-hidden="true"/></main>}
 function GoogleLoginPage({onLogin}:{onLogin:()=>void}) {
@@ -158,23 +278,19 @@ function GoogleLoginPage({onLogin}:{onLogin:()=>void}) {
   <div className="on02-home-indicator" aria-hidden="true"/>
  </main>;
 }
-function BottomNav({home=false,myPage=false,coursePracticeIntro=false,inCoursePractice=false}:{home?:boolean;myPage?:boolean;coursePracticeIntro?:boolean;inCoursePractice?:boolean}){
+function BottomNav({inCoursePractice=false}:{inCoursePractice?:boolean}){
  const {t}=useTranslation();
  const location=useLocation();
  if(location.pathname.startsWith('/course')&&!inCoursePractice)return null;
- const localized=home||myPage||coursePracticeIntro;
- const tabs=[{to:'/',label:localized?t('home.tabs.home'):'홈',Icon:HomeIcon,asset:tabHomeIcon,cr01Asset:cr01TabHomeIcon,myPageAsset:cr01TabHomeIcon},{to:'/qna',label:localized?t('home.qnaLabel'):'QnA',Icon:MessageCircle,asset:tabQnaIcon,cr01Asset:cr01TabQnaIcon,myPageAsset:tabQnaIcon},{to:'/course',label:localized?t('home.tabs.course'):'수강신청',Icon:GraduationCap,asset:tabCourseIcon,cr01Asset:cr01TabCourseIcon,myPageAsset:tabCourseIcon},{to:'/library',label:localized?t('home.tabs.campus'):'캠퍼스',Icon:LibraryBig,asset:tabCampusIcon,cr01Asset:cr01TabCampusIcon,myPageAsset:tabCampusIcon},{to:'/my',label:localized?t('home.tabs.my'):'마이',Icon:UserRound,asset:tabMyIcon,cr01Asset:cr01TabMyIcon,myPageAsset:my01ProfileTabIcon}];
- return <nav className={`bottom-nav${home||myPage?' home-bottom-nav':''}${coursePracticeIntro?' cr01-bottom-nav':''}`} aria-label={coursePracticeIntro?t('coursePractice.navigationLabel'):undefined}>{tabs.map(({to,label,Icon,asset,cr01Asset,myPageAsset})=><NavLink end={to==='/'} key={to} to={to} className={({isActive})=>isActive?'active':''}>{home||myPage||coursePracticeIntro?<img className={coursePracticeIntro?'cr01-tab-icon':'home-tab-icon'} src={coursePracticeIntro?cr01Asset:myPage?myPageAsset:asset} alt=""/>:<Icon size={21}/>}<span>{label}</span></NavLink>)}</nav>;
+ const tabs=[{to:'/',label:t('home.tabs.home'),icon:tabHomeIcon},{to:'/qna',label:t('home.qnaLabel'),icon:tabQnaIcon},{to:'/course',label:t('home.tabs.course'),icon:tabCourseIcon},{to:'/library',label:t('home.tabs.campus'),icon:lb01TabBookIcon},{to:'/my',label:t('home.tabs.my'),icon:tabMyIcon}] as const;
+ return <nav className="bottom-nav" aria-label={t('qa01.bottomNavLabel')}>{tabs.map(tab=>{const active=isBottomTabActive(location.pathname,tab.to);return <NavLink end={tab.to==='/'} key={tab.to} to={tab.to} className={active?'active':''} aria-current={active?'page':undefined}><span className="bottom-nav-icon" aria-hidden="true" style={{maskImage:`url("${tab.icon}")`,WebkitMaskImage:`url("${tab.icon}")`}}/><span className="bottom-nav-label">{tab.label}</span></NavLink>})}</nav>;
 }
-function Qa01BottomNav(){const {t}=useTranslation();const tabs=[{to:'/',label:t('home.tabs.home'),icon:qa01TabHomeIcon},{to:'/qna',label:t('home.qnaLabel'),icon:qa01TabQnaIcon},{to:'/course',label:t('home.tabs.course'),icon:qa01TabCourseIcon},{to:'/library',label:t('home.tabs.campus'),icon:qa01TabCampusIcon},{to:'/my',label:t('home.tabs.my'),icon:qa01TabProfileIcon}] as const;return <><nav className="qa01-bottom-nav" aria-label={t('qa01.bottomNavLabel')}>{tabs.map(tab=><NavLink end={tab.to==='/'} key={tab.to} to={tab.to} className={({isActive})=>isActive?'active':''}><img src={tab.icon} alt=""/><span>{tab.label}</span></NavLink>)}</nav><div className="qa01-home-indicator" aria-hidden="true"/></>}
-function Category({category}:{category:string}){return <span className="tag">{category}</span>}
-function QuestionCard({q,role}:{q:Question;role:Role}){return <Link to={'/qna/'+q.id} className="question-card"><div className="tag-line"><Category category={q.category}/><span className="mint">AI 번역</span></div><strong>Q. {role==='local'?q.translation:q.title}</strong><p className="muted clamp">{q.answers[0]?(role==='local'?q.answers[0].text:q.answers[0].translation):'아직 답변이 없어요. 첫 답변을 기다리는 중이에요!'}</p><div className="meta"><span>{q.author} · {q.createdAt}</span><span>♧ {q.answers.length}　♡ {q.likes}</span></div></Link>}
+function isBottomTabActive(pathname:string,to:string):boolean{return to==='/'?pathname==='/':pathname===to||pathname.startsWith(`${to}/`)}
 function HomePage({questions}:{questions:Question[]}){
  const {t}=useTranslation();
- const [category,setCategory]=useState('전체');
- const categories=[{value:'전체',key:'home.categories.all'},{value:'학사',key:'home.categories.academic'},{value:'생활',key:'home.categories.life'},{value:'수강신청',key:'home.courseRegistration'}];
- const waiting=[...questions].sort((a,b)=>a.answers.length-b.answers.length).slice(0,3);
- const popular=[...questions].filter(q=>category==='전체'||q.category===category).sort((a,b)=>b.likes-a.likes).slice(0,3);
+ const now=Date.now();
+ const waiting=[...questions].filter(q=>q.answers.length===0).sort((a,b)=>questionTimestamp(b.createdAt,now)-questionTimestamp(a.createdAt,now)).slice(0,3);
+ const popular=[...questions].filter((q):q is Question&{views:number}=>typeof q.views==='number'&&Number.isInteger(q.views)&&q.views>=0).sort((a,b)=>b.views-a.views||questionTimestamp(b.createdAt,now)-questionTimestamp(a.createdAt,now)).slice(0,3);
  return <main className="home-page">
   <header className="home-header">
    <div className="home-status-bar" aria-hidden="true"><strong>9:41</strong><span className="home-status-icons"><span className="home-signal"><i/><i/><i/><i/></span><span className="home-battery"><i/></span></span></div>
@@ -191,11 +307,10 @@ function HomePage({questions}:{questions:Question[]}){
    </section>
    <section className="home-section home-popular">
     <div className="home-popular-heading"><h2>{t('home.popularTitle')}</h2><p>{t('home.popularDescription')}</p></div>
-    <div className="home-category-tabs" role="tablist" aria-label={t('home.categoryFilterLabel')}>{categories.map(item=><button type="button" role="tab" aria-selected={category===item.value} className={category===item.value?'selected':''} key={item.value} onClick={()=>setCategory(item.value)}>{t(item.key)}</button>)}</div>
-    <div className="home-popular-list">{popular.map(q=><HomeQuestionCard key={q.id} q={q}/>)}</div>
+    <div className="home-popular-list">{popular.length?popular.map(q=><HomeQuestionCard key={q.id} q={q}/>):<p className="home-empty">{t('home.noPopularQuestions')}</p>}</div>
    </section>
   </div>
-  <Link to="/qna" className="home-ai-button"><img src={chatbotIcon} alt=""/>{t('home.aiAsk')}</Link>
+  <Link to="/chatbot" className="home-ai-button"><img src={chatbotIcon} alt=""/>{t('home.aiAsk')}</Link>
  </main>;
 }
 function HomeQuestionCard({q}:{q:Question}){
@@ -204,22 +319,58 @@ function HomeQuestionCard({q}:{q:Question}){
  const category=categoryKeys[q.category]?t(categoryKeys[q.category]):q.category;
  return <Link to={`/qna/${q.id}`} className="home-question-card"><strong>{q.translation||q.title}</strong><span>{category} · {q.createdAt} · {t('home.repliesCount',{count:q.answers.length})}</span></Link>;
 }
-function SearchPage({questions,role}:{questions:Question[];role:Role}){const {t}=useTranslation();const [term,setTerm]=useState('');const results=questions.filter(q=>(q.title+q.translation+q.body+q.bodyTranslation).toLowerCase().includes(term.toLowerCase()));return <><Header title="질문 검색" back="/"/><div className="content"><div className="search-input"><Search size={18}/><input value={term} autoFocus onChange={e=>setTerm(e.target.value)} placeholder="Q&A 질문을 검색하세요"/></div><p className="muted">{term?t('qa01.search.resultCount',{count:results.length}):'찾고 싶은 질문을 입력해 보세요.'}</p>{term&&results.map(q=><QuestionCard key={q.id} q={q} role={role}/>)}{term&&results.length===0&&<Empty text={t('qa01.search.noResults')} description={t('qa01.search.noResultsDescription')}/>}</div></>}
-function QnaPage({questions,role}:{questions:Question[];role:Role}){return role==='exchange'?<ForeignQnaPage questions={questions}/>:<StudentQnaPage questions={questions}/>}
-function StudentQnaPage({questions}:{questions:Question[]}) {
+function SearchPage({questions,role}:{questions:Question[];role:Role}){
+ const {t}=useTranslation();
+ const navigate=useNavigate();
+ const [term,setTerm]=useState('');
+ const query=term.trim();
+ const normalizedQuery=query.toLowerCase();
+ const results=normalizedQuery?questions.filter(question=>[question.title,question.body,question.translation,question.bodyTranslation].some(text=>text.toLowerCase().includes(normalizedQuery))):[];
+ const submitSearch=()=>{
+  if(!query){navigate('/qna',{replace:true});return}
+  setTerm(query);
+ };
+ const searchBack=()=>navigate('/qna');
+ const copy=role==='exchange'?'qa01.foreign':'qa01.student';
+ return <main className="qa01-page qa01-search-page">
+  <Qa01Header
+   titleFirst={t(`${copy}.titleFirst`)}
+   titleSecond={t(`${copy}.titleSecond`)}
+   description={t(`${copy}.description`)}
+   searchPlaceholder={t('qa01.search.placeholder')}
+   searchTerm={term}
+   onSearchTermChange={setTerm}
+   onSearchSubmit={submitSearch}
+   onSearchBack={searchBack}
+  />
+  <section className="qa01-list qa01-search-list">
+   {normalizedQuery?<p className="qa01-search-count">{t('qa01.search.resultCount',{term:query,count:results.length})}</p>:<p className="qa01-search-prompt">{t('qa01.search.prompt')}</p>}
+   {normalizedQuery&&results.length>0&&<div className="qa01-cards">{results.map(question=><Qa01QuestionCard key={question.id} question={question} role={role}/>)}</div>}
+   {normalizedQuery&&results.length===0&&<div className="qa01-search-empty"><img className="qa01-search-empty-mascot" src={qa01MascotSad} alt=""/><h2>{t('qa01.search.noResults')}</h2><p>{t('qa01.search.noResultsDescription')}</p></div>}
+  </section>
+  <Qa01AskButton/>
+ </main>;
+}
+function QnaPage({questions,role,notification,onNotificationRead}:{questions:Question[];role:Role;notification?:AnswerNotification;onNotificationRead:(id:string)=>void}){
+ const notificationQuestion=notification?questions.find(question=>question.id===notification.questionId):undefined;
+ const bannerNotification=notificationQuestion?notification:undefined;
+ return role==='exchange'?<ForeignQnaPage questions={questions} notification={bannerNotification} notificationQuestion={notificationQuestion} onNotificationRead={onNotificationRead}/>:<StudentQnaPage questions={questions} notification={bannerNotification} notificationQuestion={notificationQuestion} onNotificationRead={onNotificationRead}/>;
+}
+function StudentQnaPage({questions,notification,notificationQuestion,onNotificationRead}:{questions:Question[];notification?:AnswerNotification;notificationQuestion?:Question;onNotificationRead:(id:string)=>void}) {
  const {t}=useTranslation();
  const [category,setCategory]=useState('전체');
  const [answeredOnly,setAnsweredOnly]=useState(false);
  const filtered=questions.filter(q=>(category==='전체'||q.category===category)&&(!answeredOnly||q.answers.length>0));
  return <main className="qa01-page">
-  <Qa01Header titleFirst={t('qa01.student.titleFirst')} titleSecond={t('qa01.student.titleSecond')} description={t('qa01.student.description')} searchPlaceholder={t('qa01.student.searchPlaceholder',{name:'성신'})}/>
+  <Qa01Header titleFirst={t('qa01.student.titleFirst')} titleSecond={t('qa01.student.titleSecond')} description={t('qa01.student.description')} searchPlaceholder={t('qa01.search.placeholder')}/>
+  <Qa01AnswerAlertBanner notification={notification} question={notificationQuestion} onRead={onNotificationRead}/>
   <section className="qa01-list">
    <Qa01FilterControls category={category} onCategoryChange={setCategory} questionCount={filtered.length} answeredOnly={answeredOnly} onAnsweredOnlyChange={setAnsweredOnly}/>
    {filtered.length>0?<div className="qa01-cards">{filtered.map(question=><Qa01QuestionCard key={question.id} question={question} role="local"/>)}</div>:<p className="qa01-empty">{category==='전체'&&answeredOnly?t('qa01.empty.completed'):t('qa01.empty.category')}</p>}
   </section>
  </main>;
 }
-function Qa01Header({titleFirst,titleSecond,description,searchPlaceholder}:{titleFirst:string;titleSecond:string;description:string;searchPlaceholder:string}) {
+function Qa01Header({titleFirst,titleSecond,description,searchPlaceholder,searchTerm,onSearchTermChange,onSearchSubmit,onSearchBack}:{titleFirst:string;titleSecond:string;description:string;searchPlaceholder:string;searchTerm?:string;onSearchTermChange?:(value:string)=>void;onSearchSubmit?:()=>void;onSearchBack?:()=>void}) {
  const {t}=useTranslation();
  return <>
   <header className="qa01-header">
@@ -227,8 +378,22 @@ function Qa01Header({titleFirst,titleSecond,description,searchPlaceholder}:{titl
    <div className="qa01-heading-row"><strong>{t('qa01.brand')}</strong><Link to="/notifications" aria-label={t('home.notifications')}><img src={qa01BellIcon} alt=""/></Link></div>
    <div className="qa01-intro"><div className="qa01-intro-copy"><h1>{titleFirst}<br/>{titleSecond}</h1><p>{description}</p></div><div className="qa01-mascot-circle"><img src={qa01MascotStudy} alt="수룡이"/></div></div>
   </header>
-  <div className="qa01-search-row"><Link to="/search" className="qa01-search"><span>{searchPlaceholder}</span><img src={qa01SearchIcon} alt=""/></Link></div>
+  <div className="qa01-search-row">{searchTerm!==undefined&&onSearchTermChange?<form className="qa01-search qa01-search-form" role="search" onSubmit={event=>{event.preventDefault();onSearchSubmit?.()}}><input className="qa01-search-input" type="text" value={searchTerm} autoFocus placeholder={searchPlaceholder} aria-label={t('qa01.search.accessibilityLabel')} onChange={event=>onSearchTermChange(event.target.value)} onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();onSearchBack?.()}}}/><button type="submit" className="qa01-search-submit" aria-label={t('qa01.search.submit')}><img src={qa01SearchIcon} alt=""/></button></form>:<Link to="/qna/search" className="qa01-search"><span>{searchPlaceholder}</span><img src={qa01SearchIcon} alt=""/></Link>}</div>
  </>;
+}
+function Qa01AnswerAlertBanner({notification,question,onRead}:{notification?:AnswerNotification;question?:Question;onRead:(id:string)=>void}){
+ const {t}=useTranslation();
+ if(!notification||!question)return null;
+ const time=getNotificationRelativeTime(notification.createdAt);
+ const answerCount=t('notifications.answerCount',{count:question.answers.length});
+ return <Link to={`/qna/${question.id}`} className="qa01-answer-alert" onClick={()=>onRead(notification.id)}>
+  <span className="qa01-answer-alert-icon" aria-hidden="true"><MessageCircle size={22} strokeWidth={2}/></span>
+  <span className="qa01-answer-alert-copy">
+   <span className="qa01-answer-alert-heading"><span>{t('home.brand')}</span><time>{time.count===undefined?t(time.key):t(time.key,{count:time.count})}</time></span>
+   <strong>{t('notifications.bannerTitle')}</strong>
+   <span className="qa01-answer-alert-preview">{question.title} · {answerCount}</span>
+  </span>
+ </Link>;
 }
 function Qa01FilterControls({category,onCategoryChange,questionCount,answeredOnly,onAnsweredOnlyChange}:{category:string;onCategoryChange:(value:string)=>void;questionCount:number;answeredOnly:boolean;onAnsweredOnlyChange:(value:boolean)=>void}) {
  const {t}=useTranslation();
@@ -238,7 +403,7 @@ function Qa01FilterControls({category,onCategoryChange,questionCount,answeredOnl
   <div className="qa01-filter-row"><span className="qa01-count">{t('qa01.filter.questionCount',{count:questionCount})}</span><button type="button" className="qa01-completed-filter" aria-pressed={answeredOnly} onClick={()=>onAnsweredOnlyChange(!answeredOnly)}><span className={`qa01-checkbox${answeredOnly?' selected':''}`}><img src={qa01CheckIcon} alt=""/></span><span>{t('qa01.filter.answeredOnly')}</span></button></div>
  </>;
 }
-function ForeignQnaPage({questions}:{questions:Question[]}) {
+function ForeignQnaPage({questions,notification,notificationQuestion,onNotificationRead}:{questions:Question[];notification?:AnswerNotification;notificationQuestion?:Question;onNotificationRead:(id:string)=>void}) {
  const {t}=useTranslation();
  const [category,setCategory]=useState('전체');
  const [answeredOnly,setAnsweredOnly]=useState(false);
@@ -247,7 +412,8 @@ function ForeignQnaPage({questions}:{questions:Question[]}) {
  const filtered=displayQuestions.filter(q=>(category==='전체'||q.category===category)&&(!answeredOnly||q.answers.length>0));
  const isEmptyScreen=displayQuestions.length===0;
  return <main className="qa01-page">
-   <Qa01Header titleFirst={t('qa01.foreign.titleFirst')} titleSecond={t('qa01.foreign.titleSecond')} description={t('qa01.foreign.description')} searchPlaceholder={t('qa01.foreign.searchPlaceholder',{name:'An'})}/>
+   <Qa01Header titleFirst={t('qa01.foreign.titleFirst')} titleSecond={t('qa01.foreign.titleSecond')} description={t('qa01.foreign.description')} searchPlaceholder={t('qa01.search.placeholder')}/>
+   <Qa01AnswerAlertBanner notification={notification} question={notificationQuestion} onRead={onNotificationRead}/>
   <section className="qa01-list">
    <Qa01FilterControls category={category} onCategoryChange={setCategory} questionCount={filtered.length} answeredOnly={answeredOnly} onAnsweredOnlyChange={setAnsweredOnly}/>
    {filtered.length>0?<div className="qa01-cards">{filtered.map(question=><Qa01QuestionCard key={question.id} question={question} role="exchange"/>)}</div>:isEmptyScreen?<div className="qa01-empty-state"><img className="qa01-empty-mascot" src={qa01MascotSad} alt=""/><div className="qa01-empty-spacer" aria-hidden="true"/><h2>{t('qa01.empty.title')}</h2><p>{t('qa01.empty.description')}</p><Qa01AskButton/></div>:<p className="qa01-empty">{category==='전체'&&answeredOnly?t('qa01.empty.completed'):t('qa01.empty.category')}</p>}
@@ -479,7 +645,42 @@ function StudentQnaDetail({questions}:{questions:Question[]}){
   <div className="qa02-home-indicator" aria-hidden="true"/>
  </main>;
 }
-function Notifications({ids,questions}:{ids:number[];questions:Question[]}){return <><Header title="알림" back="/"/><div className="content">{ids.length?ids.map((id,i)=>{const q=questions.find(q=>q.id===id);return q?<Link className="panel notification-card" to={'/qna/'+q.id} key={i}><Bell size={18}/><span><strong>내 질문에 답변이 달렸어요</strong><small>{q.title}</small></span><ChevronRight size={17}/></Link>:null}):<Empty text="아직 받은 알림이 없어요"/>}<p className="notice">현재 알림은 예시 데이터입니다. 실제 알림은 BE 연동 후 적용합니다.</p></div></>}
+function Notifications({notifications,questions,onRead}:{notifications:AnswerNotification[];questions:Question[];onRead:(id:string)=>void}){
+ const {t}=useTranslation();
+ const questionById=new Map(questions.map(question=>[question.id,question] as const));
+ const sorted=[...notifications].sort((first,second)=>Date.parse(second.createdAt)-Date.parse(first.createdAt));
+ const groups=[{key:'today' as const,items:sorted.filter(item=>notificationDateGroup(item.createdAt)==='today')},{key:'previous' as const,items:sorted.filter(item=>notificationDateGroup(item.createdAt)==='previous')}].filter(group=>group.items.length>0);
+ return <main className="hm02-page">
+  <div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div>
+  <div className="hm02-scroll">
+   <header className="hm02-topbar"><Link to="/" className="hm02-back" aria-label={t('qa02.back')}><img src={on02BackIcon} alt=""/></Link><h1>{t('notifications.title')}</h1><span className="hm02-topbar-space" aria-hidden="true"/></header>
+   {groups.length>0?<div className="hm02-groups">{groups.map(group=><section className="hm02-group" key={group.key}>
+    <h2>{t(`notifications.${group.key}`)}</h2>
+    <div>{group.items.map(notification=>{
+     const question=questionById.get(notification.questionId);
+     const initials=`${notification.authorName.trim().slice(0,1)}OO`;
+     const authorLabel=notification.authorRole==='local'?t('qa02.studentAuthor',{name:initials}):`${t('myPage.roles.exchange')} ${initials}`;
+     const time=getNotificationRelativeTime(notification.createdAt);
+     return <Link to={question?`/qna/${question.id}`:'/qna'} className="hm02-row" key={notification.id} onClick={()=>onRead(notification.id)}>
+      <span className="hm02-avatar" aria-hidden="true">{notification.authorName.trim().slice(0,1)||'?'}</span>
+      <span className="hm02-row-copy">
+       <strong>{t('notifications.answerReceived',{name:authorLabel})}</strong>
+       <span className="hm02-question-preview">{question?.title??t('notifications.questionUnavailable')}</span>
+       <time dateTime={notification.createdAt}>{time.count===undefined?t(time.key):t(time.key,{count:time.count})}</time>
+      </span>
+      {notification.isRead?<span className="hm02-unread-space" aria-hidden="true"/>:<span className="hm02-unread-dot" aria-label={t('notifications.unread')}/>}
+     </Link>;
+    })}</div>
+   </section>)}</div>:<section className="hm02-empty">
+    <img src={qa01MascotSad} alt=""/>
+    <h2>{t('notifications.emptyTitle')}</h2>
+    <p>{t('notifications.emptyDescription')}</p>
+    <Link to="/qna/new" className="hm02-ask-button">{t('notifications.askQuestion')}</Link>
+   </section>}
+  </div>
+  <div className="hm02-home-indicator" aria-hidden="true"/>
+ </main>;
+}
 type CourseApplicationOutcome={status:'success'|'failure';reason?:'capacity'|'timeout';elapsedSeconds:number};
 function getCourseApplicationOutcome(courseId:string,mode:'normal'|'hard'):CourseApplicationOutcome['status']{
  let hash=0;
@@ -560,7 +761,7 @@ function CoursePractice({basket,setBasket}:{basket:Course[];setBasket:React.Disp
  else if(step===5&&activeLiveTab==='courses')practiceScreen=<CoursePracticeDirectEntryScreen query={manual} time={time} applicationResults={applicationResults} onQueryChange={setManual} onApply={applyCourse} onFinish={()=>finishPractice()} onBack={()=>navigateStep(4)} activeTab={activeLiveTab} onTabChange={setActiveLiveTab}/>;
  return <>
   {practiceScreen}
-  {step===0?<BottomNav coursePracticeIntro inCoursePractice/>:null}
+  {step===0?<BottomNav inCoursePractice/>:null}
   {step===5&&alert&&!result?<CoursePracticeAlert course={alert.course} status={alert.status} onConfirm={confirmAlert}/>:null}
  </>;
 }
@@ -1119,7 +1320,108 @@ function CourseBasketScreen({basket,onRemoveCourse,onShowCourses}:{basket:Course
   </nav>
  </main>;
 }
-function LibraryPage(){const [floor,setFloor]=useState(4);const [tab,setTab]=useState<'home'|'rules'|'guide'>('home');return <><Header title={tab==='home'?'성신 도서관':tab==='rules'?'이용 규칙':'좌석 예약 가이드'}/><div className="content">{tab==='home'?<><h2>층을 골라 시설을 확인하세요</h2><div className="chips">{[1,2,3,4].map(n=><button key={n} className={floor===n?'selected':''} onClick={()=>setFloor(n)}>{n}F</button>)}</div><div className="panel"><h3>운영 시간</h3><p className="muted">학기 중 · 방학 · 주말/공휴일</p><p>실제 운영 시간 확인 후 반영 예정</p></div><div className="panel"><h3>{floor}F 구역 · 조건</h3><p>A구역 · 일반 열람석 (예시)</p><p>B구역 · 노트북석 (예시)</p></div><div className="split"><button className="outline" onClick={()=>setTab('rules')}>이용 규칙</button><button className="outline" onClick={()=>setTab('guide')}>좌석 예약 가이드</button></div></>:<><button className="soft" onClick={()=>setTab('home')}><ChevronLeft size={17}/> 도서관 메인</button>{tab==='rules'?<><h2>구역별 이용 규칙</h2><div className="panel"><h3>A구역 · 일반 열람석</h3><p>음료 ✕ · 노트북 ✕</p></div><div className="panel"><h3>B구역 · 노트북석</h3><p>뚜껑 있는 음료 ○ · 노트북 ○</p></div></>:<><h2>좌석 예약, 이렇게 해요</h2>{['예약 앱 / 키오스크 접속','학번으로 로그인','층 · 좌석 선택','이용 시간 연장 · 반납'].map((s,i)=><div className="panel" key={s}><span className="tag">STEP {i+1}</span><h3>{s}</h3></div>)}</>}<p className="notice">이 화면의 시설·예약 정보는 예시입니다. 학교 공식 안내 확인 후 교체해야 합니다.</p></>}</div></>}
+function LibraryPage(){
+ const {t}=useTranslation();
+ const rules=['checkIn','seatBreak','returnItems','lateEntry'] as const;
+ const places=[{key:'laptop',icon:lb01LaptopIcon},{key:'quietStudy',icon:lb01BookIcon},{key:'groupStudy',icon:lb01UsersIcon},{key:'food',icon:lb01FoodIcon}] as const;
+ const hours=[{label:'readingRooms',value:'readingHours'},{label:'materialsLoans',value:'weekdayHours'},{label:'weekends',value:'closed'}] as const;
+ return <main className="lb01-page">
+  <header className="lb01-header">
+   <div className="home-status-bar" aria-hidden="true"><strong>9:41</strong><span className="home-status-icons"><span className="home-signal"><i/><i/><i/><i/></span><span className="home-battery"><i/></span></span></div>
+   <div className="lb01-title-row"><h1>{t('library.title')}</h1><Link to="/notifications" aria-label={t('home.notifications')}><img src={lb01BellIcon} alt=""/></Link></div>
+   <div className="lb01-intro">
+    <div className="lb01-intro-copy"><h2><span>{t('library.introFirst')}</span><span>{t('library.introSecond')}</span></h2><p>{t('library.branch')}</p></div>
+    <div className="lb01-hero-icon"><img src={lb01HeroBookIcon} alt=""/></div>
+   </div>
+  </header>
+  <div className="lb01-content">
+   <section className="lb01-section" data-fact-verification={libraryInformationVerification.accessRules}>
+    <div className="lb01-section-heading"><h2>{t('library.rulesTitle')}</h2><Link to="/library/rules"><span>{t('library.viewAll')}</span><img src={lb01ChevronIcon} alt=""/></Link></div>
+    <div className="lb01-card lb01-rule-card">
+     {rules.map((key,index)=><Fragment key={key}><article className="lb01-rule-row"><span className="lb01-rule-number">{index+1}</span><div className="lb01-rule-copy"><h3>{t(`library.rules.${key}.title`)}</h3><p>{t(`library.rules.${key}.description`)}</p></div></article>{index<rules.length-1&&<div className="lb01-divider"/>}</Fragment>)}
+    </div>
+   </section>
+   <section className="lb01-section" data-fact-verification={libraryInformationVerification.operatingHours}>
+    <div className="lb01-section-heading"><h2>{t('library.hoursTitle')}</h2></div>
+    <div className="lb01-card lb01-hours-card">
+     {hours.map((row,index)=><Fragment key={row.label}><div className="lb01-hours-row"><span>{t(`library.hours.${row.label}`)}</span><strong>{t(`library.hours.${row.value}`)}</strong></div>{index<hours.length-1&&<div className="lb01-divider"/>}</Fragment>)}
+    </div>
+    <p className="lb01-hours-note">{t('library.hours.notice')}</p>
+   </section>
+   <section className="lb01-section">
+    <div className="lb01-section-heading"><h2>{t('library.activitiesTitle')}</h2></div>
+    <div className="lb01-card lb01-activities-card">
+     {places.map((place,index)=><Fragment key={place.key}><article className="lb01-place-row"><span className="lb01-place-icon"><img src={place.icon} alt=""/></span><div className="lb01-place-copy"><h3>{t(`library.activities.${place.key}.title`)}</h3><p>{t(`library.activities.${place.key}.location`)}</p></div><span className="lb01-place-tag">{t(`library.activities.${place.key}.tag`)}</span></article>{index<places.length-1&&<div className="lb01-divider"/>}</Fragment>)}
+    </div>
+   </section>
+   <Link to="/library/seat-guide" className="lb01-seat-banner"><span><strong>{t('library.seatBanner.title')}</strong><span>{t('library.seatBanner.action')}</span></span><img src={lb01ChevronWhiteIcon} alt=""/></Link>
+  </div>
+ </main>;
+}
+function LibraryRulesPage(){
+ const {t}=useTranslation();
+ const rules=['leaveBelongings','leaveWithoutReturning','lateEntry','weekendBorrowing','eatInWrongPlace','typeInQuietRoom','soloStudyRoomBooking','qrScreenshot'] as const;
+ return <main className="lb02-page">
+  <div className="on01-status lb02-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div>
+  <div className="lb02-scroll">
+   <header className="lb02-topbar">
+    <Link to="/library" className="lb02-back" aria-label={t('qa02.back')}><img src={on02BackIcon} alt=""/></Link>
+    <h1>{t('library.rulesPage.header')}</h1>
+    <span className="lb02-topbar-space" aria-hidden="true"/>
+   </header>
+   <section className="lb02-heading">
+    <h2>{t('library.rulesPage.title')}</h2>
+    <p>{t('library.rulesPage.description')}</p>
+   </section>
+   <ol className="lb02-card" data-fact-verification={libraryInformationVerification.accessRules}>
+    {rules.map((key,index)=><li className="lb02-rule-row" key={key}>
+     <span className="lb02-number" aria-hidden="true">{index+1}</span>
+     <div className="lb02-rule-copy">
+      <h3>{t(`library.rulesPage.items.${key}.title`)}</h3>
+      <p>{t(`library.rulesPage.items.${key}.description`)}</p>
+     </div>
+    </li>)}
+   </ol>
+  </div>
+  <div className="lb02-home-indicator" aria-hidden="true"/>
+ </main>;
+}
+function LibrarySeatGuidePage(){
+ const {t}=useTranslation();
+ const steps=[{key:'install',icon:lb03StepPhoneIcon},{key:'selectSeat',icon:lb03StepSeatIcon},{key:'enter',icon:lb03StepEnterIcon},{key:'useAndReturn',icon:cr01StepClockIcon}] as const;
+ return <main className="lb03-page">
+  <div className="on01-status lb03-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div>
+  <div className="lb03-scroll">
+   <header className="lb03-topbar">
+    <Link to="/library" className="lb03-back" aria-label={t('qa02.back')}><img src={on02BackIcon} alt=""/></Link>
+    <h1>{t('library.seatGuide.header')}</h1>
+    <span className="lb03-topbar-space" aria-hidden="true"/>
+   </header>
+   <section className="lb03-heading">
+    <h2><span>{t('library.seatGuide.titleFirst')}</span><span>{t('library.seatGuide.titleSecond')}</span></h2>
+    <p>{t('library.seatGuide.description')}</p>
+   </section>
+   <section className="lb03-steps" aria-labelledby="lb03-steps-title">
+    <h3 id="lb03-steps-title">{t('library.seatGuide.stepsTitle')}</h3>
+    <div className="lb03-card" data-fact-verification={libraryInformationVerification.accessRules}>
+     {steps.map((step,index)=><article className="lb03-step-row" key={step.key}>
+      <span className="lb03-step-icon"><img src={step.icon} alt=""/></span>
+      <div className="lb03-step-copy">
+       <h4>{t(`library.seatGuide.steps.${step.key}.title`)}</h4>
+       <p>{t(`library.seatGuide.steps.${step.key}.description`)}</p>
+      </div>
+      <span className="lb03-step-chip">{t('library.seatGuide.stepLabel',{number:index+1})}</span>
+     </article>)}
+    </div>
+   </section>
+   <section className="lb03-note">
+    <p>{t('library.seatGuide.noteFirst')}</p>
+    <strong>{t('library.seatGuide.noteEmphasis')}</strong>
+   </section>
+  </div>
+  <div className="lb03-home-indicator" aria-hidden="true"/>
+ </main>;
+}
 type MyActivityData={questions:Question[];answers:Question[]};
 function getMyActivity(questions:Question[],userName:string):MyActivityData{
  const currentAuthor=userName.trim();
@@ -1286,5 +1588,4 @@ function MyActivityEmpty({tab}:{tab:'questions'|'answers'}){
   <Link to={isQuestionTab?'/qna/new':'/qna'} className="my02-empty-action">{t(isQuestionTab?'myActivity.askQuestion':'myActivity.browseQuestions')}</Link>
  </section>;
 }
-function Empty({text,description='다른 내용을 확인해 보세요.'}:{text:string;description?:string}){return <div className="empty"><BookOpen size={30}/><strong>{text}</strong><p>{description}</p></div>}
 export default App;

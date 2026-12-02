@@ -49,6 +49,7 @@
       "noQuestions": "현재 등록된 질문이 없어요.",
       "popularTitle": "성신 가이드 인기 질문",
       "popularDescription": "유학생들이 가장 많이 본 질문이에요",
+      "noPopularQuestions": "조회수 데이터가 없어 인기 질문을 표시할 수 없어요.",
       "categoryFilterLabel": "인기 질문 카테고리",
       "categories": {
         "all": "전체",
@@ -60,9 +61,174 @@
       "tabs": {
         "home": "홈",
         "course": "수강신청",
-        "campus": "캠퍼스",
+        "campus": "도서관",
         "my": "마이"
       }
+  },
+  "chatbot": {
+    "title": "수룡이 AI",
+    "back": "이전 화면",
+    "welcomeFirst": "{{name}}님, 안녕하세요! 저는 수룡이 AI예요.",
+    "welcomeSecond": "성신여대 생활에 대해 궁금한 점을 물어보세요.",
+    "suggestionHeading": "이런 걸 물어볼 수 있어요",
+    "suggestions": {
+      "libraryLaptop": "도서관에서 노트북을 사용할 수 있는 곳",
+      "courseChange": "수강 정정 기간은 언제인가요?",
+      "registrationCard": "외국인등록증은 어디서 갱신하나요?"
+    },
+    "notice": "AI 답변은 틀릴 수 있어요. 중요한 내용은 학교 공지를 꼭 확인하세요.",
+    "inputLabel": "질문 입력",
+    "placeholder": "궁금한 걸 물어보세요",
+    "send": "질문 보내기",
+    "mockLabel": "테스트용 응답",
+    "mockReply": "현재 AI 답변 기능을 준비 중이에요. 정확한 정보는 학교 공식 안내를 확인해 주세요.",
+    "viewLibraryRules": "도서관 이용 규칙 보기",
+    "responseError": "테스트 응답을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."
+  },
+  "library": {
+    "title": "성신 도서관",
+    "introFirst": "도서관,",
+    "introSecond": "처음이어도 괜찮아요",
+    "branch": "수정캠퍼스 중앙도서관",
+    "rulesTitle": "꼭 알아둘 4가지",
+    "viewAll": "전체 보기",
+    "rules": {
+      "checkIn": {
+        "title": "들어갈 땐 학생증 찍기",
+        "description": "캡처한 QR은 안 돼요"
+      },
+      "seatBreak": {
+        "title": "자리 비울 땐 60분 안에",
+        "description": "넘으면 자리가 취소돼요"
+      },
+      "returnItems": {
+        "title": "다 쓰면 직접 반납",
+        "description": "안 하면 이용이 제한돼요"
+      },
+      "lateEntry": {
+        "title": "23:30 이후엔 입장 불가",
+        "description": "늦게 가면 들어갈 수 없어요"
+      }
+    },
+    "hoursTitle": "운영 시간",
+    "hours": {
+      "readingRooms": "열람실",
+      "readingHours": "06:00 – 23:30",
+      "materialsLoans": "자료실 · 대출",
+      "weekdayHours": "평일 09:00 – 19:00",
+      "weekends": "주말 · 공휴일",
+      "closed": "자료실 · 대출 휴무",
+      "notice": "방학 · 시험기간엔 달라질 수 있어요"
+    },
+    "activitiesTitle": "하고 싶은 일로 찾기",
+    "activities": {
+      "laptop": {
+        "title": "노트북 쓰기",
+        "location": "1층 센트럴플라자",
+        "tag": "타이핑 OK"
+      },
+      "quietStudy": {
+        "title": "조용히 공부",
+        "location": "3층 집중열람실",
+        "tag": "키보드 X"
+      },
+      "groupStudy": {
+        "title": "팀플 · 스터디",
+        "location": "4~6층 스터디룸",
+        "tag": "앱 예약"
+      },
+      "food": {
+        "title": "밥 먹기",
+        "location": "3층 수미르 (야외)",
+        "tag": "음식 OK"
+      }
+    },
+    "seatBanner": {
+      "title": "자리는 앱으로 잡아요",
+      "action": "좌석 예약 가이드 보기"
+    },
+    "rulesPage": {
+      "header": "이용 규칙",
+      "title": "자주 하는 실수 8가지",
+      "description": "알고 가면 당황하지 않아요",
+      "items": {
+        "leaveBelongings": {
+          "title": "짐 두고 오래 나가기",
+          "description": "60분 넘으면 자리가 취소돼요"
+        },
+        "leaveWithoutReturning": {
+          "title": "다 쓰고 그냥 나가기",
+          "description": "자리는 직접 반납해요"
+        },
+        "lateEntry": {
+          "title": "새벽에 들어가기",
+          "description": "23:30 이후엔 들어갈 수 없어요"
+        },
+        "weekendBorrowing": {
+          "title": "주말에 책 빌리기",
+          "description": "대출 데스크는 평일에만 열어요"
+        },
+        "eatInWrongPlace": {
+          "title": "간식 먹기",
+          "description": "음료만 OK, 음식은 지정 장소에서"
+        },
+        "typeInQuietRoom": {
+          "title": "집중열람실에서 타이핑",
+          "description": "타이핑은 1층 센트럴플라자 등에서"
+        },
+        "soloStudyRoomBooking": {
+          "title": "혼자 스터디룸 예약",
+          "description": "정원의 절반을 넘어야 예약돼요"
+        },
+        "qrScreenshot": {
+          "title": "QR 캡처로 들어가기",
+          "description": "앱을 열어서 찍어요"
+        }
+      }
+    },
+    "seatGuide": {
+      "header": "좌석 예약 가이드",
+      "titleFirst": "좌석 예약,",
+      "titleSecond": "이렇게 해요",
+      "description": "학교 앱이나 도서관 좌석배정기로 해요",
+      "stepsTitle": "예약 순서",
+      "stepLabel": "STEP {{number}}",
+      "steps": {
+        "install": {
+          "title": "앱 설치 · 로그인",
+          "description": "영어로도 쓸 수 있어요"
+        },
+        "selectSeat": {
+          "title": "좌석 선택 · 발권",
+          "description": "QR 캡처는 안 돼요"
+        },
+        "enter": {
+          "title": "20분 안에 입실",
+          "description": "20분 안에 게이트를 통과해요"
+        },
+        "useAndReturn": {
+          "title": "4시간 사용 · 반납",
+          "description": "다 쓰면 꼭 반납해요"
+        }
+      },
+      "noteFirst": "스터디룸은 예약 시각 전후로",
+      "noteEmphasis": "모두 학생증을 찍어야 해요"
+    }
+  },
+  "notifications": {
+    "title": "알림",
+    "today": "오늘",
+    "previous": "이전",
+    "answerReceived": "{{name}}님이 답변을 달았어요",
+    "bannerTitle": "내 질문에 답변이 달렸어요",
+    "emptyTitle": "아직 받은 알림이 없어요",
+    "emptyDescription": "질문에 답변이 달리면 여기에서 알려드려요",
+    "askQuestion": "질문하러 가기",
+    "questionUnavailable": "질문을 찾을 수 없어요.",
+    "unread": "읽지 않은 알림",
+    "unknownTime": "시간 정보 없음",
+    "answerCount_one": "답변 {{count}}개",
+    "answerCount_other": "답변 {{count}}개"
   },
   "myPage": {
     "nameSuffix": " 님",
@@ -319,10 +485,14 @@
       "category": "해당 카테고리에 질문이 없어요"
     },
     "search": {
-      "resultCount_one": "검색 결과 {{count}}개",
-      "resultCount_other": "검색 결과 {{count}}개",
+      "placeholder": "궁금한 질문을 검색해 보세요",
+      "prompt": "검색할 질문을 입력해 주세요.",
+      "accessibilityLabel": "Q&A 질문 검색",
+      "submit": "검색",
+      "resultCount_one": "\"{{term}}\" 검색 결과 {{count}}개",
+      "resultCount_other": "\"{{term}}\" 검색 결과 {{count}}개",
       "noResults": "검색 결과가 없어요",
-      "noResultsDescription": "다른 내용을 확인해 보세요."
+      "noResultsDescription": "다른 단어로 검색하거나 직접 질문해 보세요."
     },
     "card": {
       "aiTranslation": "AI 번역",
