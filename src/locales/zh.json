@@ -511,11 +511,6 @@
       "daysAgo_other": "{{count}} 天前",
       "yesterday": "昨天",
       "justNow": "刚刚"
-    },
-    "dev": {
-      "emptyTest": "空状态：{{state}}",
-      "on": "开",
-      "off": "关"
     }
   },
   "qa02": {

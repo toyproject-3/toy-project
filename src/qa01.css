@@ -683,29 +683,6 @@
   flex: 0 0 20px;
 }
 
-.qa01-dev-toggle {
-  position: fixed;
-  z-index: 9;
-  bottom: 100px;
-  left: max(20px, calc((100vw - 390px) / 2 + 20px));
-  min-height: 34px;
-  padding: 0 12px;
-  border: 1px solid #d4d4dc;
-  border-radius: 17px;
-  background: #fff;
-  box-shadow: 0 2px 14px rgb(51 38 102 / 8%);
-  color: #5e5e68;
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 16px;
-}
-
-.qa01-dev-toggle.active {
-  border-color: #6b36e8;
-  background: #efebfd;
-  color: #6b36e8;
-}
-
 @media (max-width: 350px) {
   .qa01-search-page .qa01-intro-copy h1 {
     font-size: 19px;

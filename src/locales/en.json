@@ -515,11 +515,6 @@
       "daysAgo_other": "{{count}} days ago",
       "yesterday": "Yesterday",
       "justNow": "Just now"
-    },
-    "dev": {
-      "emptyTest": "Empty test: {{state}}",
-      "on": "ON",
-      "off": "OFF"
     }
   },
   "qa02": {

@@ -407,10 +407,8 @@ function ForeignQnaPage({questions,notification,notificationQuestion,onNotificat
  const {t}=useTranslation();
  const [category,setCategory]=useState('전체');
  const [answeredOnly,setAnsweredOnly]=useState(false);
- const [emptyTestMode,setEmptyTestMode]=useState(false);
- const displayQuestions=import.meta.env.DEV&&emptyTestMode?[]:questions;
- const filtered=displayQuestions.filter(q=>(category==='전체'||q.category===category)&&(!answeredOnly||q.answers.length>0));
- const isEmptyScreen=displayQuestions.length===0;
+ const filtered=questions.filter(q=>(category==='전체'||q.category===category)&&(!answeredOnly||q.answers.length>0));
+ const isEmptyScreen=questions.length===0;
  return <main className="qa01-page">
    <Qa01Header titleFirst={t('qa01.foreign.titleFirst')} titleSecond={t('qa01.foreign.titleSecond')} description={t('qa01.foreign.description')} searchPlaceholder={t('qa01.search.placeholder')}/>
    <Qa01AnswerAlertBanner notification={notification} question={notificationQuestion} onRead={onNotificationRead}/>
@@ -419,7 +417,6 @@ function ForeignQnaPage({questions,notification,notificationQuestion,onNotificat
    {filtered.length>0?<div className="qa01-cards">{filtered.map(question=><Qa01QuestionCard key={question.id} question={question} role="exchange"/>)}</div>:isEmptyScreen?<div className="qa01-empty-state"><img className="qa01-empty-mascot" src={qa01MascotSad} alt=""/><div className="qa01-empty-spacer" aria-hidden="true"/><h2>{t('qa01.empty.title')}</h2><p>{t('qa01.empty.description')}</p><Qa01AskButton/></div>:<p className="qa01-empty">{category==='전체'&&answeredOnly?t('qa01.empty.completed'):t('qa01.empty.category')}</p>}
   </section>
   {!isEmptyScreen&&<Qa01AskButton/>}
-   {import.meta.env.DEV&&<button type="button" className={`qa01-dev-toggle${emptyTestMode?' active':''}`} aria-pressed={emptyTestMode} onClick={()=>setEmptyTestMode(value=>!value)}>{t('qa01.dev.emptyTest',{state:t(emptyTestMode?'qa01.dev.on':'qa01.dev.off')})}</button>}
  </main>;
 }
 function Qa01AskButton(){const {t}=useTranslation();return <Link to="/qna/new" className="qa01-ask-button"><img src={qa01EditIcon} alt=""/><span>{t('qa01.empty.askButton')}</span></Link>}

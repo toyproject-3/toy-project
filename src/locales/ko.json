@@ -511,11 +511,6 @@
       "daysAgo_other": "{{count}}일 전",
       "yesterday": "어제",
       "justNow": "방금 전"
-    },
-    "dev": {
-      "emptyTest": "빈 화면 테스트 {{state}}",
-      "on": "ON",
-      "off": "OFF"
     }
   },
   "qa02": {
