@@ -1,5 +1,6 @@
 import {Fragment,useEffect,useRef,useState} from 'react';
 import {useTranslation} from 'react-i18next';
+import type {TFunction} from 'i18next';
 import {Link,NavLink,Navigate,Route,Routes,useLocation,useNavigate,useParams} from 'react-router-dom';
 import {ChevronLeft,MessageCircle,X} from 'lucide-react';
 import {initialQuestions,languageNames,sampleCourses,supportedLanguages,type Course,type Language,type Question,type Role} from './data';
@@ -9,6 +10,7 @@ import {createMockReply,isLibraryQuestion,type ChatbotMessage} from './chatbotMo
 import {libraryInformationVerification} from './libraryVerification';
 import {translateQuestionToKorean,type QuestionTranslationResult} from './questionTranslationService';
 import i18n from './i18n';
+import {questionCopyForLanguage} from './qnaTranslations';
 import chatbotIcon from './assets/figma/chatbot.svg';
 import chevronRightIcon from './assets/figma/chevron-right.svg';
 import chevronSectionIcon from './assets/figma/chevron-section.svg';
@@ -160,6 +162,13 @@ function questionTimestamp(createdAt:string,now:number):number{
  const unitMilliseconds=unit==='분'?60_000:unit==='시간'?3_600_000:86_400_000;
  return now-Number(amount)*unitMilliseconds;
 }
+function localizedQuestionTime(createdAt:string,t:TFunction):string{
+ const relative=createdAt.match(/^(\d+)\s*(분|시간|일) 전$/);
+ if(relative)return t(`qa01.time.${relative[2]==='분'?'minutesAgo':relative[2]==='시간'?'hoursAgo':'daysAgo'}`,{count:Number(relative[1])});
+ if(createdAt==='어제')return t('qa01.time.yesterday');
+ if(createdAt==='방금 전')return t('qa01.time.justNow');
+ return createdAt;
+}
 const myProfileMock:Record<Role,{name:string;email:string}>={exchange:{name:'Nguyen An',email:'an.nguyen@gmail.com'},local:{name:'김성신',email:'sungshin.kim@gmail.com'}};
 function App(){
  const [session,setSession]=useState<Session|null>(null);
@@ -255,16 +264,16 @@ function App(){
 }
 function WelcomeRedirect(){const nav=useNavigate();useEffect(()=>{void nav('/welcome',{replace:true})},[nav]);return null}
 function LanguageSelectionPage({language,onLanguageChange,onNext}:{language:Language;onLanguageChange:(language:Language)=>void;onNext:()=>void}){const {t}=useTranslation();return <main className="on01-page"><div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div><div className="on01-progress"><span>1/3</span></div><section className="on01-title-group"><h1>{t('onboarding.language.titleFirst')}<br/>{t('onboarding.language.titleSecond')}</h1><p>{t('onboarding.language.descriptionFirst')}<br/>{t('onboarding.language.descriptionSecond')}</p></section><div className="on01-language-list" role="radiogroup" aria-label={t('onboarding.language.accessibilityLabel')}>{supportedLanguages.map(option=>{const selected=language===option;return <button type="button" role="radio" aria-checked={selected} className={`on01-language-card${selected?' selected':''}`} key={option} onClick={()=>onLanguageChange(option)}><span className="on01-language-copy"><strong>{languageNames[option]}</strong><span>{languageSubtitles[option]}</span></span><span className={`on01-check${selected?' selected':''}`}><img src={checkIcon} alt=""/></span></button>})}</div><button type="button" className="on01-next" onClick={onNext}>{t('common.next')}</button><div className="on01-home-indicator" aria-hidden="true"/></main>}
-function RoleSelectionPage({role,onRoleChange,onNext}:{role:Role;onRoleChange:(role:Role)=>void;onNext:()=>void}){const {t}=useTranslation();const options=[{id:'exchange',title:t('onboarding.role.exchange.title'),description:[t('onboarding.role.exchange.descriptionFirst'),t('onboarding.role.exchange.descriptionSecond')],icon:on02GlobeIcon},{id:'local',title:t('onboarding.role.local.title'),description:[t('onboarding.role.local.descriptionFirst'),t('onboarding.role.local.descriptionSecond')],icon:on02BookIcon}] as const;return <main className="on02-page"><div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div><div className="on02-content"><header className="on02-topbar"><Link to="/welcome" className="on02-back" aria-label="이전 단계"><img src={on02BackIcon} alt=""/></Link><span className="on02-progress">2/3</span></header><section className="on02-title-group"><h1>{t('onboarding.role.title')}</h1><p>{t('onboarding.role.description')}</p></section><div className="on02-role-list" role="radiogroup" aria-label="신분 선택">{options.map(option=>{const selected=role===option.id;return <button key={option.id} type="button" role="radio" aria-checked={selected} className={`on02-role-card${selected?' selected':''}`} onClick={()=>onRoleChange(option.id)}><span className="on02-role-icon"><img src={option.icon} alt=""/></span><strong>{option.title}</strong><span className="on02-role-description"><span>{option.description[0]}</span><span>{option.description[1]}</span></span><span className={`on02-role-check${selected?' selected':''}`}><img src={on02CheckIcon} alt=""/></span></button>})}</div></div><button type="button" className="on02-next" onClick={onNext}>{t('common.next')}</button><div className="on02-home-indicator" aria-hidden="true"/></main>}
+function RoleSelectionPage({role,onRoleChange,onNext}:{role:Role;onRoleChange:(role:Role)=>void;onNext:()=>void}){const {t}=useTranslation();const options=[{id:'exchange',title:t('onboarding.role.exchange.title'),description:[t('onboarding.role.exchange.descriptionFirst'),t('onboarding.role.exchange.descriptionSecond')],icon:on02GlobeIcon},{id:'local',title:t('onboarding.role.local.title'),description:[t('onboarding.role.local.descriptionFirst'),t('onboarding.role.local.descriptionSecond')],icon:on02BookIcon}] as const;return <main className="on02-page"><div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div><div className="on02-content"><header className="on02-topbar"><Link to="/welcome" className="on02-back" aria-label={t('common.previousStep')}><img src={on02BackIcon} alt=""/></Link><span className="on02-progress">2/3</span></header><section className="on02-title-group"><h1>{t('onboarding.role.title')}</h1><p>{t('onboarding.role.description')}</p></section><div className="on02-role-list" role="radiogroup" aria-label={t('onboarding.role.accessibilityLabel')}>{options.map(option=>{const selected=role===option.id;return <button key={option.id} type="button" role="radio" aria-checked={selected} className={`on02-role-card${selected?' selected':''}`} onClick={()=>onRoleChange(option.id)}><span className="on02-role-icon"><img src={option.icon} alt=""/></span><strong>{option.title}</strong><span className="on02-role-description"><span>{option.description[0]}</span><span>{option.description[1]}</span></span><span className={`on02-role-check${selected?' selected':''}`}><img src={on02CheckIcon} alt=""/></span></button>})}</div></div><button type="button" className="on02-next" onClick={onNext}>{t('common.next')}</button><div className="on02-home-indicator" aria-hidden="true"/></main>}
 function GoogleLoginPage({onLogin}:{onLogin:()=>void}) {
  const {t}=useTranslation();
  return <main className="on02-page on03-page">
   <div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div>
   <div className="on02-content">
-   <header className="on02-topbar"><Link to="/role" className="on02-back" aria-label="이전 단계"><img src={on03BackIcon} alt=""/></Link><span className="on02-progress">3/3</span></header>
+   <header className="on02-topbar"><Link to="/role" className="on02-back" aria-label={t('common.previousStep')}><img src={on03BackIcon} alt=""/></Link><span className="on02-progress">3/3</span></header>
    <div className="on03-header-spacer" aria-hidden="true"/>
    <section className="on03-welcome">
-    <img className="on03-mascot" src={on03MascotWalk} alt="수룡이"/>
+    <img className="on03-mascot" src={on03MascotWalk} alt={t('common.mascotAlt')}/>
     <div className="on03-progress-dots" aria-hidden="true"><span/><span/><span className="active"/></div>
     <h1 className="on03-title"><span>{t('onboarding.login.greeting')}</span><span>{t('onboarding.login.title')}</span></h1>
     <div className="on03-description-spacer" aria-hidden="true"/>
@@ -287,7 +296,8 @@ function BottomNav({inCoursePractice=false}:{inCoursePractice?:boolean}){
 }
 function isBottomTabActive(pathname:string,to:string):boolean{return to==='/'?pathname==='/':pathname===to||pathname.startsWith(`${to}/`)}
 function HomePage({questions}:{questions:Question[]}){
- const {t}=useTranslation();
+ const {t,i18n}=useTranslation();
+ const language=supportedLanguages.find(option=>option===i18n.language)??'ko';
  const now=Date.now();
  const waiting=[...questions].filter(q=>q.answers.length===0).sort((a,b)=>questionTimestamp(b.createdAt,now)-questionTimestamp(a.createdAt,now)).slice(0,3);
  const popular=[...questions].filter((q):q is Question&{views:number}=>typeof q.views==='number'&&Number.isInteger(q.views)&&q.views>=0).sort((a,b)=>b.views-a.views||questionTimestamp(b.createdAt,now)-questionTimestamp(a.createdAt,now)).slice(0,3);
@@ -299,25 +309,25 @@ function HomePage({questions}:{questions:Question[]}){
   <div className="home-main">
    <Link to="/course" className="home-banner">
     <div className="home-banner-copy"><span className="home-dday">{t('home.courseRegistration')} D-12</span><strong>{t('home.banner.titleFirst')}<br/>{t('home.banner.titleSecond')}</strong><span className="home-banner-description">{t('home.banner.description')}</span><span className="home-banner-link">{t('home.banner.action')}<img src={chevronRightIcon} alt=""/></span></div>
-    <img className="home-mascot" src={mascotHappy} alt="수룡이"/>
+    <img className="home-mascot" src={mascotHappy} alt={t('common.mascotAlt')}/>
    </Link>
    <section className="home-section">
     <Link to="/qna" className="home-section-title"><h2>{t('home.waitingTitle')}</h2><img src={chevronSectionIcon} alt=""/></Link>
-    <div className="home-waiting-panel"><span className="home-panel-label">{t('home.recentQuestions')}</span>{waiting.length?waiting.map(q=><HomeQuestionCard key={q.id} q={q}/>):<p className="home-empty">{t('home.noQuestions')}</p>}</div>
+    <div className="home-waiting-panel"><span className="home-panel-label">{t('home.recentQuestions')}</span>{waiting.length?waiting.map(q=><HomeQuestionCard key={q.id} q={q} language={language}/>):<p className="home-empty">{t('home.noQuestions')}</p>}</div>
    </section>
    <section className="home-section home-popular">
     <div className="home-popular-heading"><h2>{t('home.popularTitle')}</h2><p>{t('home.popularDescription')}</p></div>
-    <div className="home-popular-list">{popular.length?popular.map(q=><HomeQuestionCard key={q.id} q={q}/>):<p className="home-empty">{t('home.noPopularQuestions')}</p>}</div>
+    <div className="home-popular-list">{popular.length?popular.map(q=><HomeQuestionCard key={q.id} q={q} language={language}/>):<p className="home-empty">{t('home.noPopularQuestions')}</p>}</div>
    </section>
   </div>
   <Link to="/chatbot" className="home-ai-button"><img src={chatbotIcon} alt=""/>{t('home.aiAsk')}</Link>
  </main>;
 }
-function HomeQuestionCard({q}:{q:Question}){
+function HomeQuestionCard({q,language}:{q:Question;language:Language}){
  const {t}=useTranslation();
  const categoryKeys:Record<string,string>={'학사':'qa01.categories.academic','생활':'qa01.categories.life','수강신청':'qa01.categories.courseRegistration'};
  const category=categoryKeys[q.category]?t(categoryKeys[q.category]):q.category;
- return <Link to={`/qna/${q.id}`} className="home-question-card"><strong>{q.translation||q.title}</strong><span>{category} · {q.createdAt} · {t('home.repliesCount',{count:q.answers.length})}</span></Link>;
+ return <Link to={`/qna/${q.id}`} className="home-question-card"><strong>{questionCopyForLanguage(q,language).title}</strong><span>{category} · {localizedQuestionTime(q.createdAt,t)} · {t('home.repliesCount',{count:q.answers.length})}</span></Link>;
 }
 function SearchPage({questions,role}:{questions:Question[];role:Role}){
  const {t}=useTranslation();
@@ -376,7 +386,7 @@ function Qa01Header({titleFirst,titleSecond,description,searchPlaceholder,search
   <header className="qa01-header">
    <div className="home-status-bar" aria-hidden="true"><strong>9:41</strong><span className="home-status-icons"><span className="home-signal"><i/><i/><i/><i/></span><span className="home-battery"><i/></span></span></div>
    <div className="qa01-heading-row"><strong>{t('qa01.brand')}</strong><Link to="/notifications" aria-label={t('home.notifications')}><img src={qa01BellIcon} alt=""/></Link></div>
-   <div className="qa01-intro"><div className="qa01-intro-copy"><h1>{titleFirst}<br/>{titleSecond}</h1><p>{description}</p></div><div className="qa01-mascot-circle"><img src={qa01MascotStudy} alt="수룡이"/></div></div>
+   <div className="qa01-intro"><div className="qa01-intro-copy"><h1>{titleFirst}<br/>{titleSecond}</h1><p>{description}</p></div><div className="qa01-mascot-circle"><img src={qa01MascotStudy} alt={t('common.mascotAlt')}/></div></div>
   </header>
   <div className="qa01-search-row">{searchTerm!==undefined&&onSearchTermChange?<form className="qa01-search qa01-search-form" role="search" onSubmit={event=>{event.preventDefault();onSearchSubmit?.()}}><input className="qa01-search-input" type="text" value={searchTerm} autoFocus placeholder={searchPlaceholder} aria-label={t('qa01.search.accessibilityLabel')} onChange={event=>onSearchTermChange(event.target.value)} onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();onSearchBack?.()}}}/><button type="submit" className="qa01-search-submit" aria-label={t('qa01.search.submit')}><img src={qa01SearchIcon} alt=""/></button></form>:<Link to="/qna/search" className="qa01-search"><span>{searchPlaceholder}</span><img src={qa01SearchIcon} alt=""/></Link>}</div>
  </>;
@@ -587,7 +597,7 @@ function StudentQnaDetail({questions}:{questions:Question[]}){
 
  if(!question)return <main className="qa02-student-page"><div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div><div className="qa02-student-scroll"><header className="qa02-topbar"><Link to="/qna" className="qa02-back" aria-label={t('qa02.back')}><img src={on02BackIcon} alt=""/></Link><strong>{t('qa02.detailTitle')}</strong><span className="qa02-share-space"/></header><p className="qa02-not-found">{t('qa02.questionNotFound')}</p></div><div className="qa02-home-indicator" aria-hidden="true"/></main>;
 
- const comments=question.id===1?[{author:'박',name:'재학생 박OO',text:'저도 궁금했어요!'}]:[];
+ const comments=question.id===1?[{author:'박',name:t('qa02.studentAuthor',{name:'박OO'}),text:'저도 궁금했어요!'}]:[];
  const answers=[...question.answers].sort((a,b)=>Number(b.id===question.acceptedId)-Number(a.id===question.acceptedId));
  const answerTimes=[{key:'qa01.time.hoursAgo',count:1},{key:'qa01.time.minutesAgo',count:30}];
  const categoryKeys:Record<string,string>={'학사':'qa01.categories.academic','생활':'qa01.categories.life','수강신청':'qa01.categories.courseRegistration'};
@@ -689,6 +699,7 @@ function formatPracticeTime(seconds:number){
 }
 function CoursePractice({basket,setBasket}:{basket:Course[];setBasket:React.Dispatch<React.SetStateAction<Course[]>>}){
  const navigate=useNavigate();
+ const location=useLocation();
  const [step,setStep]=useState(0);
  const [search,setSearch]=useState('');
  const [menuMessage,setMenuMessage]=useState<'notice'|'lookup'|null>(null);
@@ -704,6 +715,8 @@ function CoursePractice({basket,setBasket}:{basket:Course[];setBasket:React.Disp
  const [manual,setManual]=useState('BA045600');
  const [result,setResult]=useState(false);
  const resultShownRef=useRef(false);
+ const isMenuHistoryEntry=typeof location.state==='object'&&location.state!==null&&'coursePracticeMenu' in location.state&&location.state.coursePracticeMenu===true;
+ useEffect(()=>{setStep(isMenuHistoryEntry?1:0)},[location.key,isMenuHistoryEntry]);
  const finishPractice=(recordUnfinished=false)=>{
   if(resultShownRef.current)return;
   resultShownRef.current=true;
@@ -746,8 +759,8 @@ function CoursePractice({basket,setBasket}:{basket:Course[];setBasket:React.Disp
  };
  const resultCourses=sampleCourses.filter(course=>applicationResults[course.id]);
  let practiceScreen:React.ReactNode=null;
- if(step===0)practiceScreen=<CoursePracticeIntro onStart={()=>navigateStep(1)}/>;
- else if(step===1)practiceScreen=<CourseRegistrationMenu message={menuMessage} onMessage={setMenuMessage} onDismissMessage={()=>setMenuMessage(null)} onShowCourses={()=>navigateStep(2)} onStartPractice={()=>navigateStep(4)}/>;
+ if(step===0)practiceScreen=<CoursePracticeIntro onStart={()=>{navigate('/course',{state:{coursePracticeMenu:true}});navigateStep(1)}}/>;
+ else if(step===1)practiceScreen=<CourseRegistrationMenu message={menuMessage} onMessage={setMenuMessage} onDismissMessage={()=>setMenuMessage(null)} onShowCourses={()=>navigateStep(2)} onStartPractice={()=>navigateStep(4)} onBack={()=>navigate(-1)}/>;
  else if(step===2)practiceScreen=<CourseSearchScreen search={search} onSearchChange={setSearch} basket={basket} onToggleCourse={course=>setBasket(prev=>prev.some(item=>item.id===course.id)?prev.filter(item=>item.id!==course.id):[...prev,course])} onBack={()=>navigateStep(1)} onShowBasket={()=>navigateStep(3)}/>;
  else if(step===3)practiceScreen=<CourseBasketScreen basket={basket} onRemoveCourse={courseId=>setBasket(prev=>prev.filter(course=>course.id!==courseId))} onShowCourses={()=>navigateStep(2)}/>;
  else if(step===4)practiceScreen=<CoursePracticeModeScreen mode={mode} onModeChange={setMode} practiceMethod={practiceMethod} onPracticeMethodChange={setPracticeMethod} onBack={()=>navigateStep(1)} onStart={start}/>;
@@ -764,6 +777,18 @@ function CoursePractice({basket,setBasket}:{basket:Course[];setBasket:React.Disp
 }
 function normalizeCourseCode(code:string){return code.replace(/[^a-zA-Z0-9]/g,'').toUpperCase()}
 function getCourseRegistrationCode(course:Course){return course.registrationCode??course.id}
+const coursePracticeWeekdays=[['월','mon'],['화','tue'],['수','wed'],['목','thu'],['금','fri']] as const;
+function localizedCourseDay(day:string,t:TFunction):string{
+ const key=coursePracticeWeekdays.find(([label])=>label===day)?.[1];
+ return key?t(`coursePractice.live.result.days.${key}`):day;
+}
+function localizedCoursePeriod(period:string,t:TFunction):string{
+ const range=period.match(/^(\d+)\s*-\s*(\d+)(?:교시)?$/);
+ return range?t('coursePractice.live.period',{start:Number(range[1]),end:Number(range[2])}):period;
+}
+function localizedCourseDetails(course:Course,t:TFunction):string{
+ return t('coursePractice.live.courseDetails',{day:localizedCourseDay(course.day,t),period:localizedCoursePeriod(course.period,t),credits:course.credits});
+}
 type CoursePracticeTab='basket'|'courses'|'history';
 function CoursePracticeTabs({activeTab,onTabChange,variant='legacy'}:{activeTab:CoursePracticeTab;onTabChange:(tab:CoursePracticeTab)=>void;variant?:'legacy'|'v5'}){
  const {t}=useTranslation();
@@ -830,7 +855,7 @@ function CoursePracticeDirectEntryScreen({query,time,applicationResults,onQueryC
      <CoursePracticeCourseRow
       code={course.registrationCode??course.id}
       name={course.name}
-      details={`${t('coursePractice.live.courseDetails',{day:course.day,period:course.period,credits:course.credits})}${outcome?.status==='failure'&&outcome.reason?` · ${t(`coursePractice.live.reasons.${outcome.reason}`)}`:''}`}
+      details={`${localizedCourseDetails(course,t)}${outcome?.status==='failure'&&outcome.reason?` · ${t(`coursePractice.live.reasons.${outcome.reason}`)}`:''}`}
       status={outcome?.status}
       buttonLabel={t(outcome?`coursePractice.live.${outcome.status}`:'coursePractice.live.apply')}
       disabled={Boolean(outcome)||time===0}
@@ -859,7 +884,7 @@ function CoursePracticeBasketScreen({basket,time,applicationResults,onApply,onBa
      <CoursePracticeCourseRow
       code={course.id}
       name={course.name}
-      details={t('coursePractice.live.courseDetails',{day:course.day,period:course.period,credits:course.credits})}
+      details={localizedCourseDetails(course,t)}
       status={outcome?.status}
       buttonLabel={t(statusKey)}
       disabled={Boolean(outcome)||time===0}
@@ -886,7 +911,7 @@ function CourseRegistrationHistoryScreen({courses,time,onRemove,onBack,activeTab
     <article className="cr05-history-row">
      <div className="cr05-history-copy">
       <p><strong>[{getCourseRegistrationCode(course)}]</strong> {course.name}</p>
-      <span>{t('coursePractice.live.courseDetails',{day:course.day,period:course.period,credits:course.credits})}</span>
+      <span>{localizedCourseDetails(course,t)}</span>
      </div>
      <button type="button" className="cr05-history-remove" aria-label={`${t('coursePractice.live.history.remove')} ${course.name}`} onClick={()=>onRemove(course.id)}>{t('coursePractice.live.history.remove')}</button>
     </article>
@@ -984,7 +1009,6 @@ function CoursePracticeResultStat({tone,label,value}:{tone:'success'|'failure'|'
   <strong>{value}</strong>
  </div>;
 }
-const coursePracticeWeekdays=[['월','mon'],['화','tue'],['수','wed'],['목','thu'],['금','fri']] as const;
 function getCoursePeriodRange(period:string){
  const match=period.match(/(\d+)\s*-\s*(\d+)/);
  if(!match)return null;
@@ -1005,7 +1029,7 @@ function CoursePracticeTimetable({courses}:{courses:Course[]}){
      {Array.from({length:6},(_,index)=><span className="cr05-result-slot" style={{gridRow:index+1}} key={`slot-${day}-${index}`} aria-hidden="true"/>)}
      {courses.filter(course=>course.day===day).map(course=>{
       const range=getCoursePeriodRange(course.period);
-      return range?<span className="cr05-result-course-block" style={{gridRow:`${range.start} / span ${range.span}`}} key={course.id} aria-label={`${course.name}, ${t(`coursePractice.live.result.days.${key}`)}, ${course.period}`}>{course.name}</span>:null;
+      return range?<span className="cr05-result-course-block" style={{gridRow:`${range.start} / span ${range.span}`}} key={course.id} aria-label={`${course.name}, ${t(`coursePractice.live.result.days.${key}`)}, ${localizedCoursePeriod(course.period,t)}`}>{course.name}</span>:null;
      })}
     </div>
    </div>)}
@@ -1102,8 +1126,8 @@ function CoursePracticeModeScreen({mode,onModeChange,practiceMethod,onPracticeMe
   <div className="cr04-home-indicator" aria-hidden="true"/>
  </main>;
 }
-const courseRegistrationMock={semester:'2026년 겨울계절학기',studentNumber:'20260000',studentName:'Nguyen An',department:'경영학부'};
-function CourseRegistrationMenu({message,onMessage,onDismissMessage,onShowCourses,onStartPractice}:{message:'notice'|'lookup'|null;onMessage:(message:'notice'|'lookup')=>void;onDismissMessage:()=>void;onShowCourses:()=>void;onStartPractice:()=>void}){
+const courseRegistrationMock={semesterYear:2026,studentNumber:'20260000',studentName:'Nguyen An'};
+function CourseRegistrationMenu({message,onMessage,onDismissMessage,onShowCourses,onStartPractice,onBack}:{message:'notice'|'lookup'|null;onMessage:(message:'notice'|'lookup')=>void;onDismissMessage:()=>void;onShowCourses:()=>void;onStartPractice:()=>void;onBack:()=>void}){
  const {t}=useTranslation();
  const menuItems=[
   {id:'notice',icon:crMainBellIcon,title:'courseMain.noticeTitle',description:'courseMain.noticeDescription',onClick:()=>onMessage('notice')},
@@ -1118,6 +1142,7 @@ function CourseRegistrationMenu({message,onMessage,onDismissMessage,onShowCourse
     <span className="cr02-status-icons"><span className="cr02-signal"><i/><i/><i/><i/></span><span className="cr02-battery"><i/></span></span>
    </div>
    <div className="cr-main-title-row">
+     <button type="button" className="cr-main-back" aria-label={t('courseSearch.back')} onClick={onBack}><ChevronLeft size={24} aria-hidden="true"/></button>
     <strong>{t('courseMain.header')}</strong>
     <span className="cr02-practice-badge cr-main-practice-badge">{t('courseSearch.practiceBadge')}</span>
     <span className="cr-main-settings" aria-hidden="true"><img src={crMainGearIcon} alt=""/></span>
@@ -1125,9 +1150,9 @@ function CourseRegistrationMenu({message,onMessage,onDismissMessage,onShowCourse
   </header>
   <div className="cr-main-content">
    <section className="cr-main-student" aria-label={t('courseMain.studentInfo')}>
-    <strong className="cr-main-semester">{courseRegistrationMock.semester}</strong>
+    <strong className="cr-main-semester">{t('courseMain.semester',{year:courseRegistrationMock.semesterYear})}</strong>
     <p className="cr-main-student-copy">{`${courseRegistrationMock.studentNumber}  ${courseRegistrationMock.studentName}`}</p>
-    <p className="cr-main-student-copy">{`${courseRegistrationMock.department}  ${t('courseMain.exchangeStudent')}`}</p>
+    <p className="cr-main-student-copy">{`${t('courseMain.department')}  ${t('courseMain.exchangeStudent')}`}</p>
    </section>
    <nav className="cr-main-menu" aria-label={t('courseMain.menuLabel')}>
     {menuItems.map(({id,icon,title,description,onClick})=><div className="cr-main-menu-entry" key={id}>
@@ -1301,7 +1326,7 @@ function CourseBasketScreen({basket,onRemoveCourse,onShowCourses}:{basket:Course
     <article className="cr03-course-row">
      <div className="cr03-course-copy">
       <p className="cr03-course-title"><span className="cr03-course-code">[{course.id}]</span>{' '}{course.name}</p>
-      <div className="cr03-course-details">{course.day} {course.period} · {t('courseBasket.credit',{count:course.credits})}</div>
+      <div className="cr03-course-details">{localizedCourseDetails(course,t)}</div>
      </div>
      <button type="button" className="cr03-remove" aria-label={`${t('courseBasket.remove')} ${course.name}`} onClick={()=>onRemoveCourse(course.id)}>{t('courseBasket.remove')}</button>
     </article>

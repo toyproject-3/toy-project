@@ -1,6 +1,8 @@
 {
   "common": {
-    "next": "Дараах"
+    "next": "Дараах",
+    "previousStep": "Өмнөх алхам",
+    "mascotAlt": "Сүншиний сахиус"
   },
   "onboarding": {
     "language": {
@@ -13,6 +15,7 @@
     "role": {
       "title": "Та ямар төрлийн оюутан бэ?",
       "description": "Таны сонголтоос хамааран асуулт, хариултын дэлгэц өөрчлөгдөнө.",
+      "accessibilityLabel": "Оюутны төрөл",
       "exchange": {
         "title": "Гадаад оюутан",
         "descriptionFirst": "Эх хэлээрээ асуулт асууж",
@@ -334,6 +337,7 @@
       "timerBadge": "Дадлага {{time}}",
       "summary": "Хадгалсан хичээл {{count}}",
       "courseDetails": "{{day}} {{period}} · {{credits}} кредит",
+      "period": "{{start}}–{{end}}-р цаг",
       "finishPractice": "Дадлага дуусгах / Үр дүн харах",
       "apply": "Бүртгүүлэх",
       "success": "Амжилттай бүртгэгдлээ",
@@ -436,6 +440,8 @@
   "courseMain": {
     "header": "Хичээл сонголт",
     "studentInfo": "Оюутны мэдээлэл",
+    "department": "Бизнесийн удирдлагын сургууль",
+    "semester": "{{year}} оны өвлийн улирал",
     "exchangeStudent": "Солилцооны оюутан",
     "menuLabel": "Хичээл сонголтын цэс",
     "noticeTitle": "Мэдэгдэл",
@@ -525,6 +531,7 @@
     "commentCount_other": "{{count}} сэтгэгдэл",
     "answerLabel": "Хариултууд",
     "studentAuthor": "Оюутан {{name}}",
+    "exchangeAuthor": "Гадаад оюутан {{name}}",
     "answerInput": "Хариулт бичих",
     "commentInput": "Сэтгэгдэл бичих",
     "commentSubmit": "Сэтгэгдэл нийтлэх",

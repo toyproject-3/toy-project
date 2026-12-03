@@ -572,6 +572,21 @@
   white-space: nowrap;
 }
 
+.cr-main-back {
+  position: absolute;
+  top: 8px;
+  left: 16px;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
 .cr-main-practice-badge {
   top: 14.5px;
   right: 56px;

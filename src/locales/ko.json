@@ -1,6 +1,8 @@
 {
   "common": {
-    "next": "다음"
+    "next": "다음",
+    "previousStep": "이전 단계",
+    "mascotAlt": "수룡이"
   },
   "onboarding": {
     "language": {
@@ -13,6 +15,7 @@
     "role": {
       "title": "어떤 학생이신가요?",
       "description": "선택에 따라 QnA 화면이 달라져요",
+      "accessibilityLabel": "신분 선택",
       "exchange": {
         "title": "외국인 학생",
         "descriptionFirst": "모국어로 질문하고",
@@ -334,6 +337,7 @@
       "timerBadge": "연습 {{time}}",
       "summary": "관심강좌 {{count}}과목",
       "courseDetails": "{{day}} {{period}} · {{credits}}학점",
+      "period": "{{start}}-{{end}}교시",
       "finishPractice": "연습 종료 / 결과 보기",
       "apply": "신청",
       "success": "신청 완료",
@@ -436,6 +440,8 @@
   "courseMain": {
     "header": "수강신청",
     "studentInfo": "학생 정보",
+    "department": "경영학부",
+    "semester": "{{year}}년 겨울계절학기",
     "exchangeStudent": "교환학생",
     "menuLabel": "수강신청 메뉴",
     "noticeTitle": "공지사항",
@@ -525,6 +531,7 @@
     "commentCount_other": "댓글 {{count}}개",
     "answerLabel": "답변",
     "studentAuthor": "재학생 {{name}}",
+    "exchangeAuthor": "유학생 {{name}}",
     "answerInput": "답변을 입력하세요",
     "commentInput": "댓글을 입력하세요",
     "commentSubmit": "댓글 등록",

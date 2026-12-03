@@ -24,11 +24,11 @@ type Props={
 
 const answerTimes:Record<number,{unit:'hoursAgo'|'minutesAgo';count:number}>={11:{unit:'hoursAgo',count:1},12:{unit:'minutesAgo',count:30},21:{unit:'hoursAgo',count:1}};
 
-function initialComments(questionId:number,language:Language):ForeignComment[]{
+function initialComments(questionId:number,language:Language,studentName:string):ForeignComment[]{
  return questionId===1?[{
   id:'mock-comment-1',
   author:'박',
-  name:'재학생 박OO',
+  name:studentName,
   original:'저도 궁금했어요!',
   translated:commentCopyForLanguage(language)
  }]:[];
@@ -50,14 +50,14 @@ export default function ForeignQnaDetail({questions,language,onAdopt,onLike,user
  const [showOriginal,setShowOriginal]=useState(false);
  const [cultureTipExpanded,setCultureTipExpanded]=useState(false);
  const [draft,setDraft]=useState('');
- const [comments,setComments]=useState<ForeignComment[]>(()=>initialComments(Number(id),language));
+ const [comments,setComments]=useState<ForeignComment[]>(()=>initialComments(Number(id),language,t('qa02.studentAuthor',{name:'박OO'})));
  const [confirm,setConfirm]=useState<number|null>(null);
 
  useEffect(()=>{
   setShowOriginal(false);
   setCultureTipExpanded(false);
   setDraft('');
-  setComments(initialComments(Number(id),language));
+  setComments(initialComments(Number(id),language,t('qa02.studentAuthor',{name:'박OO'})));
   setConfirm(null);
  },[id,language]);
 
@@ -79,7 +79,7 @@ export default function ForeignQnaDetail({questions,language,onAdopt,onLike,user
   event.preventDefault();
   const text=draft.trim();
   if(!text)return;
-  setComments(previous=>[...previous,{id:`comment-${Date.now()}`,author:user.slice(0,1),name:`외국인 학생 ${user}`,original:text,translated:text}]);
+  setComments(previous=>[...previous,{id:`comment-${Date.now()}`,author:user.slice(0,1),name:t('qa02.exchangeAuthor',{name:user}),original:text,translated:text}]);
   setDraft('');
  };
  const confirmAdoption=()=>{

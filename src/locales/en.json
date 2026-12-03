@@ -1,6 +1,8 @@
 {
   "common": {
-    "next": "Next"
+    "next": "Next",
+    "previousStep": "Previous step",
+    "mascotAlt": "Sungshin mascot"
   },
   "onboarding": {
     "language": {
@@ -13,6 +15,7 @@
     "role": {
       "title": "What type of student are you?",
       "description": "Your selection changes the Q&A experience.",
+      "accessibilityLabel": "Student type",
       "exchange": {
         "title": "International student",
         "descriptionFirst": "Ask in your native language",
@@ -334,6 +337,7 @@
       "timerBadge": "Practice {{time}}",
       "summary": "Wishlist {{count}} courses",
       "courseDetails": "{{day}} {{period}} · {{credits}} credits",
+      "period": "Periods {{start}}–{{end}}",
       "finishPractice": "End practice / View results",
       "apply": "Register",
       "success": "Registered",
@@ -440,6 +444,8 @@
   "courseMain": {
     "header": "Course registration",
     "studentInfo": "Student information",
+    "department": "School of Business Administration",
+    "semester": "{{year}} Winter Session",
     "exchangeStudent": "Exchange student",
     "menuLabel": "Course registration menu",
     "noticeTitle": "Notices",
@@ -529,6 +535,7 @@
     "commentCount_other": "{{count}} comments",
     "answerLabel": "Answers",
     "studentAuthor": "Student {{name}}",
+    "exchangeAuthor": "International student {{name}}",
     "answerInput": "Write an answer",
     "commentInput": "Write a comment",
     "commentSubmit": "Post comment",

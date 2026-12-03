@@ -1,6 +1,8 @@
 {
   "common": {
-    "next": "下一步"
+    "next": "下一步",
+    "previousStep": "上一步",
+    "mascotAlt": "成信吉祥物"
   },
   "onboarding": {
     "language": {
@@ -13,6 +15,7 @@
     "role": {
       "title": "您是哪类学生？",
       "description": "您的选择会影响问答页面的显示。",
+      "accessibilityLabel": "学生身份",
       "exchange": {
         "title": "留学生",
         "descriptionFirst": "使用母语提问",
@@ -34,7 +37,7 @@
     }
   },
   "home": {
-      "brand": "成信指南",
+      "brand": "诚信指南",
       "qnaLabel": "问答",
       "notifications": "通知",
       "courseRegistration": "选课",
@@ -47,7 +50,7 @@
       "waitingTitle": "等待回答的问题",
       "recentQuestions": "最新问题",
       "noQuestions": "暂时还没有问题。",
-      "popularTitle": "成信指南热门问题",
+      "popularTitle": "诚信指南热门问题",
       "popularDescription": "留学生浏览最多的问题",
       "noPopularQuestions": "由于尚无浏览量数据，暂时无法显示热门问题。",
       "categoryFilterLabel": "热门问题分类",
@@ -334,6 +337,7 @@
       "timerBadge": "练习 {{time}}",
       "summary": "关注课程 {{count}} 门",
       "courseDetails": "{{day}} {{period}} · {{credits}} 学分",
+      "period": "第{{start}}-{{end}}节",
       "finishPractice": "结束练习 / 查看结果",
       "apply": "申请",
       "success": "申请完成",
@@ -436,6 +440,8 @@
   "courseMain": {
     "header": "选课",
     "studentInfo": "学生信息",
+    "department": "经营学部",
+    "semester": "{{year}}年冬季学期",
     "exchangeStudent": "交换生",
     "menuLabel": "选课菜单",
     "noticeTitle": "公告",
@@ -525,6 +531,7 @@
     "commentCount_other": "{{count}} 条评论",
     "answerLabel": "回答",
     "studentAuthor": "在校生 {{name}}",
+    "exchangeAuthor": "留学生 {{name}}",
     "answerInput": "填写回答",
     "commentInput": "写下评论",
     "commentSubmit": "发布评论",
