@@ -190,32 +190,31 @@
 
 .cr04-difficulty-panel {
   width: 100%;
-  height: 107px;
-  flex: 0 0 107px;
+  height: auto;
+  flex: 0 0 auto;
 }
 
 .cr04-difficulty-options {
   display: flex;
-  height: 100%;
   gap: 10px;
 }
 
 .cr04-difficulty-option {
   display: flex;
   min-width: 0;
-  height: 100%;
+  height: auto;
   flex: 1 1 0;
   flex-direction: column;
   gap: 6px;
   padding: 14px;
-  border: 1.5px solid #e3e3e9;
-  border-radius: 16px;
-  background: #fff;
+  border: 0;
+  border-radius: 12px;
+  background: #f7f7fa;
   text-align: left;
 }
 
 .cr04-difficulty-option.selected {
-  border-color: #6b36e8;
+  border: 1.5px solid #6b36e8;
   background: #f6f3fe;
 }
 
@@ -256,17 +255,18 @@
   height: 20px;
   flex: 0 0 20px;
   place-items: center;
+  border-radius: 50%;
+  background: #d4d4dc;
 }
 
 .cr04-difficulty-check img {
   display: block;
   width: 12.4px;
   height: 12.4px;
-  filter: brightness(0) saturate(100%) invert(77%);
 }
 
-.cr04-difficulty-option.selected .cr04-difficulty-check img {
-  filter: brightness(0) saturate(100%) invert(22%) sepia(86%) saturate(6324%) hue-rotate(256deg) brightness(95%) contrast(94%);
+.cr04-difficulty-option.selected .cr04-difficulty-check {
+  background: #6b36e8;
 }
 
 .cr04-difficulty-queue {
