@@ -322,6 +322,7 @@
       "normalBadge": "Энгийн",
       "normalQueue": "Хэдэн арван хүн хүлээнэ",
       "hardBadge": "Өрсөлдөөнтэй",
+      "hardBadgeShort": "Өндөр",
       "hardQueue": "Хэдэн зуун хүн хүлээнэ",
       "start": "Дадлага эхлүүлэх"
     },
@@ -343,9 +344,14 @@
       "success": "Амжилттай бүртгэгдлээ",
       "failure": "Бүртгэж чадсангүй",
       "registered": "Бүртгэгдсэн",
+      "applyButton": "Бүртгэх",
+      "successButton": "Амжилт",
+      "failureButton": "Бүтэлгүй",
+      "registeredButton": "Бүртгэв",
       "empty": "Хадгалсан хичээл байхгүй байна.",
       "direct": {
         "searchPlaceholder": "Хичээлийн код оруулна уу",
+        "searchPlaceholderShort": "Код оруулах",
         "noResults": "Энэ кодтой хичээл олдсонгүй."
       },
       "history": {
@@ -376,10 +382,14 @@
         "failureTitle_other": "{{count}} хичээл бүртгүүлж чадсангүй",
         "successLabel": "Амжилттай",
         "failureLabel": "Амжилтгүй",
+        "successLabelCompact": "Амжилт",
+        "failureLabelCompact": "Бүтэлгүй",
         "courseCount_one": "{{count}} хичээл",
         "courseCount_other": "{{count}} хичээл",
         "elapsedLabel": "Зарцуулсан хугацаа",
         "difficultyLabel": "Дадлагын түвшин",
+        "elapsedLabelCompact": "Хугацаа",
+        "difficultyLabelCompact": "Түвшин",
         "scheduleTitle": "Миний хуваарь",
         "days": {
           "mon": "Дав",
@@ -409,9 +419,11 @@
     "tabs": {
       "area": "Бүсээр",
       "offered": "Нээлттэй",
+      "offeredShort": "Хичээл",
       "retake": "Дахин"
     },
     "searchPlaceholder": "Хичээлийн нэр (код)",
+    "searchPlaceholderShort": "Хичээл/код",
     "add": "Нэмэх",
     "added": "Нэмсэн",
     "empty": "Хичээл олдсонгүй.",

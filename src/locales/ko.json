@@ -322,6 +322,7 @@
       "normalBadge": "일반",
       "normalQueue": "수십 명 대기",
       "hardBadge": "경쟁 치열",
+      "hardBadgeShort": "경쟁 치열",
       "hardQueue": "수백 명 대기",
       "start": "연습 시작"
     },
@@ -343,9 +344,14 @@
       "success": "신청 완료",
       "failure": "신청 실패",
       "registered": "신청됨",
+      "applyButton": "신청",
+      "successButton": "신청 완료",
+      "failureButton": "신청 실패",
+      "registeredButton": "신청됨",
       "empty": "관심강좌에 담긴 과목이 없습니다.",
       "direct": {
         "searchPlaceholder": "학수번호 입력",
+        "searchPlaceholderShort": "학수번호 입력",
         "noResults": "해당 학수번호의 과목이 없습니다."
       },
       "history": {
@@ -376,10 +382,14 @@
         "failureTitle_other": "{{count}}과목 신청 실패",
         "successLabel": "성공",
         "failureLabel": "실패",
+        "successLabelCompact": "성공",
+        "failureLabelCompact": "실패",
         "courseCount_one": "{{count}}과목",
         "courseCount_other": "{{count}}과목",
         "elapsedLabel": "걸린 시간",
         "difficultyLabel": "난이도",
+        "elapsedLabelCompact": "걸린 시간",
+        "difficultyLabelCompact": "난이도",
         "scheduleTitle": "내 시간표",
         "days": {
           "mon": "월",
@@ -409,9 +419,11 @@
     "tabs": {
       "area": "영역별",
       "offered": "개설강좌",
+      "offeredShort": "개설강좌",
       "retake": "재수강"
     },
     "searchPlaceholder": "과목명(코드) 입력",
+    "searchPlaceholderShort": "과목명(코드) 입력",
     "add": "담기",
     "added": "담김",
     "empty": "검색된 데이타가 없습니다.",

@@ -322,6 +322,7 @@
       "normalBadge": "普通",
       "normalQueue": "数十人等待",
       "hardBadge": "竞争激烈",
+      "hardBadgeShort": "竞争激烈",
       "hardQueue": "数百人等待",
       "start": "开始练习"
     },
@@ -343,9 +344,14 @@
       "success": "申请完成",
       "failure": "申请失败",
       "registered": "已申请",
+      "applyButton": "申请",
+      "successButton": "申请完成",
+      "failureButton": "申请失败",
+      "registeredButton": "已申请",
       "empty": "关注列表中没有课程。",
       "direct": {
         "searchPlaceholder": "输入课程编号",
+        "searchPlaceholderShort": "输入课程编号",
         "noResults": "未找到该课程编号对应的课程。"
       },
       "history": {
@@ -376,10 +382,14 @@
         "failureTitle_other": "{{count}}门课程申请失败",
         "successLabel": "成功",
         "failureLabel": "失败",
+        "successLabelCompact": "成功",
+        "failureLabelCompact": "失败",
         "courseCount_one": "{{count}}门课程",
         "courseCount_other": "{{count}}门课程",
         "elapsedLabel": "用时",
         "difficultyLabel": "难度",
+        "elapsedLabelCompact": "用时",
+        "difficultyLabelCompact": "难度",
         "scheduleTitle": "我的课表",
         "days": {
           "mon": "周一",
@@ -409,9 +419,11 @@
     "tabs": {
       "area": "分类",
       "offered": "开设课程",
+      "offeredShort": "开设课程",
       "retake": "重修"
     },
     "searchPlaceholder": "输入课程名称（代码）",
+    "searchPlaceholderShort": "课程名称/代码",
     "add": "添加",
     "added": "已添加",
     "empty": "没有找到课程数据。",

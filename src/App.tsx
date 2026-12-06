@@ -834,7 +834,7 @@ function CoursePracticeDirectEntryScreen({query,time,applicationResults,onQueryC
  const outcome=course?applicationResults[course.id]:undefined;
  const tabs:[CourseSearchTab,string][]=[
   ['area','courseSearch.tabs.area'],
-  ['offered','courseSearch.tabs.offered'],
+  ['offered','courseSearch.tabs.offeredShort'],
   ['retake','courseSearch.tabs.retake']
  ];
  return <main className="cr02-search-screen cr05-application-screen cr05-direct-entry-screen">
@@ -845,7 +845,7 @@ function CoursePracticeDirectEntryScreen({query,time,applicationResults,onQueryC
    </div>
    <label className="cr02-search-field">
     <img src={cr02SearchIcon} alt=""/>
-    <input type="text" aria-label={t('coursePractice.live.direct.searchPlaceholder')} autoComplete="off" value={query} placeholder={t('coursePractice.live.direct.searchPlaceholder')} onChange={event=>onQueryChange(event.target.value)}/>
+    <input type="text" aria-label={t('coursePractice.live.direct.searchPlaceholder')} autoComplete="off" value={query} placeholder={t('coursePractice.live.direct.searchPlaceholderShort')} onChange={event=>onQueryChange(event.target.value)}/>
    </label>
   </div>
   <div className="cr02-results cr05-direct-results">
@@ -857,7 +857,7 @@ function CoursePracticeDirectEntryScreen({query,time,applicationResults,onQueryC
       name={course.name}
       details={`${localizedCourseDetails(course,t)}${outcome?.status==='failure'&&outcome.reason?` · ${t(`coursePractice.live.reasons.${outcome.reason}`)}`:''}`}
       status={outcome?.status}
-      buttonLabel={t(outcome?`coursePractice.live.${outcome.status}`:'coursePractice.live.apply')}
+      buttonLabel={t(outcome?`coursePractice.live.${outcome.status}Button`:'coursePractice.live.applyButton')}
       disabled={Boolean(outcome)||time===0}
       onApply={()=>onApply(course)}
      />
@@ -879,7 +879,7 @@ function CoursePracticeBasketScreen({basket,time,applicationResults,onApply,onBa
   <div className={`cr02-results cr03-results${basket.length===0?' is-empty':''}`}>
    {basket.length>0?basket.map(course=>{
     const outcome=applicationResults[course.id];
-    const statusKey=outcome?.status==='success'?'coursePractice.live.registered':outcome?.status==='failure'?'coursePractice.live.failure':'coursePractice.live.apply';
+    const statusKey=outcome?.status==='success'?'coursePractice.live.registeredButton':outcome?.status==='failure'?'coursePractice.live.failureButton':'coursePractice.live.applyButton';
     return <Fragment key={course.id}>
      <CoursePracticeCourseRow
       code={course.id}
@@ -972,10 +972,10 @@ function CoursePracticeBasketResultScreen({basket,applicationResults,elapsedSeco
   </header>
   <div className="cr05-result-content">
    <div className="cr05-result-stats">
-    <CoursePracticeResultStat tone="success" label={t('coursePractice.live.result.successLabel')} value={t('coursePractice.live.result.courseCount',{count:successCount})}/>
-    <CoursePracticeResultStat tone="failure" label={t('coursePractice.live.result.failureLabel')} value={t('coursePractice.live.result.courseCount',{count:failureCount})}/>
-    <CoursePracticeResultStat tone="elapsed" label={t('coursePractice.live.result.elapsedLabel')} value={formatPracticeTime(elapsedSeconds)}/>
-    <CoursePracticeResultStat tone="difficulty" label={t('coursePractice.live.result.difficultyLabel')} value={t(`coursePractice.mode.${mode==='normal'?'normalBadge':'hardBadge'}`)}/>
+    <CoursePracticeResultStat tone="success" label={t('coursePractice.live.result.successLabelCompact')} value={t('coursePractice.live.result.courseCount',{count:successCount})}/>
+    <CoursePracticeResultStat tone="failure" label={t('coursePractice.live.result.failureLabelCompact')} value={t('coursePractice.live.result.courseCount',{count:failureCount})}/>
+    <CoursePracticeResultStat tone="elapsed" label={t('coursePractice.live.result.elapsedLabelCompact')} value={formatPracticeTime(elapsedSeconds)}/>
+    <CoursePracticeResultStat tone="difficulty" label={t('coursePractice.live.result.difficultyLabelCompact')} value={t(`coursePractice.mode.${mode==='normal'?'normalBadge':'hardBadge'}`)}/>
    </div>
    {isSuccess?<CoursePracticeTimetable courses={successCourses}/>:<section className="cr05-result-tips">
     <article className="cr05-result-tip">
@@ -1082,7 +1082,7 @@ function CoursePracticeModeScreen({mode,onModeChange,practiceMethod,onPracticeMe
  ];
  const difficulties:[typeof mode,string,string][]=[
   ['normal','coursePractice.mode.normalBadge','coursePractice.mode.normalQueue'],
-  ['hard','coursePractice.mode.hardBadge','coursePractice.mode.hardQueue']
+  ['hard','coursePractice.mode.hardBadgeShort','coursePractice.mode.hardQueue']
  ];
  return <main className="cr04-page">
   <div className="on01-status" aria-hidden="true">
@@ -1238,7 +1238,7 @@ function CourseSearchScreen({search,onSearchChange,basket,onToggleCourse,onBack,
  },[]);
  const tabs:[CourseSearchTab,string][]=[
   ['area','courseSearch.tabs.area'],
-  ['offered','courseSearch.tabs.offered'],
+  ['offered','courseSearch.tabs.offeredShort'],
   ['retake','courseSearch.tabs.retake']
  ];
  const empty=courses.length===0;
@@ -1267,7 +1267,7 @@ function CourseSearchScreen({search,onSearchChange,basket,onToggleCourse,onBack,
    </div>
    <label className="cr02-search-field">
     <img src={searchIcon} alt=""/>
-    <input type="text" aria-label={t('courseSearch.searchPlaceholder')} placeholder={t('courseSearch.searchPlaceholder')} value={search} onChange={event=>onSearchChange(event.target.value)}/>
+    <input type="text" aria-label={t('courseSearch.searchPlaceholder')} placeholder={t('courseSearch.searchPlaceholderShort')} value={search} onChange={event=>onSearchChange(event.target.value)}/>
    </label>
   </div>
   {activeTab==='area'&&<div className="cr02-area-filters" role="group" aria-label={t('courseSearch.categoryFilter')}>

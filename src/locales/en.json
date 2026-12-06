@@ -322,6 +322,7 @@
       "normalBadge": "Normal",
       "normalQueue": "Dozens in queue",
       "hardBadge": "Highly competitive",
+      "hardBadgeShort": "High",
       "hardQueue": "Hundreds in queue",
       "start": "Start practice"
     },
@@ -343,9 +344,14 @@
       "success": "Registered",
       "failure": "Failed",
       "registered": "Registered",
+      "applyButton": "Register",
+      "successButton": "Registered",
+      "failureButton": "Failed",
+      "registeredButton": "Registered",
       "empty": "There are no courses in your wishlist.",
       "direct": {
         "searchPlaceholder": "Enter course code",
+        "searchPlaceholderShort": "Enter code",
         "noResults": "No course found for this course code."
       },
       "history": {
@@ -376,10 +382,14 @@
         "failureTitle_other": "{{count}} courses failed",
         "successLabel": "Success",
         "failureLabel": "Failed",
+        "successLabelCompact": "Success",
+        "failureLabelCompact": "Failed",
         "courseCount_one": "{{count}} course",
         "courseCount_other": "{{count}} courses",
         "elapsedLabel": "Time elapsed",
         "difficultyLabel": "Difficulty",
+        "elapsedLabelCompact": "Elapsed",
+        "difficultyLabelCompact": "Difficulty",
         "scheduleTitle": "My timetable",
         "days": {
           "mon": "Mon",
@@ -409,9 +419,11 @@
     "tabs": {
       "area": "By area",
       "offered": "Courses",
+      "offeredShort": "Courses",
       "retake": "Retake"
     },
     "searchPlaceholder": "Course name (code)",
+    "searchPlaceholderShort": "Name or code",
     "add": "Add",
     "added": "Added",
     "empty": "No matching courses found.",
