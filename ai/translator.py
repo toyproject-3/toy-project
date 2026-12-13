@@ -6,6 +6,7 @@ BE 가 글을 저장할 때 translate_content(payload) 를 한 번 부르고,
 
 import csv
 import json
+import logging
 import os
 import re
 import time
@@ -21,6 +22,7 @@ from google.genai import types
 # 기본 설정
 # ---------------------------------------------------------------
 AI_DIR = Path(__file__).resolve().parent
+logger = logging.getLogger("ai.translator")  # notes 필터 결과를 DEBUG 로 남김
 load_dotenv(AI_DIR / ".env")  # ai/.env 에서 GEMINI_API_KEY, GEMINI_MODEL 읽기
 
 PROMPT_PATH = AI_DIR / "prompts" / "system_prompt.md"
@@ -43,19 +45,20 @@ RESPONSE_SCHEMA = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
 
 
 def _load_dictionary():
-    """dictionary.csv 를 (term, meaning, 매칭용 정규식) 목록으로 읽는다."""
+    """dictionary.csv 를 (term, meaning, 매칭용 정규식, handling) 목록으로 읽는다."""
     entries = []
     with open(DICT_PATH, encoding="utf-8-sig", newline="") as f:
         for row in csv.DictReader(f):
             term = row["term"].strip()
             meaning = row["meaning"].strip()
+            handling = row["handling"].strip()
             if "○" in term:
                 # "갓○○" → "갓" 뒤에 한글이 1자 이상 붙은 패턴
                 prefix = term.split("○")[0]
                 pattern = re.compile(re.escape(prefix) + r"[가-힣]+")
             else:
                 pattern = re.compile(re.escape(term), re.IGNORECASE)
-            entries.append((term, meaning, pattern))
+            entries.append((term, meaning, pattern, handling))
     return entries
 
 
@@ -146,7 +149,7 @@ def mask_personal_info(text):
 # ---------------------------------------------------------------
 def build_dictionary_text(text):
     """글에 실제로 나온 용어만 '용어 | 뜻' 줄로 만든다."""
-    lines = [f"{term} | {meaning}" for term, meaning, pattern in DICTIONARY if pattern.search(text)]
+    lines = [f"{term} | {meaning}" for term, meaning, pattern, _ in DICTIONARY if pattern.search(text)]
     return "\n".join(lines) if lines else "(해당 없음)"
 
 
@@ -291,25 +294,71 @@ def _map_api_error(e):
 # ---------------------------------------------------------------
 # 5. 결과 검사 · 정리
 # ---------------------------------------------------------------
-def _clean_notes(notes, body):
-    """term 이 body 안에 실제로 있는 note 만 최대 2개까지 남긴다."""
+# notes 를 남길 수 있는 사전 용어: handling 이 "번역+설명" 인 것만
+NOTE_HANDLING = "번역+설명"
+
+# 설명 언어 검사용 글자 범위
+HANGUL_RE = re.compile(r"[\u3131-\u318e\uac00-\ud7a3]")
+HAN_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff]")
+CYRILLIC_RE = re.compile(r"[\u0400-\u04ff]")
+
+
+def _is_note_term(original):
+    """original 이 사전에 있고 handling 이 '번역+설명' 인 용어인지."""
+    original = (original or "").strip()
+    if not original:
+        return False
+    for term, _meaning, pattern, handling in DICTIONARY:
+        if handling != NOTE_HANDLING:
+            continue
+        if "○" in term:
+            if pattern.fullmatch(original):  # 갓○○ → "갓민수" 같은 꼴
+                return True
+        elif original == term:
+            return True
+    return False
+
+
+def _explanation_lang_ok(lang, explanation):
+    """설명이 번역 언어로 쓰였는지."""
+    if lang == "zh":
+        return bool(HAN_RE.search(explanation))
+    if lang == "mn":
+        return bool(CYRILLIC_RE.search(explanation))
+    if lang == "en":
+        return not (HANGUL_RE.search(explanation) or HAN_RE.search(explanation) or CYRILLIC_RE.search(explanation))
+    return True
+
+
+def _clean_notes(notes, body, lang, stats):
+    """규칙에 맞는 note 만 최대 2개까지 남기고, 버린 이유를 stats 에 센다."""
     cleaned = []
     for note in notes or []:
         if not isinstance(note, dict):
+            stats["bad_shape"] += 1
             continue
         term = note.get("term")
+        explanation = note.get("explanation") or ""
         if not term or term not in body:
+            stats["term_not_in_body"] += 1
+            continue
+        if not _is_note_term(note.get("original")):
+            stats["not_dictionary"] += 1
+            continue
+        if not _explanation_lang_ok(lang, explanation):
+            stats["wrong_language"] += 1
+            continue
+        if len(cleaned) >= MAX_NOTES:
+            stats["over_max"] += 1
             continue
         cleaned.append(
             {
                 "term": term,
                 "original": note.get("original", ""),
-                "explanation": note.get("explanation", ""),
+                "explanation": explanation,
                 "source": note.get("source", "ai"),
             }
         )
-        if len(cleaned) >= MAX_NOTES:
-            break
     return cleaned
 
 
@@ -331,22 +380,36 @@ def _postprocess(source_lang, translation_items, payload):
 
     has_title = payload["type"] == "question" and bool(payload.get("title"))
     translations = {}
+    stats = {
+        "before": 0, "after": 0, "lang_rule": 0, "bad_shape": 0, "term_not_in_body": 0,
+        "not_dictionary": 0, "wrong_language": 0, "over_max": 0,
+    }
     for lang in needed:
         item = by_lang[lang]
         body = item.get("body") or ""
         if not body.strip():
             raise TranslateError("AI_BAD_OUTPUT", f"{lang} 번역 본문이 비어 있어요.")
+        raw_notes = item.get("notes") if isinstance(item.get("notes"), list) else []
+        stats["before"] += len(raw_notes)
         # ko 번역이거나 원문이 ko 가 아니면 notes 는 항상 []
         if lang == "ko" or source_lang != "ko":
             notes = []
+            stats["lang_rule"] += len(raw_notes)
         else:
-            notes = _clean_notes(item.get("notes"), body)
+            notes = _clean_notes(raw_notes, body, lang, stats)
+        stats["after"] += len(notes)
         translations[lang] = {
             "title": (item.get("title") or None) if has_title else None,
             "body": body,
             "notes": notes,
         }
 
+    logger.debug(
+        "notes 필터: 전 %d → 후 %d (원문·ko 규칙 %d, term 없음 %d, 사전 아님 %d, 설명 언어 %d, 2개 초과 %d, 형식 %d)",
+        stats["before"], stats["after"], stats["lang_rule"], stats["term_not_in_body"],
+        stats["not_dictionary"], stats["wrong_language"], stats["over_max"], stats["bad_shape"],
+        extra={"notes_stats": stats},
+    )
     return {"source_lang": source_lang, "status": "translated", "translations": translations}
 
 

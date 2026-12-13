@@ -100,7 +100,9 @@ else:
    - 원문 언어는 결과에서 뺌 (`other` 면 4개 모두)
    - 필요한 언어가 빠지면 `AI_BAD_OUTPUT`
    - ko 번역 notes 는 항상 `[]`, 원문이 ko 가 아니면 모든 notes 는 `[]`
-   - note 의 term 이 번역문에 없으면 버림, 언어당 최대 2개
+   - notes 걸러내기: term 이 번역문에 없거나, original 이 사전의 "번역+설명" 용어가 아니거나,
+     설명이 번역 언어로 쓰이지 않았으면(zh 는 한자, mn 은 키릴 문자 필요, en 은 한글·한자·키릴 없어야 함) 버림. 언어당 최대 2개
+   - 걸러진 개수는 `ai.translator` 로거에 DEBUG 로 남음
 
 ## 출력 형식
 
@@ -143,10 +145,11 @@ python ai/tests/run_tests.py              # 한 번에 호출
 python ai/tests/run_tests.py --parallel   # 언어별 동시 호출
 python ai/tests/run_tests.py --repeat 3   # 문장마다 3번, 평균 시간
 python ai/tests/run_tests.py --delay 13   # 호출 사이 13초 쉬기
+python ai/tests/run_tests.py --stop-on-limit   # 한도(AI_RATE_LIMIT)에 걸리면 멈춤
 ```
 
-- 결과: `ai/tests/results/날짜_시간_모드.csv`
-- 열: `id, direction, check, seconds, source_lang, notes_count, error, result_json` + 자동 확인 3개
+- 결과: `ai/tests/results/날짜_시간_모델_모드.csv`
+- 열: `id, direction, check, seconds, source_lang, notes_count, notes_before, notes_after, error, result_json` + 자동 확인 3개
   (`check_note_term_in_body` · `check_source_removed` · `check_ko_notes_empty`)
 - 마지막에 평균 시간, 10초 넘은 개수, 오류 개수를 출력합니다.
 - 무료 키는 `gemini-4-hydrogen` 기준 **분당 5회** 제한이 있습니다. 한 번에 호출은 `--delay 13`, `--parallel` 은 문장마다 4번 부르므로 `--delay 50` 정도를 주세요. 쉬는 시간은 걸린 시간에 넣지 않습니다.

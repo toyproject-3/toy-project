@@ -10,6 +10,7 @@
 import argparse
 import csv
 import json
+import logging
 import os
 import sys
 import time
@@ -25,9 +26,23 @@ CASES_PATH = TESTS_DIR / "test_cases.json"
 RESULTS_DIR = TESTS_DIR / "results"
 
 COLUMNS = [
-    "id", "direction", "check", "seconds", "source_lang", "notes_count", "error", "result_json",
+    "id", "direction", "check", "seconds", "source_lang", "notes_count", "notes_before", "notes_after",
+    "error", "result_json",
     "check_note_term_in_body", "check_source_removed", "check_ko_notes_empty",
 ]
+
+
+class NotesStatsHandler(logging.Handler):
+    """translator 의 DEBUG 로그에서 notes 필터 숫자를 받아 둔다."""
+
+    def __init__(self):
+        super().__init__(level=logging.DEBUG)
+        self.last = None
+
+    def emit(self, record):
+        stats = getattr(record, "notes_stats", None)
+        if stats is not None:
+            self.last = stats
 
 
 def auto_checks(result):
@@ -54,9 +69,16 @@ def main():
     parser.add_argument("--parallel", action="store_true", help="언어별 동시 호출 방식으로 테스트")
     parser.add_argument("--repeat", type=int, default=1, help="문장마다 반복 횟수 (평균 시간)")
     parser.add_argument("--delay", type=float, default=0, help="호출 사이 쉬는 시간(초). 걸린 시간에는 넣지 않음")
+    parser.add_argument("--stop-on-limit", action="store_true", help="AI_RATE_LIMIT 가 나면 그 자리에서 멈춤 (무료 한도 파악용)")
     args = parser.parse_args()
 
     sys.stdout.reconfigure(encoding="utf-8")
+    notes_handler = NotesStatsHandler()
+    translator_logger = logging.getLogger("ai.translator")
+    translator_logger.setLevel(logging.DEBUG)
+    translator_logger.addHandler(notes_handler)
+    notes_total = {"before": 0, "after": 0}
+    filter_reasons = {}  # 버린 이유별 합계
     cases = json.loads(CASES_PATH.read_text(encoding="utf-8"))
     RESULTS_DIR.mkdir(exist_ok=True)
     mode = "parallel" if args.parallel else "single"
@@ -72,6 +94,8 @@ def main():
 
     print(f"모델: {model} · 모드: {mode} · 반복: {args.repeat}회 · 문장: {len(cases)}개 · 쉬는 시간: {args.delay}초\n")
     first_call = True
+    stopped_at = None  # 한도에 걸려 멈춘 문장 id
+    call_count = 0  # 실제로 보낸 테스트 호출 수
     for case in cases:
         run_seconds = []
         result = None
@@ -80,8 +104,10 @@ def main():
             if not first_call and args.delay:
                 time.sleep(args.delay)  # 분당 요청 수 제한 피하기
             first_call = False
+            notes_handler.last = None
             start = time.perf_counter()
             result = translate_content(case["input"], parallel=args.parallel)
+            call_count += 1
             seconds = time.perf_counter() - start
             run_seconds.append(seconds)
             all_seconds.append(seconds)
@@ -94,6 +120,16 @@ def main():
                 error_codes[result["error"]["code"]] = error_codes.get(result["error"]["code"], 0) + 1
             else:
                 ok_seconds.append(seconds)
+            stats = notes_handler.last
+            if stats:
+                notes_total["before"] += stats["before"]
+                notes_total["after"] += stats["after"]
+                for key, value in stats.items():
+                    if key not in ("before", "after"):
+                        filter_reasons[key] = filter_reasons.get(key, 0) + value
+            if args.stop_on_limit and "error" in result and result["error"]["code"] == "AI_RATE_LIMIT":
+                stopped_at = case["id"]
+                break
 
         avg = sum(run_seconds) / len(run_seconds)
         notes_count = (
@@ -107,6 +143,8 @@ def main():
             "seconds": f"{avg:.2f}",
             "source_lang": result.get("source_lang", ""),
             "notes_count": notes_count,
+            "notes_before": stats["before"] if stats else "",  # 마지막 실행 기준
+            "notes_after": stats["after"] if stats else "",
             "error": ",".join(errors),
             "result_json": json.dumps(result, ensure_ascii=False),  # 마지막 실행 결과
             "check_note_term_in_body": term_ok,
@@ -114,11 +152,15 @@ def main():
             "check_ko_notes_empty": ko_empty,
         }
         rows.append(row)
-        status = row["error"] or f"{row['source_lang']} · notes {notes_count}"
+        notes_text = f"notes {stats['before']}→{stats['after']}" if stats else f"notes {notes_count}"
+        status = row["error"] or f"{row['source_lang']} · {notes_text}"
         print(
             f"[{case['id']:>2}] {avg:5.2f}초  {status:<22} "
             f"term:{term_ok} 원문제외:{source_removed} ko빈notes:{ko_empty}"
         )
+        if stopped_at is not None:
+            print(f"\n⚠ {stopped_at}번 문장({call_count}번째 호출)에서 한도에 걸려 멈췄어요.")
+            break
 
     # utf-8-sig: 엑셀에서 열어도 한글이 안 깨지게
     with open(out_path, "w", encoding="utf-8-sig", newline="") as f:
@@ -138,6 +180,14 @@ def main():
     print(f"{TIME_LIMIT_SEC}초 넘은 개수(시간 초과 포함): {over_limit} / {total}")
     detail = ", ".join(f"{code} {n}" for code, n in error_codes.items())
     print(f"오류 개수: {error_count} / {total}" + (f" ({detail})" if detail else ""))
+    labels = {
+        "lang_rule": "원문·ko 규칙", "term_not_in_body": "term 없음", "not_dictionary": "사전 아님",
+        "wrong_language": "설명 언어", "over_max": "2개 초과", "bad_shape": "형식",
+    }
+    reasons = ", ".join(f"{labels.get(k, k)} {v}" for k, v in filter_reasons.items() if v)
+    print(f"notes 필터 전 → 후: {notes_total['before']} → {notes_total['after']}" + (f" (버린 이유: {reasons})" if reasons else ""))
+    if stopped_at is not None:
+        print(f"한도로 멈춤: {stopped_at}번 문장 · {call_count}번째 호출 · 문장 {len(rows)}/{len(cases)}개까지 진행")
     print(f"결과 파일: {out_path}")
 
 
