@@ -36,13 +36,13 @@ def main():
         if "error" in r:
             print(f'[{row["id"]}] 오류 {r["error"]["code"]}: {r["error"].get("detail", "")}')
             if r["error"]["code"] == "AI_RATE_LIMIT":
-                time.sleep(20)
+                time.sleep(60)  # 한도에 걸리면 1분 쉬었다가 계속
             results.append({**row, "status": "error", "lang_out": "", "pages": "", "answer": r["error"]["code"]})
             continue
         pages = [s["page"] for s in r["sources"]]
         results.append({**row, "status": r["status"], "lang_out": r["lang"], "pages": " ".join(pages), "answer": r["answer"]})
         print(f'[{row["id"]}] {row["question"][:30]} → {r["status"]} {pages}')
-        time.sleep(1)  # 무료 한도 보호
+        time.sleep(4.5)  # 무료 한도(분당 15번) 아래로 유지: 60초 / 15번 = 4초 + 여유
 
     ok = [x for x in results if x["status"] != "error"]
     answerable = [x for x in ok if x["expected_status"] == "answered"]
