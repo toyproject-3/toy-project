@@ -223,6 +223,5 @@ python ai/tests/run_tests.py --stop-on-limit   # 한도(AI_RATE_LIMIT)에 걸리
 
 ## 남은 문제
 
-- 테스트 20번(3단언덕): zh · mn notes 설명에서 수정캠퍼스를 `修井校区` · `Сүжон кампус` 처럼 지어낸 표기로 씀 (사전 뜻풀이에 `Sujeong Campus` 를 붙여도 그대로, flash-lite 기준)
 - 같은 문장도 실행마다 표현이 조금씩 달라짐 (예: 명수스벅 → `Myeongsu Starbucks` 또는 `the cafe near the station`)
 - `dictionary.csv` 의 `term_zh` · `term_mn` 은 초안 (`verified=false`). 원어민 검수 필요
