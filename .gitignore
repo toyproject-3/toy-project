@@ -5,3 +5,8 @@ dist/
 .env.*
 !.env.example
 .vscode/
+
+# AI 번역
+ai/tests/results/
+__pycache__/
+.venv/
