@@ -220,3 +220,9 @@ python ai/tests/run_tests.py --stop-on-limit   # 한도(AI_RATE_LIMIT)에 걸리
   (`check_note_term_in_body` · `check_source_removed` · `check_ko_notes_empty`)
 - 마지막에 평균 시간, 10초 넘은 개수, 오류 개수를 출력합니다.
 - 무료 키는 `gemini-4-hydrogen` 기준 **분당 5회** 제한이 있습니다. 한 번에 호출은 `--delay 13`, `--parallel` 은 문장마다 4번 부르므로 `--delay 50` 정도를 주세요. 쉬는 시간은 걸린 시간에 넣지 않습니다.
+
+## 남은 문제
+
+- 테스트 20번(3단언덕): zh · mn notes 설명에서 수정캠퍼스를 `修井校区` · `Сүжон кампус` 처럼 지어낸 표기로 씀 (사전 뜻풀이에 `Sujeong Campus` 를 붙여도 그대로, flash-lite 기준)
+- 같은 문장도 실행마다 표현이 조금씩 달라짐 (예: 명수스벅 → `Myeongsu Starbucks` 또는 `the cafe near the station`)
+- `dictionary.csv` 의 `term_zh` · `term_mn` 은 초안 (`verified=false`). 원어민 검수 필요
