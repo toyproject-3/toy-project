@@ -28,6 +28,8 @@ load_dotenv(AI_DIR / ".env")  # ai/.env 에서 GEMINI_API_KEY, GEMINI_MODEL 읽�
 PROMPT_PATH = AI_DIR / "prompts" / "system_prompt.md"
 DICT_PATH = AI_DIR / "data" / "dictionary.csv"
 SCHEMA_PATH = AI_DIR / "schema.json"
+MOCK_PATH = AI_DIR / "data" / "mock_responses.json"  # mock 모드 예시 응답 (git 에 포함)
+RESULTS_DIR = AI_DIR / "tests" / "results"  # 내 컴퓨터의 테스트 결과 (git 에 없음)
 
 TIME_LIMIT_SEC = 10  # BE 가 정한 시간 제한
 ALL_LANGS = ["ko", "en", "zh", "mn"]
@@ -420,6 +422,89 @@ def _postprocess(source_lang, translation_items, payload):
 
 
 # ---------------------------------------------------------------
+# mock 모드 (Gemini 를 부르지 않고 예시 응답을 돌려줌)
+# ---------------------------------------------------------------
+MOCK_MESSAGES = {
+    "AI_TIMEOUT": "[MOCK] AI 번역 시간이 10초를 넘었어요.",
+    "AI_RATE_LIMIT": "[MOCK] AI 요청이 많아요. 잠시 뒤 다시 시도해 주세요.",
+    "AI_BAD_OUTPUT": "[MOCK] AI 응답 형식이 올바르지 않아요.",
+    "AI_BLOCKED": "[MOCK] 안전 필터 때문에 번역할 수 없는 글이에요.",
+    "INVALID_INPUT": "[MOCK] 입력이 올바르지 않아요.",
+}
+_mock_examples = None
+
+
+def _mock_enabled():
+    return os.environ.get("AI_MOCK", "").strip().lower() in ("true", "1", "yes")
+
+
+def _load_mock_examples():
+    """본문 → 예시 결과. mock_responses.json 을 읽고, tests/results 의 최신 성공 결과로 덮어쓴다."""
+    global _mock_examples
+    if _mock_examples is not None:
+        return _mock_examples
+    examples = {}
+    if MOCK_PATH.exists():
+        for item in json.loads(MOCK_PATH.read_text(encoding="utf-8")):
+            examples[item["input"]["body"]] = item["result"]
+    cases_path = AI_DIR / "tests" / "test_cases.json"
+    if RESULTS_DIR.exists() and cases_path.exists():
+        bodies = {str(c["id"]): c["input"]["body"] for c in json.loads(cases_path.read_text(encoding="utf-8"))}
+        for csv_path in sorted(RESULTS_DIR.glob("*.csv")):  # 이름이 날짜순이라 마지막이 최신
+            with open(csv_path, encoding="utf-8-sig", newline="") as f:
+                for row in csv.DictReader(f):
+                    try:
+                        result = json.loads(row.get("result_json") or "{}")
+                    except ValueError:
+                        continue
+                    if "translations" in result and row.get("id") in bodies:
+                        examples[bodies[row["id"]]] = result
+    _mock_examples = examples
+    return examples
+
+
+def _guess_source_lang(text):
+    """mock 용 간단한 언어 추측: 글자 종류로만 판단."""
+    if HANGUL_RE.search(text):
+        return "ko"
+    if CYRILLIC_RE.search(text):
+        return "mn"
+    if HAN_RE.search(text):
+        return "zh"
+    return "en"
+
+
+def _mock_translate(clean):
+    error_code = os.environ.get("AI_MOCK_ERROR", "").strip()
+    if error_code:
+        if error_code in MOCK_MESSAGES:
+            return _error(error_code, MOCK_MESSAGES[error_code])
+        return _error("AI_BAD_OUTPUT", f"[MOCK] AI_MOCK_ERROR 값이 잘못됐어요: {error_code}")
+
+    example = _load_mock_examples().get(clean["body"])
+    if example:
+        source_lang = example["source_lang"]
+        items = [dict(lang=lang, **value) for lang, value in example["translations"].items()]
+    else:
+        # 준비된 예시가 없으면 "[MOCK en] 원문" 같은 자리표시 번역
+        source_lang = _guess_source_lang(f"{clean['title'] or ''} {clean['body']}")
+        items = [
+            {
+                "lang": lang,
+                "title": f"[MOCK {lang}] {clean['title']}" if clean["title"] else None,
+                "body": f"[MOCK {lang}] {clean['body']}",
+                "notes": [],
+            }
+            for lang in clean["target_langs"]
+            if lang != source_lang
+        ]
+    try:
+        return _postprocess(source_lang, items, clean)  # 진짜와 같은 검사 · 형식
+    except TranslateError as e:
+        return _error(e.code, f"[MOCK] {e.message}")
+
+
+# ---------------------------------------------------------------
 # 공개 함수
 # ---------------------------------------------------------------
 def _prepare(payload):
@@ -505,6 +590,8 @@ def translate_content(payload, parallel=False):
     executor = ThreadPoolExecutor(max_workers=len(ALL_LANGS))
     try:
         clean, system_instruction = _prepare(payload)
+        if _mock_enabled():
+            return _mock_translate(clean)
         if parallel:
             return _translate_parallel(clean, system_instruction, executor, deadline)
         return _translate_single(clean, system_instruction, executor, deadline)

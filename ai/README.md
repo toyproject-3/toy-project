@@ -10,6 +10,7 @@ ai/
 ├─ translator.py          번역 함수 translate_content()
 ├─ prompts/system_prompt.md   번역 지시문 ({{DICTIONARY}} 자리에 사전이 들어감)
 ├─ data/dictionary.csv    성신 은어 사전
+├─ data/mock_responses.json   mock 모드 예시 응답 (21문장 실제 번역)
 ├─ schema.json            Gemini 응답 JSON 스키마
 ├─ requirements.txt
 ├─ .env.example
@@ -40,6 +41,8 @@ pip install -r ai/requirements.txt
 ```
 GEMINI_API_KEY=발급받은_키
 GEMINI_MODEL=사용할_모델_이름
+AI_MOCK=false
+AI_MOCK_ERROR=
 ```
 
 - 키는 [Google AI Studio](https://aistudio.google.com/apikey) 에서 발급합니다.
@@ -68,6 +71,68 @@ else:
 ```
 
 언어별 동시 호출(속도 비교용): `translate_content(payload, parallel=True)`
+
+## mock 모드 (BE · FE 연동용)
+
+Gemini 를 부르지 않고 **미리 준비한 응답**을 바로 돌려주는 모드입니다.
+API 키 없이, 할당량을 쓰지 않고, 기다림 없이 연동과 오류 화면을 만들 수 있습니다.
+
+### 켜는 법
+
+`ai/.env` 에 아래 한 줄만 있으면 됩니다. (`GEMINI_API_KEY` 는 비워도 됨)
+
+```
+AI_MOCK=true
+```
+
+환경변수로 직접 줘도 됩니다. 예: `AI_MOCK=true python app.py`
+
+### 어떤 응답이 오나
+
+| 입력 | 응답 |
+|---|---|
+| 본문이 `tests/test_cases.json` 의 21개 문장 중 하나와 같음 | 실제 Gemini 번역 결과 (`data/mock_responses.json`) |
+| 그 밖의 본문 | `"[MOCK en] 원문"` 처럼 자리표시 번역. 원문 언어는 글자 종류로 추측 |
+| 입력이 잘못됨 | 진짜와 똑같이 `INVALID_INPUT` |
+
+- 응답 형식 · `target_langs` 처리 · 원문 언어 빼기는 진짜 모드와 같습니다.
+- 내 컴퓨터에 `tests/results/` 가 있으면 그 최신 성공 결과도 예시로 씁니다.
+
+### 오류를 일부러 내기
+
+```
+AI_MOCK=true
+AI_MOCK_ERROR=AI_TIMEOUT
+```
+
+`AI_TIMEOUT` · `AI_RATE_LIMIT` · `AI_BAD_OUTPUT` · `AI_BLOCKED` · `INVALID_INPUT` 중 하나를 넣으면
+모든 호출이 그 오류를 돌려줍니다. 메시지는 `[MOCK]` 으로 시작합니다. 비워 두면 정상 응답입니다.
+(`INVALID_INPUT` 은 입력 검사를 통과한 뒤에 내므로, 진짜 입력 오류와 메시지가 다릅니다)
+
+### BE 에서
+
+```python
+from translator import translate_content   # ai/ 폴더를 import 경로에 둘 것
+
+result = translate_content(payload)        # 진짜 · mock 모두 같은 함수
+if "error" in result:
+    save_error(result["error"])             # retryable 이 true 면 나중에 다시 시도
+else:
+    save_translations(result["translations"])
+```
+
+- 코드는 바꿀 필요 없이 `.env` 의 `AI_MOCK` 만 바꾸면 진짜 ↔ mock 전환됩니다.
+- 설정은 호출할 때마다 읽으므로 서버를 다시 켜지 않아도 환경변수 변경이 반영됩니다
+  (`.env` 파일을 고친 경우는 서버를 다시 켜야 함).
+
+### FE 에서
+
+FE 는 BE API 만 부르므로 **BE 서버를 mock 모드로 켜 두면** 됩니다.
+
+- 번역 결과 화면: `test_cases.json` 의 문장으로 글을 쓰면 실제 번역과 notes 가 나옵니다.
+  (예: 답변 "명수스벅에서 카공하다가 3단언덕 등산해서 수업 가요" → notes 가 붙은 번역)
+- 오류 화면: BE 를 `AI_MOCK_ERROR=AI_TIMEOUT` 등으로 켜고 글을 써 봅니다.
+- mock 은 바로 응답하지만 **진짜 번역은 1~7초** 걸립니다. 로딩 화면은 진짜 모드로도 확인하세요.
 
 ## 입력 형식
 
