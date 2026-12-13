@@ -69,10 +69,11 @@ result = chat_answer(
 }
 ```
 
-실패하면 (FE는 더미 답변 + `sources` 카드를 보여줘요):
+실패하면 `status`가 `"error"`예요. FE는 `retryable`로 화면을 나눠요 (`true` → [다시 시도], `false` → [QnA에 질문하기]):
 
 ```json
 {
+  "status": "error",
   "error": { "code": "AI_RATE_LIMIT", "message": "잠시 후 다시 물어봐 주세요", "retryable": true, "detail": "…" },
   "sources": [{ "type": "app_page", "page": "library_rules" }]
 }
@@ -83,9 +84,9 @@ result = chat_answer(
 | `INVALID_INPUT` | 빈 질문, 300자 초과, ko·en·zh·mn이 아닌 언어 코드 | X |
 | `AI_TIMEOUT` | 10초 초과, Gemini 서버 오류, 연결 끊김 | O |
 | `AI_RATE_LIMIT` | Gemini 호출 한도 초과 (번역과 키를 같이 써요) | O |
-| `AI_BAD_OUTPUT` | 답 형식이 2번 연속 틀림, 그 밖의 예상 못 한 오류 | 경우에 따라 |
+| `AI_BAD_OUTPUT` | 답 형식이 2번 연속 틀림(O), 그 밖의 예상 못 한 오류(X) | 경우에 따라 |
 | `AI_BLOCKED` | 안전 필터에 걸린 내용 | X |
-| `AI_NOT_CONFIGURED` | 키가 없음, 키 권한·무료 사용 불가(403), 없어진 모델 이름(404) (명세서에 추가 필요) | X |
+| `AI_NOT_CONFIGURED` | 키가 없거나 잘못됨(400 API_KEY_INVALID), 키 권한·무료 사용 불가(403), 없어진 모델 이름(404) | X |
 
 - `detail`은 로그 확인용이에요. FE 화면에는 보여주지 않아요.
 - BE가 Python이 아니면 `server.py`를 띄워서 `POST http://localhost:8001/chat`으로 같은 JSON을 보내면 돼요. 이 서버는 BE 서버 안에서만 쓰고 밖에 열지 않아요.
