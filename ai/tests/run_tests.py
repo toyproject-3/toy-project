@@ -10,6 +10,7 @@
 import argparse
 import csv
 import json
+import os
 import sys
 import time
 from datetime import datetime
@@ -59,7 +60,8 @@ def main():
     cases = json.loads(CASES_PATH.read_text(encoding="utf-8"))
     RESULTS_DIR.mkdir(exist_ok=True)
     mode = "parallel" if args.parallel else "single"
-    out_path = RESULTS_DIR / f"{datetime.now():%Y%m%d_%H%M%S}_{mode}.csv"
+    model = os.environ.get("GEMINI_MODEL", "unknown").replace("/", "-")
+    out_path = RESULTS_DIR / f"{datetime.now():%Y%m%d_%H%M%S}_{model}_{mode}.csv"
 
     all_seconds = []  # 모든 실행의 시간
     ok_seconds = []  # 성공한 실행의 시간 (평균은 이것으로)
@@ -68,7 +70,7 @@ def main():
     error_count = 0
     rows = []
 
-    print(f"모드: {mode} · 반복: {args.repeat}회 · 문장: {len(cases)}개 · 쉬는 시간: {args.delay}초\n")
+    print(f"모델: {model} · 모드: {mode} · 반복: {args.repeat}회 · 문장: {len(cases)}개 · 쉬는 시간: {args.delay}초\n")
     first_call = True
     for case in cases:
         run_seconds = []

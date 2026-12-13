@@ -233,6 +233,7 @@ def _call_gemini_once(user_message, system_instruction):
             is_thinking_error = e.code == 400 and "thinking" in str(e).lower()
             if is_thinking_error and index < len(THINKING_CANDIDATES) - 1:
                 index += 1
+                _thinking_index[model] = index  # 거절된 설정은 다음 호출부터 건너뛴다
                 continue
             raise
 
