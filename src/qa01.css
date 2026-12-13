@@ -481,6 +481,22 @@
   flex: 0 0 12px;
 }
 
+.translation-pending-tag {
+  display: inline-flex;
+  height: 23px;
+  flex: 0 0 auto;
+  align-items: center;
+  border-radius: 6px;
+  padding: 3px 8px;
+  background: #f7f7fa;
+  color: #868692;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.24px;
+  line-height: 17px;
+  white-space: nowrap;
+}
+
 .qa01-question-title {
   margin: 0;
   color: #191919;

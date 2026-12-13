@@ -11,7 +11,7 @@ type TranslationExample={
 export type QuestionTranslationResult={
  title:string;
  body:string;
- status:'translated'|'same-language'|'unsupported';
+ status:'translated'|'same-language'|'unsupported'|'pending';
 };
 
 const englishExamples:TranslationExample[]=initialQuestions.map(question=>({
@@ -41,6 +41,10 @@ const translationExamples:Record<Exclude<Language,'ko'>,TranslationExample[]>={
 
 export async function translateQuestionToKorean(title:string,body:string,language:Language):Promise<QuestionTranslationResult>{
  await new Promise<void>(resolve=>setTimeout(resolve,700));
+
+ if(import.meta.env.DEV&&new URLSearchParams(window.location.search).get('mockTranslationFailure')==='1'){
+  throw new Error('Development mock translation failure.');
+ }
 
  if(language==='ko')return {title,body,status:'same-language'};
 

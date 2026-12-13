@@ -76,8 +76,8 @@
     "suggestionHeading": "你可以问这些问题",
     "suggestions": {
       "libraryLaptop": "图书馆哪里可以使用笔记本电脑？",
-      "courseChange": "选课调整期是什么时候？",
-      "registrationCard": "外国人登录证在哪里续签？"
+      "librarySeatReservation": "如何预约图书馆座位？",
+      "readingRoomClosing": "阅览室几点关门？"
     },
     "notice": "AI 的回答可能有误。重要信息请务必查看学校公告。",
     "inputLabel": "输入问题",
@@ -85,8 +85,12 @@
     "send": "发送问题",
     "mockLabel": "模拟回复",
     "mockReply": "AI 回答功能正在准备中。准确信息请查看学校官方通知。",
+    "sourceLabel": "来源",
     "viewLibraryRules": "查看图书馆使用规则",
-    "responseError": "暂时无法加载测试回复，请稍后重试。"
+    "unanswerable": "这个问题暂时还难以回答。在问答区提问后，会有在校生为你解答。",
+    "askInQna": "在问答区提问",
+    "responseError": "无法加载回答。请稍后重试。",
+    "retry": "重试"
   },
   "library": {
     "title": "成信图书馆",
@@ -514,6 +518,7 @@
     },
     "card": {
       "aiTranslation": "AI 翻译",
+      "translationPending": "翻译准备中",
       "noAnswer": "还没有回答，期待第一个回答！",
       "answers_one": "{{count}} 个回答",
       "answers_other": "{{count}} 个回答",
@@ -550,6 +555,20 @@
     "adopt": "采纳",
     "adoptedBadge": "已采纳回答",
     "cancel": "取消",
+    "actions": {
+      "menuTitle": "帖子选项",
+      "moreOptions": "更多选项",
+      "edit": "修改",
+      "editUnavailable": "无法修改此内容，或内容已发生变化。",
+      "delete": "删除",
+      "questionDeleteTitle": "要删除这个问题吗？",
+      "answerDeleteTitle": "要删除这个回答吗？",
+      "deleteWarning": "删除后无法撤销。",
+      "confirmDelete": "删除",
+      "questionDeleteSuccess": "问题已删除。",
+      "answerDeleteSuccess": "回答已删除。",
+      "deleteUnavailable": "无法删除此内容，或此内容已被删除。"
+    },
     "culture": {
       "title": "文化说明",
       "close": "关闭文化说明",
@@ -565,15 +584,20 @@
   },
   "qa04": {
     "title": "撰写回答",
+    "editTitle": "修改回答",
     "questionBy": "留学生{{name}}的问题",
     "answerLabel": "回答",
     "answerPlaceholder": "请输入回答",
     "characterCount": "{{count}} / 至少 {{min}} 个字符",
     "translationNote": "会自动翻译成提问者的语言（{{language}}）",
-    "submit": "发布"
+    "editTranslationNote": "修改后将显示更新后的原文回答。",
+    "submit": "发布",
+    "saveChanges": "保存",
+    "editUnavailable": "无法修改此回答，或回答已发生变化。"
   },
   "qa03": {
     "title": "撰写问题",
+    "editTitle": "修改问题",
     "backToQuestions": "返回问题列表",
     "category": "分类",
     "titleLabel": "标题",
@@ -583,7 +607,10 @@
     "titleCount": "{{count}} / 最多 {{max}} 字",
     "bodyCount": "{{count}} / 至少 {{min}} 字",
     "languageNotice": "请用母语轻松提问，我们会翻译成韩语。",
+    "editTranslationNotice": "保存修改后的原文，并以原文替代旧译文显示。",
     "previewButton": "预览翻译",
+    "saveChanges": "保存",
+    "editUnavailable": "无法修改此问题，或问题已发生变化。",
     "preview": {
       "title": "翻译预览",
       "confirmTitle": "请确认翻译内容",
@@ -601,6 +628,13 @@
       "titleSecond": "翻译成韩语",
       "progress": "正在翻译",
       "cancel": "取消"
+    },
+    "failure": {
+      "title": "翻译失败",
+      "description": "请稍后重试，或直接发布原文。",
+      "notice": "翻译失败了。请直接发布原文，准备好后将自动显示翻译。",
+      "retry": "重试",
+      "registerOriginal": "发布原文"
     },
     "complete": {
       "title": "问题已发布！",

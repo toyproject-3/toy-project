@@ -33,14 +33,27 @@ const answerCopies:Record<number,Partial<Record<Language,string>>>={
 };
 
 export function questionCopyForLanguage(question:Question,language:Language):QuestionCopy{
+ if(question.translationStale||question.translationStatus==='pending')return {title:question.title,body:question.body};
  if(language==='ko')return {title:question.translation,body:question.bodyTranslation};
  return questionCopies[question.id]?.[language]??{title:question.title,body:question.body};
 }
 
+export function hasQuestionTranslationForLanguage(question:Question,language:Language):boolean{
+ if(question.translationStale||question.translationStatus==='pending'||question.sourceLanguage===language)return false;
+ const copy=questionCopyForLanguage(question,language);
+ return copy.title!==question.title||copy.body!==question.body;
+}
+
 export function answerCopyForLanguage(answer:Answer,language:Language):string{
+ if(answer.translationStale||answer.translationStatus==='pending'||answer.sourceLanguage===language)return answer.text;
  if(language==='ko')return answer.text;
  if(language==='en')return answer.translation;
  return answerCopies[answer.id]?.[language]??answer.translation;
+}
+
+export function hasAnswerTranslationForLanguage(answer:Answer,language:Language):boolean{
+ if(answer.translationStale||answer.translationStatus==='pending'||answer.sourceLanguage===language)return false;
+ return answerCopyForLanguage(answer,language)!==answer.text;
 }
 
 export function commentCopyForLanguage(language:Language):string{

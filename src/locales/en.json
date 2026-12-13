@@ -76,8 +76,8 @@
     "suggestionHeading": "Here are a few things you can ask",
     "suggestions": {
       "libraryLaptop": "Where can I use my laptop in the library?",
-      "courseChange": "When is the add/drop period?",
-      "registrationCard": "Where do I renew my alien registration card?"
+      "librarySeatReservation": "How do I reserve a seat in the library?",
+      "readingRoomClosing": "When does the reading room close?"
     },
     "notice": "AI answers may be inaccurate. Please check official school notices for important information.",
     "inputLabel": "Enter a question",
@@ -85,8 +85,12 @@
     "send": "Send question",
     "mockLabel": "Mock response",
     "mockReply": "AI responses are being prepared. Please check the university's official notices for accurate information.",
+    "sourceLabel": "Source",
     "viewLibraryRules": "View library rules",
-    "responseError": "The test response could not be loaded. Please try again."
+    "unanswerable": "I can't answer this question yet. Ask on Q&A and a current student will help.",
+    "askInQna": "Ask on Q&A",
+    "responseError": "Couldn't load the answer. Please try again in a moment.",
+    "retry": "Try again"
   },
   "library": {
     "title": "Sungshin Library",
@@ -518,6 +522,7 @@
     },
     "card": {
       "aiTranslation": "AI translated",
+      "translationPending": "Translation pending",
       "noAnswer": "No answers yet. Be the first to respond!",
       "answers_one": "{{count}} answer",
       "answers_other": "{{count}} answers",
@@ -554,6 +559,20 @@
     "adopt": "Accept",
     "adoptedBadge": "Accepted answer",
     "cancel": "Cancel",
+    "actions": {
+      "menuTitle": "Post options",
+      "moreOptions": "More options",
+      "edit": "Edit",
+      "editUnavailable": "This item can't be edited or has already changed.",
+      "delete": "Delete",
+      "questionDeleteTitle": "Delete this question?",
+      "answerDeleteTitle": "Delete this answer?",
+      "deleteWarning": "This can't be undone.",
+      "confirmDelete": "Delete",
+      "questionDeleteSuccess": "Question deleted.",
+      "answerDeleteSuccess": "Answer deleted.",
+      "deleteUnavailable": "This item can't be deleted or has already been deleted."
+    },
     "culture": {
       "title": "Cultural note",
       "close": "Close cultural note",
@@ -569,15 +588,20 @@
   },
   "qa04": {
     "title": "Write an answer",
+    "editTitle": "Edit answer",
     "questionBy": "International student {{name}}'s question",
     "answerLabel": "Answer",
     "answerPlaceholder": "Write your answer",
     "characterCount": "{{count}} / {{min}} characters minimum",
     "translationNote": "Automatically translated into the questioner's language ({{language}})",
-    "submit": "Post answer"
+    "editTranslationNote": "After editing, the answer's original text will be shown.",
+    "submit": "Post answer",
+    "saveChanges": "Save",
+    "editUnavailable": "This answer can't be edited or has already changed."
   },
   "qa03": {
     "title": "Write a question",
+    "editTitle": "Edit question",
     "backToQuestions": "Back to questions",
     "category": "Category",
     "titleLabel": "Title",
@@ -587,7 +611,10 @@
     "titleCount": "{{count}} / {{max}} characters max",
     "bodyCount": "{{count}} / {{min}} characters minimum",
     "languageNotice": "Write in your native language; we'll translate it into Korean.",
+    "editTranslationNotice": "The edited original will be saved and shown instead of the previous translation.",
     "previewButton": "Preview translation",
+    "saveChanges": "Save",
+    "editUnavailable": "This question can't be edited or has already changed.",
     "preview": {
       "title": "Translation preview",
       "confirmTitle": "Review the translation",
@@ -605,6 +632,13 @@
       "titleSecond": "into Korean",
       "progress": "Translation in progress",
       "cancel": "Cancel"
+    },
+    "failure": {
+      "title": "Couldn't translate",
+      "description": "Try again in a moment, or post the original question.",
+      "notice": "Translation failed. You can post the original now; the translation will appear automatically once it's ready.",
+      "retry": "Try again",
+      "registerOriginal": "Post original"
     },
     "complete": {
       "title": "Your question is posted!",

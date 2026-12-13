@@ -6,12 +6,13 @@ import {ChevronLeft,MessageCircle,X} from 'lucide-react';
 import {initialQuestions,languageNames,sampleCourses,supportedLanguages,type Course,type Language,type Question,type Role} from './data';
 import ChatbotConversationPage from './ChatbotConversationPage';
 import ChatbotStartPage from './ChatbotStartPage';
-import {createMockReply,isLibraryQuestion,type ChatbotMessage} from './chatbotMock';
+import {createMockReply,parseChatbotMockInput,type ChatbotMessage,type ChatbotMockMode} from './chatbotMock';
 import {libraryInformationVerification} from './libraryVerification';
 import {translateQuestionToKorean,type QuestionTranslationResult} from './questionTranslationService';
 import i18n from './i18n';
-import {questionCopyForLanguage} from './qnaTranslations';
+import {answerCopyForLanguage,hasAnswerTranslationForLanguage,hasQuestionTranslationForLanguage,questionCopyForLanguage} from './qnaTranslations';
 import chatbotIcon from './assets/figma/chatbot.svg';
+import Qa02ActionMenu from './Qa02ActionMenu';
 import chevronRightIcon from './assets/figma/chevron-right.svg';
 import chevronSectionIcon from './assets/figma/chevron-section.svg';
 import headerBellIcon from './assets/figma/header-bell.svg';
@@ -113,12 +114,12 @@ const sameUser=(first:string,second:string)=>mockUserId(first)===mockUserId(seco
 function isStoredAnswer(value:unknown):value is Question['answers'][number]{
  if(typeof value!=='object'||value===null)return false;
  const item=value as Record<string,unknown>;
- return typeof item.id==='number'&&typeof item.author==='string'&&typeof item.text==='string'&&typeof item.translation==='string'&&typeof item.likes==='number';
+ return typeof item.id==='number'&&typeof item.author==='string'&&(item.sourceLanguage===undefined||supportedLanguages.some(language=>language===item.sourceLanguage))&&typeof item.text==='string'&&typeof item.translation==='string'&&typeof item.likes==='number'&&(item.translationStale===undefined||typeof item.translationStale==='boolean')&&(item.translationStatus===undefined||item.translationStatus==='ready'||item.translationStatus==='pending');
 }
 function isStoredQuestion(value:unknown):value is Question{
  if(typeof value!=='object'||value===null)return false;
  const item=value as Record<string,unknown>;
- return typeof item.id==='number'&&typeof item.category==='string'&&typeof item.author==='string'&&typeof item.title==='string'&&typeof item.translation==='string'&&typeof item.body==='string'&&typeof item.bodyTranslation==='string'&&typeof item.likes==='number'&&(item.views===undefined||(typeof item.views==='number'&&Number.isInteger(item.views)&&item.views>=0))&&typeof item.createdAt==='string'&&Array.isArray(item.answers)&&item.answers.every(isStoredAnswer);
+ return typeof item.id==='number'&&typeof item.category==='string'&&typeof item.author==='string'&&(item.sourceLanguage===undefined||supportedLanguages.some(language=>language===item.sourceLanguage))&&typeof item.title==='string'&&typeof item.translation==='string'&&typeof item.body==='string'&&typeof item.bodyTranslation==='string'&&typeof item.likes==='number'&&(item.views===undefined||(typeof item.views==='number'&&Number.isInteger(item.views)&&item.views>=0))&&typeof item.createdAt==='string'&&(item.translationStale===undefined||typeof item.translationStale==='boolean')&&(item.translationStatus===undefined||item.translationStatus==='ready'||item.translationStatus==='pending')&&Array.isArray(item.answers)&&item.answers.every(isStoredAnswer);
 }
 function isStoredNotification(value:unknown):value is AnswerNotification{
  if(typeof value!=='object'||value===null)return false;
@@ -171,24 +172,31 @@ function localizedQuestionTime(createdAt:string,t:TFunction):string{
 }
 const myProfileMock:Record<Role,{name:string;email:string}>={exchange:{name:'Nguyen An',email:'an.nguyen@gmail.com'},local:{name:'김성신',email:'sungshin.kim@gmail.com'}};
 function App(){
+ const {t}=useTranslation();
  const [session,setSession]=useState<Session|null>(null);
  const [onboardingLang,setOnboardingLang]=useState<Language>(()=>supportedLanguages.find(language=>language===i18n.language)??'ko');
  const [onboardingRole,setOnboardingRole]=useState<Role>('exchange');
  const [questions,setQuestions]=useState<Question[]>(()=>readStoredArray(QUESTIONS_STORAGE_KEY,isStoredQuestion,initialQuestions));
+ const [deleteNotice,setDeleteNotice]=useState<{target:'question'|'answer';id:number}|null>(null);
  const [newQuestionDraft,setNewQuestionDraft]=useState<QuestionDraft>({category:'학사',title:'',body:''});
  const [chatbotDraft,setChatbotDraft]=useState('');
  const [chatbotMessages,setChatbotMessages]=useState<ChatbotMessage[]>([]);
  const [chatbotSending,setChatbotSending]=useState(false);
- const [chatbotError,setChatbotError]=useState('');
  const chatbotSendingRef=useRef(false);
  const nextChatbotMessageId=useRef(0);
  const [basket,setBasket]=useState<Course[]>([]);
  const [notifications,setNotifications]=useState<AnswerNotification[]>(()=>readStoredArray(NOTIFICATIONS_STORAGE_KEY,isStoredNotification,[]));
  const nextAnswerId=useRef(0);
+ const deleteNoticeSequence=useRef(0);
  const navigate=useNavigate();
  const location=useLocation();
  useEffect(()=>{localStorage.setItem(QUESTIONS_STORAGE_KEY,JSON.stringify(questions))},[questions]);
  useEffect(()=>{localStorage.setItem(NOTIFICATIONS_STORAGE_KEY,JSON.stringify(notifications))},[notifications]);
+ useEffect(()=>{
+  if(!deleteNotice)return;
+  const timer=window.setTimeout(()=>setDeleteNotice(null),2600);
+  return ()=>window.clearTimeout(timer);
+ },[deleteNotice]);
  const changeLanguage=(language:Language)=>{setOnboardingLang(language);setSession(current=>current?{...current,language}:current);void i18n.changeLanguage(language)};
  const homeActive=Boolean(session&&location.pathname==='/');
  const myActive=Boolean(session&&location.pathname==='/my');
@@ -202,22 +210,22 @@ function App(){
  const on02Active=Boolean(!session&&location.pathname==='/role');
  const on03Active=Boolean(!session&&location.pathname==='/login');
  const qa01Active=Boolean(session&&(location.pathname==='/qna'||location.pathname==='/qna/search'));
- const qa03Active=Boolean(session&&location.pathname==='/qna/new');
+ const qa03Active=Boolean(session&&(location.pathname==='/qna/new'||/^\/qna\/\d+\/edit$/.test(location.pathname)));
  const qa02StudentActive=Boolean(session?.role==='local'&&/^\/qna\/\d+$/.test(location.pathname));
  const qa02ExchangeActive=Boolean(session?.role==='exchange'&&/^\/qna\/\d+$/.test(location.pathname));
- const qa04StudentActive=Boolean(session?.role==='local'&&/^\/qna\/\d+\/answer$/.test(location.pathname));
+ const qa04StudentActive=Boolean(session&&/^\/qna\/\d+\/answer(?:\/\d+\/edit)?$/.test(location.pathname));
  const chatbotActive=Boolean(session&&location.pathname.startsWith('/chatbot'));
  const role=session?.role??'exchange';
  const userNotifications=session?notifications.filter(notification=>sameUser(notification.recipientId,identity(session))):[];
  const activeNotification=userNotifications.find(notification=>!notification.isRead&&questions.some(question=>question.id===notification.questionId));
- const addQuestion=(q:QuestionDraft,translation:QuestionTranslationResult)=>{const id=Math.max(Date.now(),...questions.map(question=>question.id+1));setQuestions(prev=>[{...q,id,author:identity(session!),translation:translation.title,bodyTranslation:translation.body,likes:0,answers:[],createdAt:'방금 전'},...prev]);return id};
+ const addQuestion=(q:QuestionDraft,translation:QuestionTranslationResult)=>{const id=Math.max(Date.now(),...questions.map(question=>question.id+1));const pending=translation.status==='pending'||translation.status==='unsupported';setQuestions(prev=>[{...q,id,author:identity(session!),sourceLanguage:session!.language,translation:pending?q.title:translation.title,bodyTranslation:pending?q.body:translation.body,translationStatus:pending?'pending':'ready',likes:0,answers:[],createdAt:'방금 전'},...prev]);return id};
  const addAnswer=(qid:number,text:string)=>{
   const question=questions.find(item=>item.id===qid);
   if(!question){console.error(`Cannot add an answer to missing question ${qid}.`);return}
   const authorName=identity(session!);
   const answerId=Math.max(Date.now(),nextAnswerId.current+1);
   nextAnswerId.current=answerId;
-  const answer={id:answerId,author:authorName,text,translation:text,likes:0};
+  const answer={id:answerId,author:authorName,sourceLanguage:'ko' as const,text,translation:text,translationStatus:'pending' as const,likes:0};
   setQuestions(prev=>prev.map(item=>item.id===qid?{...item,answers:[...item.answers,answer]}:item));
   if(question.author.trim()&&!sameUser(question.author,authorName)){
    const notification:AnswerNotification={id:`${qid}:${answerId}`,questionId:qid,answerId,recipientId:mockUserId(question.author),authorId:mockUserId(authorName),authorName,authorRole:session!.role,createdAt:new Date().toISOString(),isRead:false};
@@ -227,39 +235,101 @@ function App(){
  const markNotificationRead=(id:string)=>setNotifications(prev=>prev.map(notification=>notification.id===id?{...notification,isRead:true}:notification));
  const adopt=(qid:number,aid:number)=>setQuestions(prev=>prev.map(q=>q.id!==qid||q.acceptedId!==undefined||!q.answers.some(answer=>answer.id===aid)?q:{...q,acceptedId:aid}));
  const like=(qid:number,aid?:number)=>setQuestions(prev=>prev.map(q=>q.id!==qid?q:aid?{...q,answers:q.answers.map(a=>a.id===aid?{...a,likes:a.likes+1}:a)}:{...q,likes:q.likes+1}));
+ const showDeleteNotice=(target:'question'|'answer')=>setDeleteNotice({target,id:++deleteNoticeSequence.current});
+ const deleteQuestion=(qid:number):boolean=>{
+  if(!session)return false;
+  const question=questions.find(item=>item.id===qid);
+  if(!question||!sameUser(question.author,identity(session))||question.acceptedId!==undefined)return false;
+  setQuestions(previous=>previous.filter(item=>item.id!==qid));
+  setNotifications(previous=>previous.filter(notification=>notification.questionId!==qid));
+  showDeleteNotice('question');
+  navigate('/qna');
+  return true;
+ };
+ const deleteAnswer=(qid:number,aid:number):boolean=>{
+  if(!session)return false;
+  const question=questions.find(item=>item.id===qid);
+  const answer=question?.answers.find(item=>item.id===aid);
+  if(!question||!answer||!sameUser(answer.author,identity(session))||question.acceptedId===aid)return false;
+  setQuestions(previous=>previous.map(item=>item.id!==qid?item:{...item,answers:item.answers.filter(candidate=>candidate.id!==aid)}));
+  setNotifications(previous=>previous.filter(notification=>notification.questionId!==qid||notification.answerId!==aid));
+  showDeleteNotice('answer');
+  return true;
+ };
+ const updateQuestionContent=(qid:number,draft:QuestionDraft,translation:QuestionTranslationResult):boolean=>{
+  if(!session)return false;
+  const question=questions.find(item=>item.id===qid);
+  if(!question||!sameUser(question.author,identity(session))||question.acceptedId!==undefined||!draft.title.trim()||draft.title.length>80||draft.body.trim().length<30)return false;
+  const pending=translation.status==='pending'||translation.status==='unsupported';
+  setQuestions(previous=>previous.map(item=>item.id!==qid?item:{...item,...draft,sourceLanguage:item.sourceLanguage??session.language,translation:pending?draft.title:translation.title,bodyTranslation:pending?draft.body:translation.body,translationStatus:pending?'pending':'ready',translationStale:false}));
+  return true;
+ };
+ const updateAnswerContent=(qid:number,aid:number,text:string):boolean=>{
+  if(!session)return false;
+  const question=questions.find(item=>item.id===qid);
+  const answer=question?.answers.find(item=>item.id===aid);
+  if(!question||!answer||!sameUser(answer.author,identity(session))||question.acceptedId===aid||text.trim().length<10)return false;
+  setQuestions(previous=>previous.map(item=>item.id!==qid?item:{...item,answers:item.answers.map(candidate=>candidate.id!==aid?candidate:{...candidate,text,translation:text,sourceLanguage:candidate.sourceLanguage??'ko',translationStale:false,translationStatus:'pending'})}));
+  return true;
+ };
  const createChatbotMessage=(message:Omit<ChatbotMessage,'id'>):ChatbotMessage=>({id:++nextChatbotMessageId.current,...message});
- const submitChatbotQuestion=async(value:string)=>{
-  const question=value.trim();
-  if(!session||!question||chatbotSendingRef.current)return;
-  const language=session.language;
-  const showLibraryRulesLink=isLibraryQuestion(question);
+ const updateChatbotResponse=(message:Omit<ChatbotMessage,'id'>,replaceMessageId?:number)=>{
+  if(replaceMessageId===undefined){
+   const assistantMessage=createChatbotMessage(message);
+   setChatbotMessages(previous=>[...previous,assistantMessage]);
+   return;
+  }
+  setChatbotMessages(previous=>previous.map(existing=>existing.id===replaceMessageId?{...message,id:existing.id}:existing));
+ };
+ const requestChatbotReply=async(question:string,language:Language,mode?:ChatbotMockMode,replaceMessageId?:number)=>{
+  if(chatbotSendingRef.current)return;
   chatbotSendingRef.current=true;
   setChatbotSending(true);
-  setChatbotError('');
-  setChatbotDraft('');
-  const userMessage=createChatbotMessage({role:'user',text:question});
-  setChatbotMessages(previous=>[...previous,userMessage]);
-  if(location.pathname!=='/chatbot/conversation')navigate('/chatbot/conversation');
   try{
-   const response=await createMockReply(language);
-   const assistantMessage=createChatbotMessage({role:'assistant',text:response,isMockResponse:true,showLibraryRulesLink});
-   setChatbotMessages(previous=>[...previous,assistantMessage]);
+   const response=await createMockReply(language,question,mode);
+   const assistantMessage:Omit<ChatbotMessage,'id'>=response.status==='answer'
+    ?{role:'assistant',text:response.text,status:'answer',requestText:question,isMockResponse:true,showLibraryRulesLink:response.showLibraryRulesLink}
+    :{role:'assistant',text:'',status:'unanswerable',requestText:question};
+   updateChatbotResponse(assistantMessage,replaceMessageId);
   }catch(error){
    console.error('Unable to generate chatbot mock response.',error);
-   setChatbotError(i18n.getFixedT(language)('chatbot.responseError'));
+   updateChatbotResponse({role:'assistant',text:'',status:'error',requestText:question},replaceMessageId);
   }finally{
    chatbotSendingRef.current=false;
    setChatbotSending(false);
   }
+ };
+ const submitChatbotQuestion=async(value:string)=>{
+  const {question,mode}=parseChatbotMockInput(value,import.meta.env.DEV);
+  if(!session||!question||chatbotSendingRef.current)return;
+  setChatbotDraft('');
+  const userMessage=createChatbotMessage({role:'user',text:question});
+  setChatbotMessages(previous=>[...previous,userMessage]);
+  if(location.pathname!=='/chatbot/conversation')navigate('/chatbot/conversation');
+  await requestChatbotReply(question,session.language,mode);
+ };
+ const retryChatbotQuestion=async(messageId:number)=>{
+  const failedMessage=chatbotMessages.find(message=>message.id===messageId&&message.role==='assistant'&&message.status==='error');
+  if(!session||!failedMessage?.requestText)return;
+  await requestChatbotReply(failedMessage.requestText,session.language,undefined,messageId);
+ };
+ const askQuestionInQna=(question:string)=>{
+  if(question.length<=80){
+   setNewQuestionDraft(previous=>!previous.title.trim()&&!previous.body.trim()?{...previous,title:question}:previous);
+  }
+  navigate('/qna/new');
  };
  return <div className={`app-shell${homeActive?' home-shell':''}${myActive?' my-shell':''}${myActivityActive?' my02-shell':''}${myLanguageActive?' my03-shell':''}${notificationsActive?' hm02-shell':''}${libraryActive&&!libraryRulesActive&&!librarySeatGuideActive?' lb01-shell':''}${libraryRulesActive?' lb02-shell':''}${librarySeatGuideActive?' lb03-shell':''}${on01Active?' on01-shell':''}${on02Active?' on02-shell':''}${on03Active?' on03-shell':''}${qa01Active?' qa01-shell':''}${qa03Active?' qa03-shell':''}${qa02StudentActive?' qa02-student-shell':''}${qa02ExchangeActive?' qa02-exchange-shell':''}${qa04StudentActive?' qa04-student-shell':''}${chatbotActive?' cb01-shell':''}`}>
   <Routes>
    <Route path="/welcome" element={<LanguageSelectionPage language={onboardingLang} onLanguageChange={changeLanguage} onNext={()=>navigate('/role')}/>}/>
    <Route path="/role" element={<RoleSelectionPage role={onboardingRole} onRoleChange={setOnboardingRole} onNext={()=>navigate('/login')}/>}/>
    <Route path="/login" element={<GoogleLoginPage onLogin={()=>{setSession({role:onboardingRole,language:onboardingLang,name:onboardingRole==='local'?'성신':'An'});navigate('/')}}/>}/>
+   <Route path="/qna/:id/edit" element={session?<QuestionEditPage questions={questions} user={identity(session)} language={session.language} userName={identity(session)} onUpdateQuestion={updateQuestionContent}/>:<WelcomeRedirect/>}/>
+   <Route path="/qna/:id/answer/:answerId/edit" element={session?<StudentAnswerPage questions={questions} onAnswer={addAnswer} onUpdateAnswer={updateAnswerContent} user={identity(session)} isSameUser={sameUser} language={session.language}/>:<WelcomeRedirect/>}/>
    <Route path="/library/seat-guide" element={session?<LibrarySeatGuidePage/>:<WelcomeRedirect/>}/>
-   <Route path="*" element={session?<><Routes><Route path="/" element={<HomePage questions={questions}/>}/><Route path="/notifications" element={<Notifications notifications={userNotifications} questions={questions} onRead={markNotificationRead}/>}/><Route path="/search" element={<Navigate to="/qna/search" replace/>}/><Route path="/qna" element={<QnaPage questions={questions} role={role} notification={activeNotification} onNotificationRead={markNotificationRead}/>}/><Route path="/qna/search" element={<SearchPage questions={questions} role={role}/>}/><Route path="/qna/new" element={<NewQuestion draft={newQuestionDraft} onDraftChange={setNewQuestionDraft} language={session.language} userName={identity(session)} onCreate={(question,translation)=>{const id=addQuestion(question,translation);setNewQuestionDraft({category:'학사',title:'',body:''});return id}}/>}/><Route path="/qna/:id/answer" element={role==='local'?<StudentAnswerPage questions={questions} onAnswer={addAnswer} language={session.language}/>:<Navigate to="/qna" replace/>}/><Route path="/qna/:id" element={role==='local'?<StudentQnaDetail questions={questions}/>:<ForeignQnaDetail questions={questions} language={session.language} onAdopt={adopt} onLike={like} user={identity(session)}/>}/><Route path="/course/*" element={<CoursePractice basket={basket} setBasket={setBasket}/>}/><Route path="/library/rules" element={<LibraryRulesPage/>}/><Route path="/library/*" element={<LibraryPage/>}/><Route path="/my/activity" element={<MyActivityPage session={session} questions={questions}/>}/><Route path="/my/language" element={<MyLanguageSettingsPage language={session.language} onLanguageChange={changeLanguage}/>}/><Route path="/my" element={<MyPage session={session} questions={questions}/>}/><Route path="/chatbot" element={<ChatbotStartPage value={chatbotDraft} userName={identity(session)} sending={chatbotSending} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion}/>}/><Route path="/chatbot/conversation" element={chatbotMessages.length?<ChatbotConversationPage messages={chatbotMessages} value={chatbotDraft} sending={chatbotSending} error={chatbotError} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion}/>:<Navigate to="/chatbot" replace/>}/></Routes>{!(qa03Active||qa02StudentActive||qa02ExchangeActive||qa04StudentActive||myActivityActive||myLanguageActive||notificationsActive||libraryRulesActive||chatbotActive)&&<BottomNav/>}</>:<WelcomeRedirect/>}/>
+   <Route path="*" element={session?<><Routes><Route path="/" element={<HomePage questions={questions}/>}/><Route path="/notifications" element={<Notifications notifications={userNotifications} questions={questions} onRead={markNotificationRead}/>}/><Route path="/search" element={<Navigate to="/qna/search" replace/>}/><Route path="/qna" element={<QnaPage questions={questions} role={role} notification={activeNotification} onNotificationRead={markNotificationRead}/>}/><Route path="/qna/search" element={<SearchPage questions={questions} role={role}/>}/><Route path="/qna/new" element={<NewQuestion draft={newQuestionDraft} onDraftChange={setNewQuestionDraft} language={session.language} userName={identity(session)} onCreate={(question,translation)=>{const id=addQuestion(question,translation);setNewQuestionDraft({category:'학사',title:'',body:''});return id}}/>}/><Route path="/qna/:id/answer" element={role==='local'?<StudentAnswerPage questions={questions} onAnswer={addAnswer} language={session.language}/>:<Navigate to="/qna" replace/>}/><Route path="/qna/:id" element={role==='local'?<StudentQnaDetail questions={questions} user={identity(session)} onDeleteQuestion={deleteQuestion} onDeleteAnswer={deleteAnswer}/>:<ForeignQnaDetail questions={questions} language={session.language} onAdopt={adopt} onLike={like} user={identity(session)} isSameUser={sameUser} onDeleteQuestion={deleteQuestion} onDeleteAnswer={deleteAnswer}/>}/><Route path="/course/*" element={<CoursePractice basket={basket} setBasket={setBasket}/>}/><Route path="/library/rules" element={<LibraryRulesPage/>}/><Route path="/library/*" element={<LibraryPage/>}/><Route path="/my/activity" element={<MyActivityPage session={session} questions={questions}/>}/><Route path="/my/language" element={<MyLanguageSettingsPage language={session.language} onLanguageChange={changeLanguage}/>}/><Route path="/my" element={<MyPage session={session} questions={questions}/>}/><Route path="/chatbot" element={<ChatbotStartPage value={chatbotDraft} userName={identity(session)} sending={chatbotSending} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion}/>}/><Route path="/chatbot/conversation" element={chatbotMessages.length?<ChatbotConversationPage messages={chatbotMessages} value={chatbotDraft} sending={chatbotSending} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion} onRetry={retryChatbotQuestion} onAskInQna={askQuestionInQna}/>:<Navigate to="/chatbot" replace/>}/></Routes>{!(qa03Active||qa02StudentActive||qa02ExchangeActive||qa04StudentActive||myActivityActive||myLanguageActive||notificationsActive||libraryRulesActive||chatbotActive)&&<BottomNav/>}</>:<WelcomeRedirect/>}/>
   </Routes>
+  {deleteNotice&&<p key={deleteNotice.id} className="qa02-delete-success" role="status">{t(`qa02.actions.${deleteNotice.target}DeleteSuccess`)}</p>}
  </div>;
 }
 function WelcomeRedirect(){const nav=useNavigate();useEffect(()=>{void nav('/welcome',{replace:true})},[nav]);return null}
@@ -431,28 +501,60 @@ function ForeignQnaPage({questions,notification,notificationQuestion,onNotificat
 }
 function Qa01AskButton(){const {t}=useTranslation();return <Link to="/qna/new" className="qa01-ask-button"><img src={qa01EditIcon} alt=""/><span>{t('qa01.empty.askButton')}</span></Link>}
 function Qa01QuestionCard({question,role}:{question:Question;role:Role}) {
- const {t}=useTranslation();
+ const {t,i18n}=useTranslation();
+ const language=supportedLanguages.find(value=>value===i18n.resolvedLanguage)??'ko';
  const answer=question.answers[0];
+ const targetLanguage=role==='local'?'ko':language;
+ const translationPending=question.translationStatus==='pending'&&question.sourceLanguage!==targetLanguage;
+ const showAiTranslation=!translationPending&&(hasQuestionTranslationForLanguage(question,targetLanguage)||(role==='exchange'&&answer!==undefined&&hasAnswerTranslationForLanguage(answer,language)));
+ const questionCopy=question.sourceLanguage===targetLanguage?{title:question.title}:questionCopyForLanguage(question,targetLanguage);
  const categoryKeys:Record<string,string>={'학사':'home.categories.academic','생활':'home.categories.life','수강신청':'home.courseRegistration'};
  const category=categoryKeys[question.category]?t(categoryKeys[question.category]):question.category;
  const timeParts=question.createdAt.match(/^(\d+)(분|시간|일) 전$/);
  const createdAt=timeParts?t(`qa01.time.${timeParts[2]==='분'?'minutesAgo':timeParts[2]==='시간'?'hoursAgo':'daysAgo'}`,{count:Number(timeParts[1])}):question.createdAt==='어제'?t('qa01.time.yesterday'):question.createdAt==='방금 전'?t('qa01.time.justNow'):question.createdAt;
  return <Link to={`/qna/${question.id}`} className={`qa01-card${role==='local'?' qa01-card-student':''}`}>
-   <div className="qa01-card-tags"><span className="qa01-tag">{category}</span><span className="qa01-translation-tag"><img src={qa01SparkIcon} alt=""/><span>{t('qa01.card.aiTranslation')}</span></span></div>
-  <h2 className="qa01-question-title"><span>Q.</span> {role==='local'?question.translation:question.title}</h2>
-   <div className={`qa01-answer-preview${answer?'':' unanswered'}`}>{answer?<><span className="qa01-answer-avatar">{answer.author.slice(0,1)}</span><p>{role==='local'?answer.text:answer.translation}</p></>:<p>{t('qa01.card.noAnswer')}</p>}</div>
+   <div className="qa01-card-tags"><span className="qa01-tag">{category}</span>{translationPending?<span className="translation-pending-tag">{t('qa01.card.translationPending')}</span>:showAiTranslation&&<span className="qa01-translation-tag"><img src={qa01SparkIcon} alt=""/><span>{t('qa01.card.aiTranslation')}</span></span>}</div>
+  <h2 className="qa01-question-title"><span>Q.</span> {role==='local'?questionCopy.title:question.title}</h2>
+   <div className={`qa01-answer-preview${answer?'':' unanswered'}`}>{answer?<><span className="qa01-answer-avatar">{answer.author.slice(0,1)}</span><p>{role==='local'?answer.text:answerCopyForLanguage(answer,language)}</p></>:<p>{t('qa01.card.noAnswer')}</p>}</div>
    <div className="qa01-card-info"><span className="qa01-author-time">{question.author} · {createdAt}</span><span className="qa01-stat" role="img" aria-label={t('qa01.card.answers',{count:question.answers.length})}><img src={qa01CommentIcon} alt=""/><span>{question.answers.length}</span></span><span className="qa01-stat-gap"/><span className="qa01-stat" role="img" aria-label={t('qa01.card.likes',{count:question.likes})}><img src={qa01HeartIcon} alt=""/><span>{question.likes}</span></span></div>
  </Link>;
 }
 function Qa03StatusBar(){return <div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div>}
 function Qa03HomeIndicator(){return <div className="qa03-home-indicator" aria-hidden="true"/>}
-function NewQuestion({draft,onDraftChange,language,userName,onCreate}:{draft:QuestionDraft;onDraftChange:(draft:QuestionDraft)=>void;language:Language;userName:string;onCreate:(draft:QuestionDraft,translation:QuestionTranslationResult)=>number}){
+function QuestionEditPage({questions,user,language,userName,onUpdateQuestion}:{questions:Question[];user:string;language:Language;userName:string;onUpdateQuestion:(questionId:number,draft:QuestionDraft,translation:QuestionTranslationResult)=>boolean}){
+ const {id}=useParams();
+ const question=questions.find(item=>item.id===Number(id));
+ const [editDraft,setEditDraft]=useState<{questionId:number;draft:QuestionDraft}|null>(null);
+
+ useEffect(()=>{
+  if(question)setEditDraft({questionId:question.id,draft:{category:question.category,title:question.title,body:question.body}});
+  else setEditDraft(null);
+ },[question?.id]);
+
+ if(!question)return <Navigate to="/qna" replace/>;
+ if(!sameUser(question.author,user)||question.acceptedId!==undefined)return <Navigate to={`/qna/${question.id}`} replace/>;
+ if(!editDraft||editDraft.questionId!==question.id)return null;
+
+ return <NewQuestion
+  key={question.id}
+  draft={editDraft.draft}
+  onDraftChange={draft=>setEditDraft({questionId:question.id,draft})}
+  language={language}
+  userName={userName}
+  editQuestion={question}
+  onUpdateQuestion={onUpdateQuestion}
+ />;
+}
+function NewQuestion({draft,onDraftChange,language,userName,onCreate,editQuestion,onUpdateQuestion}:{draft:QuestionDraft;onDraftChange:(draft:QuestionDraft)=>void;language:Language;userName:string;onCreate?:(draft:QuestionDraft,translation:QuestionTranslationResult)=>number;editQuestion?:Question;onUpdateQuestion?:(questionId:number,draft:QuestionDraft,translation:QuestionTranslationResult)=>boolean}){
  const {t}=useTranslation();
  const nav=useNavigate();
- const [stage,setStage]=useState<'form'|'loading'|'preview'|'complete'>('form');
+ const [stage,setStage]=useState<'form'|'loading'|'preview'|'failure'|'complete'>('form');
  const [translation,setTranslation]=useState<QuestionTranslationResult|null>(null);
  const [createdQuestionId,setCreatedQuestionId]=useState<number|null>(null);
+ const [editError,setEditError]=useState(false);
  const requestVersion=useRef(0);
+ const registrationStarted=useRef(false);
+ const sourceLanguage=editQuestion?.sourceLanguage??language;
  const canPreview=Boolean(draft.title.trim())&&draft.body.trim().length>=30;
 
  useEffect(()=>()=>{requestVersion.current+=1},[]);
@@ -468,8 +570,20 @@ function NewQuestion({draft,onDraftChange,language,userName,onCreate}:{draft:Que
   const requestId=++requestVersion.current;
   setTranslation(null);
   setStage('loading');
-  const result=await translateQuestionToKorean(draft.title,draft.body,language);
+  let result:QuestionTranslationResult;
+  try{
+   result=await translateQuestionToKorean(draft.title,draft.body,sourceLanguage);
+  }catch(error){
+   if(requestId!==requestVersion.current)return;
+   console.error('Question translation failed.',error);
+   setStage('failure');
+   return;
+  }
   if(requestId!==requestVersion.current)return;
+  if(editQuestion){
+   saveQuestion(draft,result);
+   return;
+  }
   setTranslation(result);
   setStage('preview');
  };
@@ -477,12 +591,26 @@ function NewQuestion({draft,onDraftChange,language,userName,onCreate}:{draft:Que
   requestVersion.current+=1;
   setStage('form');
  };
- const registerQuestion=()=>{
-  if(!translation)return;
-  const questionId=onCreate(draft,translation);
+ const saveQuestion=(questionDraft:QuestionDraft,result:QuestionTranslationResult)=>{
+  if(registrationStarted.current)return;
+  registrationStarted.current=true;
+  if(editQuestion){
+   if(onUpdateQuestion?.(editQuestion.id,questionDraft,result)){nav(`/qna/${editQuestion.id}`);return}
+   registrationStarted.current=false;
+   setEditError(true);
+   setStage('form');
+   return;
+  }
+  if(!onCreate){
+   registrationStarted.current=false;
+   console.error('Question creation handler is unavailable.');
+   return;
+  }
+  const questionId=onCreate(questionDraft,result);
   setCreatedQuestionId(questionId);
   setStage('complete');
  };
+ const registerOriginalQuestion=()=>saveQuestion(draft,{title:draft.title,body:draft.body,status:'pending'});
 
  if(stage==='loading')return <main className="qa03-page qa03-loading-page">
   <Qa03StatusBar/>
@@ -501,6 +629,32 @@ function NewQuestion({draft,onDraftChange,language,userName,onCreate}:{draft:Que
   <Qa03HomeIndicator/>
  </main>;
 
+ if(stage==='failure')return <main className="qa03-page qa03-failure-page">
+  <Qa03StatusBar/>
+  <div className="qa03-content">
+   <header className="qa03-topbar">
+    <button type="button" className="qa03-back qa03-flow-back" aria-label={t('qa03.preview.backToForm')} onClick={()=>setStage('form')}><img src={on02BackIcon} alt=""/></button>
+    <strong>{t('qa03.preview.title')}</strong>
+    <span className="qa03-topbar-space" aria-hidden="true"/>
+   </header>
+   <div className="qa03-failure-heading">
+    <h1>{t('qa03.failure.title')}</h1>
+    <p>{t('qa03.failure.description')}</p>
+   </div>
+   <article className="qa03-failure-card">
+    <span className="qa03-failure-label">{t('qa03.preview.sourceLanguage',{language:languageNames[sourceLanguage]})}</span>
+    <strong>{draft.title}</strong>
+    <p>{draft.body}</p>
+   </article>
+   <div className="qa03-failure-notice" role="status"><p>{t('qa03.failure.notice')}</p></div>
+  </div>
+  <div className="qa03-flow-actions qa03-failure-actions">
+   <button type="button" className="qa03-flow-button secondary qa03-failure-button" onClick={()=>void startTranslation()}>{t('qa03.failure.retry')}</button>
+   <button type="button" className="qa03-flow-button primary qa03-failure-button" onClick={registerOriginalQuestion}>{t('qa03.failure.registerOriginal')}</button>
+  </div>
+  <Qa03HomeIndicator/>
+ </main>;
+
  if(stage==='preview'&&translation)return <main className="qa03-page qa03-preview-page">
   <Qa03StatusBar/>
   <div className="qa03-content">
@@ -515,7 +669,7 @@ function NewQuestion({draft,onDraftChange,language,userName,onCreate}:{draft:Que
    </div>
    <div className="qa03-preview-cards">
     <article className="qa03-preview-card qa03-preview-source">
-     <span className="qa03-preview-label">{t('qa03.preview.sourceLanguage',{language:languageNames[language]})}</span>
+     <span className="qa03-preview-label">{t('qa03.preview.sourceLanguage',{language:languageNames[sourceLanguage]})}</span>
      <strong>{draft.title}</strong>
      <p>{draft.body}</p>
     </article>
@@ -533,7 +687,7 @@ function NewQuestion({draft,onDraftChange,language,userName,onCreate}:{draft:Que
   </div>
   <div className="qa03-flow-actions">
    <button type="button" className="qa03-flow-button secondary" onClick={()=>setStage('form')}>{t('qa03.preview.edit')}</button>
-   <button type="button" className="qa03-flow-button primary" onClick={registerQuestion}>{t('qa03.preview.submit')}</button>
+   <button type="button" className="qa03-flow-button primary" onClick={()=>saveQuestion(draft,translation)}>{t('qa03.preview.submit')}</button>
   </div>
   <Qa03HomeIndicator/>
  </main>;
@@ -559,8 +713,8 @@ function NewQuestion({draft,onDraftChange,language,userName,onCreate}:{draft:Que
   <Qa03StatusBar/>
   <div className="qa03-content">
    <header className="qa03-topbar">
-    <Link to="/qna" className="qa03-back" aria-label={t('qa03.backToQuestions')}><img src={on02BackIcon} alt=""/></Link>
-    <strong>{t('qa03.title')}</strong>
+    <Link to={editQuestion?`/qna/${editQuestion.id}`:'/qna'} className="qa03-back" aria-label={editQuestion?t('qa02.back'):t('qa03.backToQuestions')}><img src={on02BackIcon} alt=""/></Link>
+    <strong>{editQuestion?t('qa03.editTitle'):t('qa03.title')}</strong>
     <span className="qa03-topbar-space" aria-hidden="true"/>
    </header>
    <div className="qa03-header-space" aria-hidden="true"/>
@@ -583,22 +737,26 @@ function NewQuestion({draft,onDraftChange,language,userName,onCreate}:{draft:Que
      <div className="qa03-body-rule" aria-hidden="true"/>
      <p className="qa03-character-count">{t('qa03.bodyCount',{count:draft.body.length,min:30})}</p>
     </section>
-    <div className="qa03-language-notice"><img src={qa03SparkIcon} alt=""/><p>{t('qa03.languageNotice')}</p></div>
+    <div className="qa03-language-notice"><img src={qa03SparkIcon} alt=""/><p>{t(editQuestion?'qa03.editTranslationNotice':'qa03.languageNotice')}</p></div>
    </div>
   </div>
-  <button type="button" className="qa03-preview-button" disabled={!canPreview} onClick={startTranslation}>{t('qa03.previewButton')}</button>
+  {editError&&<p className="qa03-edit-error" role="alert">{t('qa03.editUnavailable')}</p>}
+  <button type="button" className="qa03-preview-button" disabled={!canPreview} onClick={()=>void startTranslation()}>{t(editQuestion?'qa03.saveChanges':'qa03.previewButton')}</button>
   <Qa03HomeIndicator/>
  </main>;
 }
-function StudentQnaDetail({questions}:{questions:Question[]}){
+function StudentQnaDetail({questions,user,onDeleteQuestion,onDeleteAnswer}:{questions:Question[];user:string;onDeleteQuestion:(questionId:number)=>boolean;onDeleteAnswer:(questionId:number,answerId:number)=>boolean}){
  const {t}=useTranslation();
  const {id}=useParams();
+ const navigate=useNavigate();
  const question=questions.find(item=>item.id===Number(id));
 
  if(!question)return <main className="qa02-student-page"><div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div><div className="qa02-student-scroll"><header className="qa02-topbar"><Link to="/qna" className="qa02-back" aria-label={t('qa02.back')}><img src={on02BackIcon} alt=""/></Link><strong>{t('qa02.detailTitle')}</strong><span className="qa02-share-space"/></header><p className="qa02-not-found">{t('qa02.questionNotFound')}</p></div><div className="qa02-home-indicator" aria-hidden="true"/></main>;
 
  const comments=question.id===1?[{author:'박',name:t('qa02.studentAuthor',{name:'박OO'}),text:'저도 궁금했어요!'}]:[];
  const answers=[...question.answers].sort((a,b)=>Number(b.id===question.acceptedId)-Number(a.id===question.acceptedId));
+ const hasAcceptedAnswer=question.acceptedId!==undefined;
+ const canEditQuestion=sameUser(question.author,user)&&!hasAcceptedAnswer;
  const answerTimes=[{key:'qa01.time.hoursAgo',count:1},{key:'qa01.time.minutesAgo',count:30}];
  const categoryKeys:Record<string,string>={'학사':'qa01.categories.academic','생활':'qa01.categories.life','수강신청':'qa01.categories.courseRegistration'};
  const category=categoryKeys[question.category]?t(categoryKeys[question.category]):question.category;
@@ -611,17 +769,20 @@ function StudentQnaDetail({questions}:{questions:Question[]}){
    <header className="qa02-topbar">
     <Link to="/qna" className="qa02-back" aria-label={t('qa02.back')}><img src={on02BackIcon} alt=""/></Link>
     <strong>{category}</strong>
-    <span className="qa02-share" aria-label={t('qa02.share')}><img src={qa02ShareIcon} alt=""/></span>
+    <div className="qa02-topbar-actions">
+     <span className="qa02-share" aria-label={t('qa02.share')}><img src={qa02ShareIcon} alt=""/></span>
+     {canEditQuestion&&<Qa02ActionMenu target="question" onEdit={()=>{navigate(`/qna/${question.id}/edit`);return true}} onConfirmDelete={()=>onDeleteQuestion(question.id)}/>}
+    </div>
    </header>
    <section className="qa02-question">
-    <div className="qa02-question-tags">
+    {!question.translationStale&&question.translationStatus!=='pending'&&<div className="qa02-question-tags">
      <span className="qa02-translation-tag"><img src={qa01SparkIcon} alt=""/>{t('qa01.card.aiTranslation')}</span>
      <div className="qa02-translation-toggle" role="group" aria-label={t('qa02.translationToggleLabel')}>
       <span>{t('qa02.original')}</span><span className="selected">{t('qa02.translation')}</span>
      </div>
-    </div>
-    <h1><span>Q.</span> {question.translation}</h1>
-    <p className="qa02-question-body">{question.bodyTranslation}</p>
+    </div>}
+    <h1><span>Q.</span> {question.translationStale||question.translationStatus==='pending'?question.title:question.translation}</h1>
+    <p className="qa02-question-body">{question.translationStale||question.translationStatus==='pending'?question.body:question.bodyTranslation}</p>
     <div className="qa02-reactions">
      <span className="qa02-question-meta">{question.author} · {createdAt}</span>
      <span className="qa02-reaction"><img src={qa02ThumbIcon} alt=""/>{t('qa01.card.likes',{count:question.likes})}</span>
@@ -636,14 +797,19 @@ function StudentQnaDetail({questions}:{questions:Question[]}){
    <div className="qa02-section-divider"/>
    <section className="qa02-answers">
     <h2>{t('qa02.answerLabel')} <span>{answers.length}</span></h2>
-    {answers.map((answer,index)=><article className="qa02-answer-card" key={answer.id}>
-     <div className="qa02-answer-author">
-      <span className="qa02-answer-avatar">{answer.author.slice(0,1)}</span>
-      <div><strong>{t('qa02.studentAuthor',{name:`${answer.author.slice(0,1)}OO`})}</strong><span>{answerTimes[index]?t(answerTimes[index].key,{count:answerTimes[index].count}):t('qa01.time.justNow')}</span></div>
-     </div>
-     <p className="qa02-answer-text">{answer.text}</p>
-     <div className="qa02-answer-reaction" aria-label={t('qa01.card.likes',{count:answer.likes})}><img src={qa01HeartIcon} alt=""/><span>{answer.likes}</span></div>
-    </article>)}
+    {answers.map((answer,index)=>{
+     const accepted=answer.id===question.acceptedId;
+     const canEditAnswer=sameUser(answer.author,user)&&!accepted;
+     return <article className="qa02-answer-card" key={answer.id}>
+      <div className="qa02-answer-author">
+       <span className="qa02-answer-avatar">{answer.author.slice(0,1)}</span>
+       <div><strong>{t('qa02.studentAuthor',{name:`${answer.author.slice(0,1)}OO`})}</strong><span>{answerTimes[index]?t(answerTimes[index].key,{count:answerTimes[index].count}):t('qa01.time.justNow')}</span></div>
+       {canEditAnswer&&<Qa02ActionMenu target="answer" onEdit={()=>{navigate(`/qna/${question.id}/answer/${answer.id}/edit`);return true}} onConfirmDelete={()=>onDeleteAnswer(question.id,answer.id)}/>}
+      </div>
+      <p className="qa02-answer-text">{answer.text}</p>
+      <div className="qa02-answer-reaction" aria-label={t('qa01.card.likes',{count:answer.likes})}><img src={qa01HeartIcon} alt=""/><span>{answer.likes}</span></div>
+     </article>;
+    })}
    </section>
   </div>
   <div className="qa02-answer-dock">
@@ -1465,7 +1631,7 @@ function MyPage({session,questions}:{session:Session;questions:Question[]}){
  const primaryActivity=isLocal?activity.answers:activity.questions;
  const activityRows=primaryActivity.slice(0,2).map(question=>({
   id:String(question.id),
-  text:isLocal?question.translation:question.title,
+  text:isLocal&&!question.translationStale&&question.translationStatus!=='pending'?question.translation:question.title,
   accepted:isLocal
    ?question.answers.some(answer=>answer.id===question.acceptedId&&answer.author?.trim()===userName.trim())
    :question.acceptedId!==undefined
@@ -1593,8 +1759,8 @@ function MyActivityQuestionCard({question,role,accepted}:{question:Question;role
  const createdAt=timeParts?t(`qa01.time.${timeParts[2]==='분'?'minutesAgo':timeParts[2]==='시간'?'hoursAgo':'daysAgo'}`,{count:Number(timeParts[1])}):question.createdAt==='어제'?t('qa01.time.yesterday'):question.createdAt==='방금 전'?t('qa01.time.justNow'):question.createdAt;
 
  return <Link to={`/qna/${question.id}`} className="qa01-card my02-card">
-  <div className="qa01-card-tags"><span className="qa01-tag">{category}</span><span className="qa01-translation-tag"><img src={qa01SparkIcon} alt=""/><span>{t('qa01.card.aiTranslation')}</span></span><span className="my02-tag-spacer"/>{accepted&&<span className="my02-accepted-tag">{t('myActivity.accepted')}</span>}</div>
-  <h2 className="qa01-question-title"><span>{t('myActivity.questionPrefix')}</span> {role==='local'?question.translation:question.title}</h2>
+  <div className="qa01-card-tags"><span className="qa01-tag">{category}</span>{!question.translationStale&&question.translationStatus!=='pending'&&<span className="qa01-translation-tag"><img src={qa01SparkIcon} alt=""/><span>{t('qa01.card.aiTranslation')}</span></span>}<span className="my02-tag-spacer"/>{accepted&&<span className="my02-accepted-tag">{t('myActivity.accepted')}</span>}</div>
+  <h2 className="qa01-question-title"><span>{t('myActivity.questionPrefix')}</span> {role==='local'&&!question.translationStale&&question.translationStatus!=='pending'?question.translation:question.title}</h2>
   <div className="qa01-card-info my02-card-info"><span>{category} · {createdAt} · {t('myActivity.answerCount',{count:question.answers.length})}</span></div>
  </Link>;
 }

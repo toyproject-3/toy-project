@@ -44,6 +44,14 @@
   color: #191919;
 }
 
+.qa02-answer-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .qa02-reaction-button {
   padding: 0;
   border: 0;

@@ -3,6 +3,7 @@ import {useLocation,useNavigate} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
 import chatbotAvatar from './assets/figma/cb01-ai-profile.png';
 import backIcon from './assets/figma/cb01-back.svg';
+import libraryArrowIcon from './assets/figma/cb02-library-arrow.svg';
 import sendIcon from './assets/figma/cb01-send.svg';
 import './cb01.css';
 
@@ -16,8 +17,8 @@ type Props={
 
 const suggestionKeys=[
  'chatbot.suggestions.libraryLaptop',
- 'chatbot.suggestions.courseChange',
- 'chatbot.suggestions.registrationCard'
+ 'chatbot.suggestions.librarySeatReservation',
+ 'chatbot.suggestions.readingRoomClosing'
 ] as const;
 
 export default function ChatbotStartPage({value,userName,sending,onChange,onSubmit}:Props){
@@ -43,7 +44,7 @@ export default function ChatbotStartPage({value,userName,sending,onChange,onSubm
    <strong>{t('chatbot.title')}</strong>
    <span className="cb01-header-spacer" aria-hidden="true"/>
   </header>
-  <section className="cb01-conversation" aria-label={t('chatbot.title')}>
+  <section className="cb01-conversation cb01-start-conversation" aria-label={t('chatbot.title')}>
    <div className="cb01-message-row">
     <img className="cb01-avatar" src={chatbotAvatar} alt=""/>
     <div className="cb01-message-content">
@@ -55,8 +56,15 @@ export default function ChatbotStartPage({value,userName,sending,onChange,onSubm
     </div>
    </div>
    <div className="cb01-suggestions">
-    <p>{t('chatbot.suggestionHeading')}</p>
-    {suggestionKeys.map(key=><button type="button" className="cb01-suggestion" key={key} onClick={()=>onChange(t(key))}>{t(key)}</button>)}
+    <div className="cb01-suggestion-box">
+     <p>{t('chatbot.suggestionHeading')}</p>
+     <div className="cb01-suggestion-list">
+      {suggestionKeys.map(key=><button type="button" className="cb01-suggestion" key={key} disabled={sending} onClick={()=>onSubmit(t(key))}>
+       <span className="cb01-suggestion-label">{t(key)}</span>
+       <img className="cb01-suggestion-arrow" src={libraryArrowIcon} alt=""/>
+      </button>)}
+     </div>
+    </div>
    </div>
    <p className="cb01-notice">{t('chatbot.notice')}</p>
   </section>

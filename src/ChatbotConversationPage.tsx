@@ -14,12 +14,13 @@ type Props={
  messages:ChatbotMessage[];
  value:string;
  sending:boolean;
- error:string;
  onChange:(value:string)=>void;
  onSubmit:(question:string)=>void;
+ onRetry:(messageId:number)=>void;
+ onAskInQna:(question:string)=>void;
 };
 
-export default function ChatbotConversationPage({messages,value,sending,error,onChange,onSubmit}:Props){
+export default function ChatbotConversationPage({messages,value,sending,onChange,onSubmit,onRetry,onAskInQna}:Props){
  const {t}=useTranslation();
  const location=useLocation();
  const navigate=useNavigate();
@@ -27,7 +28,7 @@ export default function ChatbotConversationPage({messages,value,sending,error,on
  useEffect(()=>{
   const element=conversation.current;
   if(element)element.scrollTo({top:element.scrollHeight,behavior:'smooth'});
- },[messages,sending,error]);
+ },[messages,sending]);
  const handleSubmit=(event:FormEvent<HTMLFormElement>)=>{
   event.preventDefault();
   const question=value.trim();
@@ -55,13 +56,14 @@ export default function ChatbotConversationPage({messages,value,sending,error,on
       <div className="cb01-message-content">
        <strong className="cb01-name">{t('chatbot.title')}</strong>
        <div className="cb02-ai-bubble">
-        {message.isMockResponse&&<strong className="cb02-mock-label">{t('chatbot.mockLabel')}</strong>}
-        <p>{message.text}</p>
-        {message.showLibraryRulesLink&&<Link className="cb02-library-link" to="/library/rules">{t('chatbot.viewLibraryRules')}<img src={libraryArrowIcon} alt=""/></Link>}
+        {message.status==='unanswerable'
+         ?<><p role="status">{t('chatbot.unanswerable')}</p><button type="button" className="cb02-library-link" disabled={sending} onClick={()=>onAskInQna(message.requestText??'')}>{t('chatbot.askInQna')}<img src={libraryArrowIcon} alt=""/></button></>
+         :message.status==='error'
+          ?<><p role="alert">{t('chatbot.responseError')}</p><button type="button" className="cb02-library-link" disabled={sending} onClick={()=>onRetry(message.id)}>{t('chatbot.retry')}<img src={libraryArrowIcon} alt=""/></button></>
+          :<>{message.isMockResponse&&<strong className="cb02-mock-label">{t('chatbot.mockLabel')}</strong>}<p>{message.text}</p>{message.showLibraryRulesLink&&<><strong className="cb02-source-label">{t('chatbot.sourceLabel')}</strong><Link className="cb02-library-link" to="/library/rules">{t('chatbot.viewLibraryRules')}<img src={libraryArrowIcon} alt=""/></Link></>}</>}
        </div>
       </div>
      </div>)}
-   {error&&<p className="cb02-error" role="alert">{error}</p>}
   </section>
   <form className="cb01-composer" onSubmit={handleSubmit} aria-busy={sending}>
    <input

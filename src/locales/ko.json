@@ -75,9 +75,9 @@
     "welcomeSecond": "성신여대 생활에 대해 궁금한 점을 물어보세요.",
     "suggestionHeading": "이런 걸 물어볼 수 있어요",
     "suggestions": {
-      "libraryLaptop": "도서관에서 노트북을 사용할 수 있는 곳",
-      "courseChange": "수강 정정 기간은 언제인가요?",
-      "registrationCard": "외국인등록증은 어디서 갱신하나요?"
+      "libraryLaptop": "도서관에서 노트북을 사용할 수 있는 곳은 어디인가요?",
+      "librarySeatReservation": "도서관 좌석은 어떻게 예약하나요?",
+      "readingRoomClosing": "열람실은 몇 시에 문을 닫나요?"
     },
     "notice": "AI 답변은 틀릴 수 있어요. 중요한 내용은 학교 공지를 꼭 확인하세요.",
     "inputLabel": "질문 입력",
@@ -85,8 +85,12 @@
     "send": "질문 보내기",
     "mockLabel": "테스트용 응답",
     "mockReply": "현재 AI 답변 기능을 준비 중이에요. 정확한 정보는 학교 공식 안내를 확인해 주세요.",
+    "sourceLabel": "출처",
     "viewLibraryRules": "도서관 이용 규칙 보기",
-    "responseError": "테스트 응답을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."
+    "unanswerable": "이 질문은 아직 답하기 어려워요. QnA에 물어보면 재학생이 답해줘요",
+    "askInQna": "QnA에 질문하기",
+    "responseError": "답변을 불러오지 못했어요. 잠시 후 다시 시도해주세요",
+    "retry": "다시 시도"
   },
   "library": {
     "title": "성신 도서관",
@@ -514,6 +518,7 @@
     },
     "card": {
       "aiTranslation": "AI 번역",
+      "translationPending": "번역 준비 중",
       "noAnswer": "아직 답변이 없어요. 첫 답변을 기다리는 중이에요!",
       "answers_one": "답변 {{count}}개",
       "answers_other": "답변 {{count}}개",
@@ -550,6 +555,20 @@
     "adopt": "채택",
     "adoptedBadge": "채택된 답변",
     "cancel": "취소",
+    "actions": {
+      "menuTitle": "게시물 옵션",
+      "moreOptions": "더보기",
+      "edit": "수정하기",
+      "editUnavailable": "수정할 수 없거나 이미 변경된 항목이에요.",
+      "delete": "삭제하기",
+      "questionDeleteTitle": "질문을 삭제할까요?",
+      "answerDeleteTitle": "답변을 삭제할까요?",
+      "deleteWarning": "삭제하면 되돌릴 수 없어요",
+      "confirmDelete": "삭제",
+      "questionDeleteSuccess": "질문을 삭제했어요.",
+      "answerDeleteSuccess": "답변을 삭제했어요.",
+      "deleteUnavailable": "삭제할 수 없거나 이미 삭제된 항목이에요."
+    },
     "culture": {
       "title": "문화 설명",
       "close": "문화 설명 닫기",
@@ -565,15 +584,20 @@
   },
   "qa04": {
     "title": "답변 작성",
+    "editTitle": "답변 수정",
     "questionBy": "외국인 학생 {{name}}의 질문",
     "answerLabel": "답변",
     "answerPlaceholder": "답변을 입력하세요",
     "characterCount": "{{count}} / 최소 {{min}}자",
     "translationNote": "질문자 언어({{language}})로 자동 번역돼요",
-    "submit": "등록"
+    "editTranslationNote": "수정 후에는 입력한 원문 답변이 표시돼요.",
+    "submit": "등록",
+    "saveChanges": "저장",
+    "editUnavailable": "답변을 수정할 수 없거나 이미 변경된 항목이에요."
   },
   "qa03": {
     "title": "질문 작성",
+    "editTitle": "질문 수정",
     "backToQuestions": "질문 목록으로 돌아가기",
     "category": "카테고리",
     "titleLabel": "제목",
@@ -583,7 +607,10 @@
     "titleCount": "{{count}} / 최대 {{max}}자",
     "bodyCount": "{{count}} / 최소 {{min}}자",
     "languageNotice": "모국어로 편하게 쓰면 한국어로 번역돼요",
+    "editTranslationNotice": "수정한 원문이 저장되며 기존 번역 대신 표시돼요.",
     "previewButton": "번역 미리보기",
+    "saveChanges": "저장",
+    "editUnavailable": "질문을 수정할 수 없거나 이미 변경된 항목이에요.",
     "preview": {
       "title": "번역 미리보기",
       "confirmTitle": "번역을 확인해주세요",
@@ -601,6 +628,13 @@
       "titleSecond": "한국어로 번역하고 있어요",
       "progress": "번역 진행 중",
       "cancel": "취소"
+    },
+    "failure": {
+      "title": "번역하지 못했어요",
+      "description": "잠시 후 다시 시도하거나 원문으로 등록할 수 있어요",
+      "notice": "번역에 실패했어요. 원문 그대로 등록하고, 번역은 준비되면 자동으로 보여드려요",
+      "retry": "다시 시도",
+      "registerOriginal": "원문으로 등록"
     },
     "complete": {
       "title": "질문이 등록됐어요!",

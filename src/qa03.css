@@ -263,6 +263,18 @@
   cursor: not-allowed;
 }
 
+.qa03-edit-error {
+  position: absolute;
+  right: 20px;
+  bottom: 100px;
+  left: 20px;
+  margin: 0;
+  color: #d34a3d;
+  font-size: 13px;
+  line-height: 19px;
+  text-align: center;
+}
+
 .qa03-home-indicator {
   position: absolute;
   z-index: 4;
@@ -303,6 +315,81 @@
   font-size: 14px;
   letter-spacing: -0.28px;
   line-height: 21px;
+}
+
+.qa03-failure-heading {
+  margin: 16px 0 24px;
+}
+
+.qa03-failure-heading h1 {
+  margin: 0;
+  color: #191919;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.44px;
+  line-height: 32px;
+}
+
+.qa03-failure-heading p {
+  margin: 10px 0 0;
+  color: #868692;
+  font-size: 15px;
+  letter-spacing: -0.3px;
+  line-height: 23px;
+}
+
+.qa03-failure-card {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  overflow-wrap: anywhere;
+  border-radius: 14px;
+  background: #f7f7fa;
+}
+
+.qa03-failure-label {
+  color: #868692;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.24px;
+  line-height: 17px;
+}
+
+.qa03-failure-card > strong {
+  color: #5e5e68;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.32px;
+  line-height: 24px;
+}
+
+.qa03-failure-card > p {
+  margin: 0;
+  color: #868692;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: -0.28px;
+  line-height: 21px;
+  white-space: pre-wrap;
+}
+
+.qa03-failure-notice {
+  margin-top: 12px;
+  padding: 18px;
+  border-radius: 14px;
+  background: #fff5e8;
+}
+
+.qa03-failure-notice p {
+  margin: 0;
+  color: #956014;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: -0.3px;
+  line-height: 23px;
+  overflow-wrap: anywhere;
 }
 
 .qa03-preview-cards {
@@ -435,6 +522,12 @@
 .qa03-flow-button.secondary {
   background: #fff;
   color: #6b36e8;
+}
+
+.qa03-failure-button.secondary {
+  border-color: transparent;
+  background: #f1f1f5;
+  color: #5e5e68;
 }
 
 .qa03-loading-content,

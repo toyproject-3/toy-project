@@ -46,6 +46,13 @@
   line-height: 1.4;
 }
 
+.cb02-source-label {
+  color: #868692;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
 .cb02-ai-bubble p {
   width: 100%;
   margin: 0;
@@ -62,12 +69,21 @@
   align-items: center;
   gap: 4px;
   padding: 8px 12px;
+  border: 0;
   border-radius: 10px;
   background: #fff;
   color: #6b36e8;
   font-size: 13px;
   font-weight: 700;
   line-height: 1.45;
+  font-family: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cb02-library-link:focus-visible {
+  outline: 2px solid #6b36e8;
+  outline-offset: 2px;
 }
 
 .cb02-library-link img {
@@ -75,13 +91,6 @@
   width: 14px;
   height: 14px;
   flex: 0 0 14px;
-}
-
-.cb02-error {
-  margin: 0;
-  color: #c95362;
-  font-size: 12px;
-  line-height: 1.45;
 }
 
 .cb01-input:disabled,
