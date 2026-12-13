@@ -38,7 +38,13 @@ ERROR_MESSAGES = {
     "AI_RATE_LIMIT": "잠시 후 다시 물어봐 주세요",
     "AI_BAD_OUTPUT": "답변 형식에 문제가 생겼어요",
     "AI_BLOCKED": "답변할 수 없는 내용이에요",
-    "AI_NOT_CONFIGURED": "AI 설정(키·권한·모델 이름)을 확인해 주세요",
+    "AI_NOT_CONFIGURED": "AI 설정(키·권한·모델 이름)을 확인해 주세요",  # 사용자에게는 보여주지 않는 로그용 문구
+}
+
+# 답을 못 찾았을 때 문구 (피그마 CB-02 답변불가 화면과 같아요). Gemini가 만들지 않고 항상 이 문구를 써요
+NOT_FOUND_MESSAGES = {
+    "ko": "이 질문은 아직 답하기 어려워요.\nQnA에 물어보면 재학생이 답해줘요.",
+    "en": "I can't answer this question yet.\nIf you ask on QnA, a Sungshin student will answer.",
 }
 
 # 안전 필터에 걸렸을 때 Gemini가 주는 종료 이유들
@@ -81,9 +87,7 @@ def build_system_prompt(knowledge: list[dict] = KNOWLEDGE) -> str:
 규칙
 1. 아래 <docs> 안의 학교 자료에 있는 내용으로만 답해. 자료에 없는 기간, 장소, 방법, 숫자는 절대 추측하지 마.
 2. 답할 수 있으면 status를 "answered"로 하고, 2~4문장으로 친절하고 짧게 답해.
-3. 자료로 답할 수 없으면 status를 "not_found"로 하고 sources는 빈 배열로 해. answer에는 이렇게 안내해.
-   - ko: "아직 제가 가진 자료에는 없는 내용이에요.\\nQnA에 질문을 남기면 재학생 선배가 답해줄 거예요."
-   - en: "I don't have information about that yet.\\nIf you post your question on QnA, a Sungshin student will answer it."
+3. 자료로 답할 수 없으면 status를 "not_found"로 하고 sources는 빈 배열로 해. answer에는 "not_found"라고만 써. (앱이 정해진 안내 문구로 바꿔요)
 4. 답변 언어는 ko(한국어) 또는 en(영어)만 써. "답변 언어"가 ko나 en이면 그 언어로 써. auto면 한국어 질문은 ko, 그 밖의 언어(영어, 중국어, 몽골어 등) 질문은 en으로 쓰고, lang에 그 코드를 넣어.
 5. 한국어는 "~해요"체로, 영어는 쉽고 짧은 문장으로 써. 문장마다 줄바꿈(\\n)을 넣어. 마크다운, 목록 기호, 이모지는 쓰지 마.
 6. sources에는 답의 근거가 된 doc의 page 값을 최대 {MAX_SOURCES}개 넣어. 목록에 없는 값은 만들지 마.
@@ -118,6 +122,7 @@ def _page_sources(page_ids: list[str]) -> list[dict]:
 
 def _error(code: str, retryable: bool, related_pages: list[str] | None = None, detail: str = "") -> dict:
     result: dict[str, Any] = {
+        "status": "error",
         "error": {"code": code, "message": ERROR_MESSAGES[code], "retryable": retryable},
         "sources": _page_sources(related_pages or []),
     }
@@ -150,6 +155,8 @@ def _parse_model_output(text: str | None, lang: str | None) -> dict:
     if out_lang not in LANGS:
         out_lang = "en"
     answer = "\n".join(line.strip() for line in answer.strip().splitlines() if line.strip())
+    if status == "not_found":
+        answer = NOT_FOUND_MESSAGES[out_lang]  # 디자인과 같은 고정 문구
 
     pages: list[str] = []
     if status == "answered":
@@ -226,6 +233,12 @@ def _call_gemini(client, message: str, lang: str | None, history: list[dict]):
     )
 
 
+def _is_key_problem(e) -> bool:
+    """키를 잘못 넣으면 Gemini가 400과 함께 'API key not valid'(API_KEY_INVALID)를 줘요."""
+    text = f"{getattr(e, 'message', '')} {e}".lower()
+    return "api key" in text or "api_key_invalid" in text
+
+
 def _is_network_problem(e: Exception) -> bool:
     """시간 초과·연결 오류인지 확인해요. SDK가 쓰는 HTTP 라이브러리가 바뀌어도 동작하게 이름으로 봐요."""
     names = " ".join(cls.__name__ for cls in type(e).__mro__)
@@ -250,8 +263,9 @@ def _is_blocked(response) -> bool:
 def chat_answer(message: str, lang: str | None = None, history: list | None = None, client=None) -> dict:
     """질문 하나에 답해요.
 
+    항상 status가 있어요: "answered" | "not_found" | "error"
     성공: {"status", "lang", "answer", "sources"}
-    실패: {"error": {"code", "message", "retryable"}, "sources"}
+    실패: {"status": "error", "error": {"code", "message", "retryable"}, "sources"}
     client를 넘기지 않으면 GEMINI_API_KEY로 새로 만들어요. (테스트에서는 가짜 client를 넘겨요)
     """
     # 1. 입력 확인
@@ -282,7 +296,7 @@ def chat_answer(message: str, lang: str | None = None, history: list | None = No
                 return _error("AI_RATE_LIMIT", retryable=True, related_pages=related, detail=str(e))
             if e.code in (408, 500, 502, 503, 504):
                 return _error("AI_TIMEOUT", retryable=True, related_pages=related, detail=str(e))
-            if e.code in (401, 403, 404):  # 키 권한, 무료 사용 불가, 없어진 모델 이름 → 설정 문제
+            if e.code in (401, 403, 404) or _is_key_problem(e):  # 잘못된 키, 키 권한, 무료 사용 불가, 없어진 모델 → 설정 문제
                 return _error("AI_NOT_CONFIGURED", retryable=False, related_pages=related, detail=str(e))
             return _error("AI_BAD_OUTPUT", retryable=False, related_pages=related, detail=str(e))
         except Exception as e:  # 시간 초과, 인터넷 연결 끊김 등
