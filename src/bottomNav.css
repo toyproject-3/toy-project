@@ -1,0 +1,77 @@
+.app-shell .bottom-nav {
+  position: fixed;
+  z-index: 10;
+  bottom: 0;
+  left: 50%;
+  display: flex;
+  width: 100%;
+  max-width: inherit;
+  height: calc(84px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  align-items: flex-start;
+  padding: 8px 8px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid #eeeef2;
+  background: #fff;
+}
+
+.app-shell .bottom-nav a {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: #868692;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: -0.22px;
+  line-height: 14px;
+}
+
+.app-shell .bottom-nav a.active {
+  color: #6b36e8;
+  font-weight: 700;
+}
+
+.app-shell .bottom-nav-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  background-color: currentColor;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+.app-shell .bottom-nav-label {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-shell .bottom-nav::after {
+  position: absolute;
+  bottom: calc(7px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  width: 134px;
+  height: 5px;
+  transform: translateX(-50%);
+  border-radius: 3px;
+  background: #191919;
+  content: '';
+  pointer-events: none;
+}
+
+@media (min-width: 600px) {
+  .app-shell .bottom-nav {
+    border-radius: 0 0 20px 20px;
+  }
+}
