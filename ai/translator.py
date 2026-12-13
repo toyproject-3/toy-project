@@ -45,20 +45,22 @@ RESPONSE_SCHEMA = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
 
 
 def _load_dictionary():
-    """dictionary.csv 를 (term, meaning, 매칭용 정규식, handling) 목록으로 읽는다."""
+    """dictionary.csv 를 (term, meaning, 매칭용 정규식, handling, zh 표기, mn 표기) 목록으로 읽는다."""
     entries = []
     with open(DICT_PATH, encoding="utf-8-sig", newline="") as f:
         for row in csv.DictReader(f):
             term = row["term"].strip()
             meaning = row["meaning"].strip()
             handling = row["handling"].strip()
+            term_zh = (row.get("term_zh") or "").strip()
+            term_mn = (row.get("term_mn") or "").strip()
             if "○" in term:
                 # "갓○○" → "갓" 뒤에 한글이 1자 이상 붙은 패턴
                 prefix = term.split("○")[0]
                 pattern = re.compile(re.escape(prefix) + r"[가-힣]+")
             else:
                 pattern = re.compile(re.escape(term), re.IGNORECASE)
-            entries.append((term, meaning, pattern, handling))
+            entries.append((term, meaning, pattern, handling, term_zh, term_mn))
     return entries
 
 
@@ -148,8 +150,12 @@ def mask_personal_info(text):
 # 3. 사전 매칭
 # ---------------------------------------------------------------
 def build_dictionary_text(text):
-    """글에 실제로 나온 용어만 '용어 | 뜻' 줄로 만든다."""
-    lines = [f"{term} | {meaning}" for term, meaning, pattern, _ in DICTIONARY if pattern.search(text)]
+    """글에 실제로 나온 용어만 '용어 | 뜻 | zh 표기 | mn 표기' 줄로 만든다. 표기가 없으면 '-'."""
+    lines = [
+        f"{term} | {meaning} | {term_zh or '-'} | {term_mn or '-'}"
+        for term, meaning, pattern, _handling, term_zh, term_mn in DICTIONARY
+        if pattern.search(text)
+    ]
     return "\n".join(lines) if lines else "(해당 없음)"
 
 
@@ -308,7 +314,7 @@ def _is_note_term(original):
     original = (original or "").strip()
     if not original:
         return False
-    for term, _meaning, pattern, handling in DICTIONARY:
+    for term, _meaning, pattern, handling, _zh, _mn in DICTIONARY:
         if handling != NOTE_HANDLING:
             continue
         if "○" in term:

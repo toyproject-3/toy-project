@@ -93,7 +93,9 @@ else:
 
 1. 입력 검사 (실패 → `INVALID_INPUT`)
 2. 개인정보 가리기: 전화번호(010-1234-5678 등), 6자리-7자리 번호(주민 · 외국인등록번호) → `[가림]`
-3. 사전 매칭: 글에 나온 용어만 `용어 | 뜻` 으로 지시문에 넣음. `갓○○` 는 "갓 + 한글" 패턴. 없으면 `(해당 없음)`
+3. 사전 매칭: 글에 나온 용어만 `용어 | 뜻 | zh 표기 | mn 표기` 로 지시문에 넣음 (표기가 없으면 `-`). `갓○○` 는 "갓 + 한글" 패턴. 없으면 `(해당 없음)`
+   - `dictionary.csv` 열: `term, category, meaning, handling, term_zh, term_mn, verified`
+   - `term_zh` · `term_mn` 은 초안이며 `verified=false` 는 아직 원어민 검수 전이라는 뜻
 4. Gemini 호출: temperature 0.2 · max_output_tokens 4096 · thinking 최저 · 도구 없음 · 10초 제한
 5. 결과 정리
    - JSON 이 깨지면 1번 다시 시도, 또 실패하면 `AI_BAD_OUTPUT`
