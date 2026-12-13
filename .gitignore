@@ -10,3 +10,6 @@ dist/
 ai/tests/results/
 __pycache__/
 .venv/
+
+# 개인 작업 메모 (팀 저장소에 올리지 않음)
+ai/CLAUDE_CODE_PROMPT.md

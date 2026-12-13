@@ -28,6 +28,7 @@
 - 이런 경우에는 notes를 달지 마:
   · 번역문에서 이미 뜻을 풀어 썼을 때 (예: 꿀강을 "easy to get a good grade"로 번역했으면 notes 없음)
   · drop, portal, open-book, absolute grading처럼 외국 대학생도 아는 일반 용어
+  · 건물·시설 이름 (Sujeong Hall, Sungshin Hall, Central Library 등). "Hall", "Library"만 봐도 학교 건물인 걸 알 수 있어
 - 이런 경우에만 notes를 달아:
   · 성신여대 전용 이름이나 장소, 앱 (명수스벅, 3단언덕, 블럭제, Smart Campus 등)
   · 한국 대학 특유의 문화라 풀어 써도 배경 설명이 필요한 것 (녹음본 구해요, 과잠 등)
