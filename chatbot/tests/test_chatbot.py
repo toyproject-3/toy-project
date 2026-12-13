@@ -74,6 +74,13 @@ def test_not_found_has_no_sources():
     r = chatbot.chat_answer("Where do I renew my alien registration card?", lang="en", client=client)
     assert r["status"] == "not_found"
     assert r["sources"] == []
+    assert r["answer"] == chatbot.NOT_FOUND_MESSAGES["en"]
+
+
+def test_not_found_korean_uses_design_copy():
+    client = FakeClient(reply({"status": "not_found", "lang": "ko", "answer": "not_found", "sources": []}))
+    r = chatbot.chat_answer("기숙사 신청은 어떻게 해요?", lang=None, client=client)
+    assert r["answer"] == "이 질문은 아직 답하기 어려워요.\nQnA에 물어보면 재학생이 답해줘요."
 
 
 def test_auto_language_uses_model_lang():
@@ -133,6 +140,7 @@ def test_bad_json_twice_gives_bad_output_with_related_pages():
 def test_rate_limit_keeps_related_page_cards():
     err = errors.APIError(429, {"error": {"message": "quota", "status": "RESOURCE_EXHAUSTED"}})
     r = chatbot.chat_answer("Where can I use my laptop in the library?", lang="en", client=FakeClient(err))
+    assert r["status"] == "error"
     assert r["error"] == {"code": "AI_RATE_LIMIT", "message": chatbot.ERROR_MESSAGES["AI_RATE_LIMIT"],
                           "retryable": True, "detail": r["error"]["detail"]}
     assert r["sources"][0]["page"] == "library_rules"
@@ -161,6 +169,26 @@ def test_server_error_is_retryable():
     err = errors.APIError(503, {"error": {"message": "overloaded", "status": "UNAVAILABLE"}})
     r = chatbot.chat_answer("hello", client=FakeClient(err))
     assert r["error"]["code"] == "AI_TIMEOUT"
+
+
+def test_wrong_api_key_is_not_configured():
+    err = errors.APIError(400, {"error": {"code": 400, "message": "API key not valid. Please pass a valid API key.",
+                                          "status": "INVALID_ARGUMENT", "details": [{"reason": "API_KEY_INVALID"}]}})
+    r = chatbot.chat_answer("도서관 노트북", client=FakeClient(err))
+    assert r["status"] == "error"
+    assert r["error"]["code"] == "AI_NOT_CONFIGURED" and r["error"]["retryable"] is False
+
+
+def test_other_bad_request_is_bad_output():
+    err = errors.APIError(400, {"error": {"code": 400, "message": "Invalid JSON schema", "status": "INVALID_ARGUMENT"}})
+    r = chatbot.chat_answer("도서관 노트북", client=FakeClient(err))
+    assert r["error"]["code"] == "AI_BAD_OUTPUT"
+
+
+def test_every_response_has_status():
+    ok = chatbot.chat_answer("도서관", client=FakeClient(reply({"status": "answered", "lang": "ko", "answer": "네.", "sources": []})))
+    bad = chatbot.chat_answer("", client=FakeClient())
+    assert ok["status"] == "answered" and bad["status"] == "error"
 
 
 @pytest.mark.parametrize("code,status", [(403, "PERMISSION_DENIED"), (404, "NOT_FOUND")])
