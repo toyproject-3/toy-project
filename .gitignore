@@ -1,0 +1,7 @@
+# AI 번역 (ai/)
+.env
+ai/.env
+.venv/
+ai/tests/results/
+__pycache__/
+ai/CLAUDE_CODE_PROMPT.md
