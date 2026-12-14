@@ -5,7 +5,6 @@ import com.sungshin.guide.domain.chatbot.dto.ChatResponse;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,9 +16,10 @@ import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 
 /**
- * 챗봇 AI 서버 호출 (app.ai.mode=http). [임시] 챗봇 담당 명세 확정 전 가정:
- *  POST {base-url}/chat  { message, language, history: [{role, content}] }
- *  → { reply, sources: [{title, url}], status: "answered" | "no_answer" }
+ * 챗봇 AI 호출 (app.ai.mode=http). ai/server.py의 POST /chat → chat_answer(message, lang, history)
+ *  요청: { message, lang, history: [{role, content}] (최근 8개) }
+ *  응답: { status: answered|not_found, lang, answer, sources: [{type, page}] }
+ *     또는 { status: error, error: {code, message, retryable} }
  */
 @Component
 @ConditionalOnProperty(name = "app.ai.mode", havingValue = "http")
@@ -29,28 +29,43 @@ public class HttpChatbotClient implements ChatbotClient {
 
     public HttpChatbotClient(@Value("${app.ai.chatbot-base-url:${app.ai.base-url}}") String baseUrl,
                              @Value("${app.ai.timeout-seconds:10}") int timeoutSeconds) {
-        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(
-                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build());
+        // uvicorn(파이썬 서버)은 HTTP/2 업그레이드를 지원하지 않아서 HTTP/1.1로 고정
+        HttpClient httpClient = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
+                .connectTimeout(Duration.ofSeconds(3)).build();
+        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
         factory.setReadTimeout(Duration.ofSeconds(timeoutSeconds));
         this.restClient = RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
     }
 
     @Override
-    public Result chat(ChatRequest request) {
-        Map<String, Object> body = new HashMap<>();
-        body.put("message", request.message());
-        body.put("language", request.language());
-        body.put("history", request.history() == null ? List.of() : request.history());
+    public ChatResponse chat(ChatRequest request) {
+        List<Map<String, String>> history = request.recentHistory().stream()
+                .map(h -> Map.of("role", h.role(), "content", h.content())).toList();
+        Map<String, Object> body = Map.of(
+                "message", request.message(),
+                "lang", request.language(),   // BE는 language, AI는 lang
+                "history", history);
 
         JsonNode root = restClient.post().uri("/chat").contentType(MediaType.APPLICATION_JSON)
                 .body(body).retrieve().body(JsonNode.class);
-        if (root == null || !root.hasNonNull("reply")) throw new IllegalStateException("챗봇 응답에 reply가 없습니다.");
+        if (root == null) throw new ChatbotAiException("AI_BAD_OUTPUT", "빈 응답", true);
+
+        String status = root.path("status").asString("");
+        if ("error".equals(status)) {
+            JsonNode err = root.path("error");
+            throw new ChatbotAiException(err.path("code").asString("AI_ERROR"),
+                    err.path("message").asString(""), err.path("retryable").asBoolean(true));
+        }
+        if (!"answered".equals(status) && !"not_found".equals(status)) {
+            throw new ChatbotAiException("AI_BAD_OUTPUT", "알 수 없는 status: " + status, true);
+        }
 
         List<ChatResponse.Source> sources = new ArrayList<>();
         for (JsonNode s : root.path("sources")) {
-            sources.add(new ChatResponse.Source(s.path("title").asString(), s.path("url").asString()));
+            sources.add(new ChatResponse.Source(s.path("type").asString(), s.path("page").asString()));
         }
-        boolean answered = !"no_answer".equals(root.path("status").asString("answered"));
-        return new Result(root.get("reply").asString(), sources, answered);
+        return new ChatResponse(status, root.path("lang").asString(request.language()),
+                root.path("answer").asString(""), sources);
     }
 }

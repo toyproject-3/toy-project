@@ -34,7 +34,9 @@ public class HttpTranslationClient implements TranslationClient {
     public HttpTranslationClient(@Value("${app.ai.base-url}") String baseUrl,
                                  @Value("${app.ai.timeout-seconds:10}") int timeoutSeconds,
                                  JsonMapper jsonMapper) {
-        HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
+        // uvicorn(파이썬 서버)은 HTTP/2 업그레이드를 지원하지 않아서 HTTP/1.1로 고정
+        HttpClient httpClient = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
+                .connectTimeout(Duration.ofSeconds(3)).build();
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
         factory.setReadTimeout(Duration.ofSeconds(timeoutSeconds)); // 10초 넘으면 타임아웃
         this.restClient = RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();

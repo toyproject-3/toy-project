@@ -51,6 +51,7 @@
 | 24 | POST | `/api/translations/preview` | 번역 미리보기 |
 | 25 | POST | `/api/chatbot/messages` | 수룡이 챗봇 |
 
+상세 명세: 노션 API 명세서 / 실행 중인 서버의 `/swagger-ui/index.html`
 
 ## 설계 포인트
 
@@ -78,7 +79,7 @@
 ## DB
 
 테이블 9개: `users`, `question`, `answer`, `comment`, `translation`, `likes`, `question_view`, `notification`, `chat_log`
-스키마: [`schema.sql`](./schema.sql) (상세 설계: https://app.notion.com/p/DB-435380ef0f2f8096b574f5b3fbe4ff4a?source=copy_link)
+스키마: [`schema.sql`](./schema.sql) (상세 설계는 노션 DB 설계 문서)
 
 ## 프로젝트 구조
 
@@ -97,14 +98,37 @@ src/main/java/com/sungshin/guide
     └── chatbot/     챗봇 중계
 ```
 
+## 로컬 실행
+
+1. MySQL 8에서 `schema.sql` 실행 (DB `sungshin_guide`와 테이블 9개 생성)
+2. 환경변수 `DB_PASSWORD` 설정 후 실행
+   ```bash
+   ./gradlew bootRun
+   ```
+3. http://localhost:8080/swagger-ui/index.html 접속 → `02 개발용 로그인`으로 토큰 발급 → Authorize
+
+### AI와 같이 실행 (실제 번역·챗봇)
+
+AI 함수(번역 `translate_content`, 챗봇 `chat_answer`)는 파이썬이라 `ai/server.py`가 HTTP로 열어 줍니다.
+
+```bash
+cd ai
+pip install -r requirements.txt -r chatbot/requirements.txt
+uvicorn server:app --port 8000     # ai/.env의 GEMINI 키 사용 (AI_MOCK=true면 키 없이 가짜 응답)
+```
+그 다음 BE를 `AI_MODE=http`로 실행합니다. AI 서버는 외부에 열지 않고 BE만 호출합니다.
+
 ### 환경변수
 
 | 이름 | 기본값 | 설명 |
 |---|---|---|
+| `DB_URL` | `jdbc:mysql://localhost:3306/sungshin_guide...` | DB 주소 |
 | `DB_USERNAME` | `root` | DB 사용자 |
 | `DB_PASSWORD` | (필수) | DB 비밀번호 |
 | `JWT_SECRET` | 개발용 값 | JWT 서명 키 (32자 이상, 배포 시 필수 변경) |
 | `GOOGLE_CLIENT_ID` | 없음 | Google OAuth Client ID (FE와 동일) |
 | `DEV_LOGIN_ENABLED` | `true` | 개발용 로그인 사용 여부 |
+| `CORS_ORIGINS` | `http://localhost:5173` | 허용할 FE 주소 (쉼표 구분) |
 | `AI_MODE` | `mock` | `mock` 가짜 응답 / `http` AI 서버 호출 |
+| `AI_BASE_URL` | `http://localhost:8000` | AI 서버 주소 |
 | `SHOW_SQL` | `true` | SQL 로그 출력 |
