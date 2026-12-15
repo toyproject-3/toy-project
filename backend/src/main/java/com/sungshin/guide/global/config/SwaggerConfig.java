@@ -26,7 +26,7 @@ public class SwaggerConfig {
     public OpenAPI openAPI() {
         String scheme = "bearerAuth";
         return new OpenAPI()
-                .info(new Info().title("성신 가이드 API").version("v1")
+                .info(new Info().title("수룡이랑 (Suryong-irang) API").version("v1")
                         .description("1) 개발용 로그인으로 accessToken 받기 → 2) Authorize에 토큰 붙여넣기 → 3) API 호출"))
                 .components(new Components().addSecuritySchemes(scheme,
                         new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))

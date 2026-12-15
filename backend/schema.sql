@@ -1,4 +1,4 @@
--- 성신 가이드 DB 스키마 (MySQL 8)
+-- 수룡이랑 DB 스키마 (MySQL 8)
 SET NAMES utf8mb4;
 CREATE DATABASE IF NOT EXISTS sungshin_guide DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE sungshin_guide;

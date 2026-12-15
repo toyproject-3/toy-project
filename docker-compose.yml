@@ -1,4 +1,4 @@
-# 성신 가이드: 서버 한 대(EC2)에 BE + AI + MySQL을 한 번에 띄우는 설정
+# 수룡이랑: 서버 한 대(EC2)에 BE + AI + MySQL을 한 번에 띄우는 설정
 #   실행:  docker compose up -d --build
 #   로그:  docker compose logs -f backend
 #   중지:  docker compose down        (DB 데이터는 mysql-data 볼륨에 남아요)
