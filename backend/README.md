@@ -3,6 +3,15 @@
 성신여대 유학생과 재학생을 잇는 **다국어 Q&A·캠퍼스 가이드** 서비스의 백엔드입니다.
 유학생이 모국어로 질문하면 AI가 번역해 재학생에게 보여주고, 재학생의 한국어 답변은 다시 유학생의 언어로 번역됩니다.
 
+## 문서
+
+| 문서 | 내용 |
+|---|---|
+| [docs/API.md](./docs/API.md) | API 25개 한눈에 보기 + API별 요청·응답·실패 |
+| [docs/ERROR_CODES.md](./docs/ERROR_CODES.md) | 공통 응답 형식, 정책, 오류 코드 전체 |
+| [docs/DB.md](./docs/DB.md) | ERD, 테이블 설명, 설계 이유 |
+| [docs/DEPLOY.md](./docs/DEPLOY.md) | 배포 구성(EC2 + Docker Compose), 환경변수, 트러블슈팅 |
+
 ## 기술 스택
 
 | 구분 | 사용 기술 |
@@ -79,7 +88,7 @@
 ## DB
 
 테이블 9개: `users`, `question`, `answer`, `comment`, `translation`, `likes`, `question_view`, `notification`, `chat_log`
-스키마: [`schema.sql`](./schema.sql) (상세 설계는 노션 DB 설계 문서)
+스키마: [`schema.sql`](./schema.sql) · ERD와 설계 이유: [docs/DB.md](./docs/DB.md)
 
 ## 프로젝트 구조
 
