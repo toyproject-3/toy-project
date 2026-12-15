@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
@@ -24,6 +25,7 @@ import tools.jackson.databind.json.JsonMapper;
  * 실패: { error: { code, message, retryable } }
  * ※ AI 서버 주소·경로가 확정되면 application.yml의 app.ai.base-url과 아래 "/translate"만 맞추면 된다.
  */
+@Slf4j
 @Component
 @ConditionalOnProperty(name = "app.ai.mode", havingValue = "http")
 public class HttpTranslationClient implements TranslationClient {
@@ -43,8 +45,18 @@ public class HttpTranslationClient implements TranslationClient {
         this.jsonMapper = jsonMapper;
     }
 
+    /** 실패하면 원인을 로그에 남기고 그대로 던진다 (호출하는 쪽은 사용자용 오류로 바꿔서 응답) */
     @Override
     public TranslationResult translate(String type, String category, String title, String body, List<String> targetLangs) {
+        try {
+            return callAi(type, category, title, body, targetLangs);
+        } catch (TranslationException e) {
+            log.warn("AI 번역 실패 [{}] code={} retryable={} message={}", type, e.getCode(), e.isRetryable(), e.getMessage());
+            throw e;
+        }
+    }
+
+    private TranslationResult callAi(String type, String category, String title, String body, List<String> targetLangs) {
         Map<String, Object> request = new HashMap<>();
         request.put("type", type);
         request.put("category", category);
@@ -63,7 +75,10 @@ public class HttpTranslationClient implements TranslationClient {
         } catch (RestClientResponseException e) {
             throw toException(e.getResponseBodyAsString(), e.getStatusCode().value());
         } catch (ResourceAccessException e) { // 연결 실패·타임아웃
-            throw new TranslationException("AI_TIMEOUT", e.getMessage(), true);
+            // e.getMessage()만으로는 원인이 "null"로 찍힐 때가 있어서, 진짜 원인 예외의 이름까지 남긴다
+            Throwable cause = e.getMostSpecificCause();
+            throw new TranslationException("AI_TIMEOUT",
+                    "AI 서버 연결 실패: " + cause.getClass().getSimpleName() + " " + cause.getMessage(), true);
         }
         return parse(responseBody);
     }

@@ -46,7 +46,8 @@ public class ChatbotService {
             if ("INVALID_INPUT".equals(e.code())) throw new BusinessException(ErrorCode.INVALID_INPUT);
             throw new BusinessException(ErrorCode.CHATBOT_FAILED, ErrorCode.CHATBOT_FAILED.defaultMessage(), e.retryable());
         } catch (RuntimeException e) {                           // 연결 거부, 타임아웃 등
-            log.warn("챗봇 AI 통신 실패: {}", e.getMessage());
+            Throwable cause = org.springframework.core.NestedExceptionUtils.getMostSpecificCause(e);
+            log.warn("챗봇 AI 통신 실패: {} / 원인: {} {}", e.getMessage(), cause.getClass().getSimpleName(), cause.getMessage());
             saveLog(userId, request, null, ChatLog.FAILED, null, start);
             throw new BusinessException(ErrorCode.CHATBOT_FAILED, ErrorCode.CHATBOT_FAILED.defaultMessage(), true);
         }
