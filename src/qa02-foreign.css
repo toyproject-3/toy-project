@@ -206,9 +206,59 @@
   flex: 1;
 }
 
+.qa02-server-answer-card {
+  border: 0;
+}
+
+.qa02-server-answer-card.accepted {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  margin: 0;
+  padding: 18px;
+  border: 1px solid #6b36e8;
+  border-radius: 14px;
+  background: #f6f3fe;
+  color: inherit;
+  font-size: inherit;
+}
+
+.qa02-server-answer-author strong,
+.qa02-server-answer-card .qa02-answer-text {
+  overflow-wrap: anywhere;
+}
+
+.qa02-server-answer-author strong {
+  white-space: normal;
+}
+
 .qa02-server-answer-reaction {
   margin-left: auto;
-  cursor: default;
+}
+
+.qa02-like-active {
+  color: #6b36e8;
+}
+
+.qa02-like-active img {
+  filter: brightness(0) saturate(100%) invert(27%) sepia(91%) saturate(3647%) hue-rotate(253deg) brightness(94%) contrast(100%);
+}
+
+.qa02-like-error {
+  margin: 0;
+  color: #d34a3d;
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.qa02-like-error button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #6b36e8;
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
 }
 
 .qa02-exchange-comment-dock {

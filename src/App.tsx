@@ -8,6 +8,7 @@ import {ApiError,clearStoredAuthSession,completeOnboarding,createQuestion,create
 import ChatbotConversationPage from './ChatbotConversationPage';
 import ChatbotStartPage from './ChatbotStartPage';
 import {ServerAnswerPage,ServerQuestionDetail,ServerQuestionList} from './QnaServerPages';
+import Qa01Card from './Qa01QuestionCard';
 import GoogleIdentityButton from './GoogleIdentityButton';
 import {chatbotHistory,type ChatbotMessage} from './chatbot';
 import {libraryInformationVerification} from './libraryVerification';
@@ -46,7 +47,6 @@ import qa02ThumbIcon from './assets/figma/qa02-thumb.svg';
 import qa03SparkIcon from './assets/figma/qa03-spark.svg';
 import qa01BellIcon from './assets/figma/qa01-bell.svg';
 import qa01CheckIcon from './assets/figma/qa01-check.svg';
-import qa01CommentIcon from './assets/figma/qa01-comment.svg';
 import qa01EditIcon from './assets/figma/qa01-edit.svg';
 import qa01HeartIcon from './assets/figma/qa01-heart.svg';
 import qa01MascotSad from './assets/figma/qa01-mascot-sad.png';
@@ -905,12 +905,7 @@ function Qa01QuestionCard({question,role}:{question:Question;role:Role}) {
  const category=categoryKeys[question.category]?t(categoryKeys[question.category]):question.category;
  const timeParts=question.createdAt.match(/^(\d+)(분|시간|일) 전$/);
  const createdAt=timeParts?t(`qa01.time.${timeParts[2]==='분'?'minutesAgo':timeParts[2]==='시간'?'hoursAgo':'daysAgo'}`,{count:Number(timeParts[1])}):question.createdAt==='어제'?t('qa01.time.yesterday'):question.createdAt==='방금 전'?t('qa01.time.justNow'):question.createdAt;
- return <Link to={`/qna/mock/${question.id}`} className={`qa01-card${role==='local'?' qa01-card-student':''}`}>
-   <div className="qa01-card-tags"><span className="qa01-tag">{category}</span>{translationPending?<span className="translation-pending-tag">{t('qa01.card.translationPending')}</span>:showAiTranslation&&<span className="qa01-translation-tag"><img src={qa01SparkIcon} alt=""/><span>{t('qa01.card.aiTranslation')}</span></span>}</div>
-  <h2 className="qa01-question-title"><span>Q.</span> {role==='local'?questionCopy.title:question.title}</h2>
-   <div className={`qa01-answer-preview${answer?'':' unanswered'}`}>{answer?<><span className="qa01-answer-avatar">{answer.author.slice(0,1)}</span><p>{role==='local'?answer.text:answerCopyForLanguage(answer,language)}</p></>:<p>{t('qa01.card.noAnswer')}</p>}</div>
-   <div className="qa01-card-info"><span className="qa01-author-time">{question.author} · {createdAt}</span><span className="qa01-stat" role="img" aria-label={t('qa01.card.answers',{count:question.answers.length})}><img src={qa01CommentIcon} alt=""/><span>{question.answers.length}</span></span><span className="qa01-stat-gap"/><span className="qa01-stat" role="img" aria-label={t('qa01.card.likes',{count:question.likes})}><img src={qa01HeartIcon} alt=""/><span>{question.likes}</span></span></div>
- </Link>;
+ return <Qa01Card to={`/qna/mock/${question.id}`} role={role} category={category} badge={translationPending?<span className="translation-pending-tag">{t('qa01.card.translationPending')}</span>:showAiTranslation&&<span className="qa01-translation-tag"><img src={qa01SparkIcon} alt=""/><span>{t('qa01.card.aiTranslation')}</span></span>} title={role==='local'?questionCopy.title:question.title} preview={answer?{kind:'answer',author:answer.author,body:role==='local'?answer.text:answerCopyForLanguage(answer,language)}:{kind:'unanswered'}} author={question.author} time={createdAt} answerCount={question.answers.length} likeCount={question.likes}/>;
 }
 function Qa03StatusBar(){return <div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div>}
 function Qa03HomeIndicator(){return <div className="qa03-home-indicator" aria-hidden="true"/>}

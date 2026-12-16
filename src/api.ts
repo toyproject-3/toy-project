@@ -13,8 +13,9 @@ export type TranslationStatus='translated'|'same-language'|'pending'|'failed';
 export type QuestionAuthor={id:number;name:string;role:Role};
 export type QuestionSummary={id:number;category:string;author:QuestionAuthor;sourceLanguage:Language;original:{title:string};translated:{title:string}|null;translationStatus:TranslationStatus;likeCount:number;viewCount:number;answerCount:number;acceptedAnswerId:number|null;createdAt:string};
 export type TranslationNote={term:string;original:string;explanation:string;source:string};
-export type QuestionDetail=Omit<QuestionSummary,'original'|'translated'>&{original:{title:string;body:string};translated:{title:string;body:string;notes:TranslationNote[]}|null;isMine?:boolean};
-export type QuestionAnswer={id:number;questionId:number;author:QuestionAuthor;sourceLanguage:Language;original:{body:string};translated:{body:string;notes:TranslationNote[]}|null;translationStatus:TranslationStatus;likeCount:number;isAccepted:boolean;commentCount:number;createdAt:string};
+export type QuestionDetail=Omit<QuestionSummary,'original'|'translated'>&{original:{title:string;body:string};translated:{title:string;body:string;notes:TranslationNote[]}|null;isMine?:boolean;likedByMe:boolean};
+export type QuestionAnswer={id:number;questionId:number;author:QuestionAuthor;sourceLanguage:Language;original:{body:string};translated:{body:string;notes:TranslationNote[]}|null;translationStatus:TranslationStatus;likeCount:number;likedByMe:boolean;isAccepted:boolean;commentCount:number;createdAt:string};
+export type LikeState={likeCount:number;likedByMe:boolean};
 export type QuestionPage={content:QuestionSummary[];page:number;size:number;totalElements:number;hasNext:boolean};
 export type CreateQuestionInput={category:'학사'|'생활'|'수강신청';title:string;body:string};
 export type QuestionPreview={sourceLanguage:Language;status:'translated'|'same-language';translated:{title:string;body:string}|null};
@@ -139,6 +140,10 @@ function count(value:unknown):number{
  if(typeof value!=='number'||!Number.isSafeInteger(value)||value<0)throw new ApiError('invalid_response');
  return value;
 }
+function boolean(value:unknown):boolean{
+ if(typeof value!=='boolean')throw new ApiError('invalid_response');
+ return value;
+}
 function identifier(value:unknown):number{
  const id=count(value);
  if(id===0)throw new ApiError('invalid_response');
@@ -198,6 +203,19 @@ export async function createQuestionAnswer(accessToken:string,questionId:number,
  if(identifier(data.questionId)!==questionId)throw new ApiError('invalid_response');
  translationStatus(data.translationStatus);
 }
+export async function acceptQuestionAnswer(accessToken:string,questionId:number,answerId:number):Promise<void>{
+ const data=await requestJson(`/api/questions/${questionId}/accept`,{
+  method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({answerId})
+ },accessToken);
+ if(identifier(data.questionId)!==questionId||identifier(data.acceptedAnswerId)!==answerId)throw new ApiError('invalid_response');
+}
+export async function setLike(accessToken:string,target:'question'|'answer',id:number,liked:boolean):Promise<LikeState>{
+ const path=target==='question'?`/api/questions/${id}/like`:`/api/answers/${id}/like`;
+ const data=await requestJson(path,{method:liked?'POST':'DELETE'},accessToken);
+ const result={likeCount:count(data.likeCount),likedByMe:boolean(data.likedByMe)};
+ if(result.likedByMe!==liked)throw new ApiError('invalid_response');
+ return result;
+}
 export async function getQuestions(accessToken:string,language:Language,options:{page:number;category?:string;answered?:boolean;q?:string}):Promise<QuestionPage>{
  const params=new URLSearchParams({lang:language,page:String(options.page),size:'20'});
  if(options.category)params.set('category',options.category);
@@ -211,14 +229,14 @@ export async function getQuestionDetail(accessToken:string,language:Language,id:
  const data=await requestJson(`/api/questions/${id}?${new URLSearchParams({lang:language})}`,{method:'GET'},accessToken);
  const q=record(data.question),base=summary(q),original=record(q.original),translated=q.translated===null?null:record(q.translated);
  if(base.id!==id||!Array.isArray(data.answers)||(q.isMine!==undefined&&typeof q.isMine!=='boolean'))throw new ApiError('invalid_response');
- const question:QuestionDetail={...base,original:{title:base.original.title,body:text(original.body)},translated:translated?{title:text(translated.title),body:text(translated.body),notes:parseNotes(translated.notes)}:null,isMine:q.isMine};
+ const question:QuestionDetail={...base,original:{title:base.original.title,body:text(original.body)},translated:translated?{title:text(translated.title),body:text(translated.body),notes:parseNotes(translated.notes)}:null,isMine:q.isMine,likedByMe:boolean(q.likedByMe)};
  const answers=data.answers.map((value:unknown):QuestionAnswer=>{
   const a=record(value),originalAnswer=record(a.original),translatedAnswer=a.translated===null?null:record(a.translated);
   if(!isLanguage(a.sourceLanguage)||typeof a.isAccepted!=='boolean')throw new ApiError('invalid_response');
   const questionId=identifier(a.questionId);
   if(questionId!==id)throw new ApiError('invalid_response');
   const notes=translatedAnswer?parseNotes(translatedAnswer.notes):[];
-  return {id:identifier(a.id),questionId,author:author(a.author),sourceLanguage:a.sourceLanguage,original:{body:text(originalAnswer.body)},translated:translatedAnswer?{body:text(translatedAnswer.body),notes}:null,translationStatus:translationStatus(a.translationStatus),likeCount:count(a.likeCount),isAccepted:a.isAccepted,commentCount:count(a.commentCount),createdAt:timestamp(a.createdAt)};
+  return {id:identifier(a.id),questionId,author:author(a.author),sourceLanguage:a.sourceLanguage,original:{body:text(originalAnswer.body)},translated:translatedAnswer?{body:text(translatedAnswer.body),notes}:null,translationStatus:translationStatus(a.translationStatus),likeCount:count(a.likeCount),likedByMe:boolean(a.likedByMe),isAccepted:a.isAccepted,commentCount:count(a.commentCount),createdAt:timestamp(a.createdAt)};
  });
  return {question,answers};
 }

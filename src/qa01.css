@@ -499,6 +499,7 @@
 
 .qa01-question-title {
   margin: 0;
+  overflow-wrap: anywhere;
   color: #191919;
   font-size: 16px;
   font-weight: 700;
@@ -583,6 +584,7 @@
 .qa01-author-time {
   min-width: 0;
   flex: 1;
+  overflow-wrap: anywhere;
 }
 
 .qa01-stat {

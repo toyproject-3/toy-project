@@ -521,8 +521,31 @@
     "confirm": "OK"
   },
   "qnaRead": {
+    "accept": {
+      "loading": "Checking acceptance status…",
+      "forbidden": "You cannot accept an answer to this question.",
+      "invalid": "Please check that this answer belongs to the question.",
+      "notFound": "The question or answer was not found. Check the status again.",
+      "unknown": "Could not confirm the result. Check the status again.",
+      "already": "An answer has already been accepted.",
+      "retry": "No answer is accepted. You can try again.",
+      "syncPending": "The acceptance is not visible yet. Check again.",
+      "refreshFailed": "Could not load the acceptance status. Check again.",
+      "refresh": "Check again"
+    },
     "loading": "Loading questions…",
     "error": "Couldn't load questions. Please try again later.",
+    "likes": {
+      "question": "Question likes: {{count}}",
+      "answer": "Answer likes: {{count}}",
+      "stale": "The like state has changed. Please refresh it.",
+      "notFound": "The question or answer was not found.",
+      "forbidden": "You cannot change this like.",
+      "error": "Couldn't change the like. Please try again.",
+      "unknown": "Couldn't confirm the like change. Please refresh.",
+      "refreshFailed": "Couldn't refresh the like state.",
+      "refresh": "Refresh"
+    },
     "translationFailed": "Translation unavailable",
     "previous": "Previous",
     "next": "Next"

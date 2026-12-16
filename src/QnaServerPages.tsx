@@ -1,14 +1,14 @@
 import {Fragment,useEffect,useRef,useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {Link,useNavigate,useParams} from 'react-router-dom';
-import {ApiError,getQuestionDetail,getQuestions,type QuestionPage,type QuestionSummary,type TranslationNote,type TranslationStatus} from './api';
+import {acceptQuestionAnswer,ApiError,getQuestionDetail,getQuestions,setLike,type QuestionPage,type QuestionSummary,type TranslationNote,type TranslationStatus} from './api';
 import type {Language,Role} from './data';
 import {AnswerEditor} from './StudentAnswerPage';
+import Qa01QuestionCard from './Qa01QuestionCard';
 import Qa02ActionMenu from './Qa02ActionMenu';
 import backIcon from './assets/figma/on02-back.svg';
 import bellIcon from './assets/figma/qa01-bell.svg';
 import checkIcon from './assets/figma/qa01-check.svg';
-import commentIcon from './assets/figma/qa01-comment.svg';
 import editIcon from './assets/figma/qa01-edit.svg';
 import heartIcon from './assets/figma/qa01-heart.svg';
 import mascot from './assets/figma/qa01-mascot-study.png';
@@ -40,12 +40,7 @@ function QuestionCard({question,role}:{question:QuestionSummary;role:Role}){
  const {t}=useTranslation();
  const time=relativeTime(question.createdAt);
  const category=categoryKey(question.category);
- return <Link to={`/qna/${question.id}`} className={`qa01-card${role==='local'?' qa01-card-student':''}`}>
-  <div className="qa01-card-tags"><span className="qa01-tag">{category?t(category):question.category}</span><TranslationBadge status={question.translationStatus}/></div>
-  <h2 className="qa01-question-title"><span>Q.</span> {question.translationStatus==='translated'&&question.translated?question.translated.title:question.original.title}</h2>
-  {question.answerCount===0&&<div className="qa01-answer-preview unanswered"><p>{t('qa01.card.noAnswer')}</p></div>}
-  <div className="qa01-card-info"><span className="qa01-author-time">{question.author.name} · {t(time.key,{count:time.count})}</span><span className="qa01-stat" aria-label={t('qa01.card.answers',{count:question.answerCount})}><img src={commentIcon} alt=""/>{question.answerCount}</span><span className="qa01-stat-gap"/><span className="qa01-stat" aria-label={t('qa01.card.likes',{count:question.likeCount})}><img src={heartIcon} alt=""/>{question.likeCount}</span></div>
- </Link>;
+ return <Qa01QuestionCard to={`/qna/${question.id}`} role={role} category={category?t(category):question.category} badge={<TranslationBadge status={question.translationStatus}/>} title={question.translationStatus==='translated'&&question.translated?question.translated.title:question.original.title} preview={{kind:question.answerCount===0?'unanswered':'unavailable'}} author={question.author.name} time={t(time.key,{count:time.count})} answerCount={question.answerCount} likeCount={question.likeCount}/>;
 }
 
 export function ServerQuestionList({accessToken,language,role,onUnauthorized,search=false}:Props&{search?:boolean}){
@@ -122,29 +117,171 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
  const [state,setState]=useState<LoadState<Awaited<ReturnType<typeof getQuestionDetail>>>>({status:'loading'});
  const [questionOriginal,setQuestionOriginal]=useState(false);
  const [answersOriginal,setAnswersOriginal]=useState(false);
+ const [likeBusy,setLikeBusy]=useState(false);
+ const [likeError,setLikeError]=useState<{message:string;target:'question'|'answer';id:number}|null>(null);
+ const [needsLikeSync,setNeedsLikeSync]=useState(false);
+ const [selectedAnswerId,setSelectedAnswerId]=useState<number|null>(null);
+ const [acceptPendingId,setAcceptPendingId]=useState<number|null>(null);
+ const [acceptOutcome,setAcceptOutcome]=useState<'confirmed'|'unknown'|'conflict'|null>(null);
+ const [acceptError,setAcceptError]=useState<string|null>(null);
+ const [acceptBusy,setAcceptBusy]=useState(false);
+ const likeBusyRef=useRef(false);
+ const likeEpoch=useRef(0);
+ const likeContext=useRef(0);
  useEffect(()=>{
   let active=true;
   let timer:ReturnType<typeof setTimeout>|undefined;
+  likeContext.current+=1;
+  likeEpoch.current+=1;
+  likeBusyRef.current=false;
+  setLikeBusy(false);
+  setNeedsLikeSync(false);
+  setLikeError(null);
+  setSelectedAnswerId(null);
+  setAcceptPendingId(null);
+  setAcceptOutcome(null);
+  setAcceptError(null);
+  setAcceptBusy(false);
   setState({status:'loading'});
   setQuestionOriginal(false);
   setAnswersOriginal(false);
-  if(!Number.isSafeInteger(questionId)||questionId<=0){setState({status:'error',notFound:true});return ()=>{active=false}}
+  if(!Number.isSafeInteger(questionId)||questionId<=0){setState({status:'error',notFound:true});return ()=>{active=false;likeContext.current+=1}}
   const load=()=>{
+   const epoch=likeEpoch.current;
    void getQuestionDetail(accessToken,language,questionId).then(data=>{
     if(!active)return;
+    if(likeBusyRef.current||epoch!==likeEpoch.current){timer=setTimeout(load,3000);return}
     setState({status:'ready',data});
     if(data.question.translationStatus==='pending'||data.answers.some(answer=>answer.translationStatus==='pending'))timer=setTimeout(load,3000);
    }).catch((error:unknown)=>{
     if(!active)return;
+    if(likeBusyRef.current||epoch!==likeEpoch.current){timer=setTimeout(load,3000);return}
     if(error instanceof ApiError&&error.code==='unauthorized'){onUnauthorized('unauthorized');return}
     console.error('Unable to load question detail.',error);
     setState({status:'error',notFound:error instanceof ApiError&&error.status===404});
    });
   };
   load();
-  return ()=>{active=false;if(timer)clearTimeout(timer)};
+  return ()=>{active=false;likeContext.current+=1;if(timer)clearTimeout(timer)};
  },[accessToken,language,questionId,onUnauthorized]);
+ const toggleLike=async(target:'question'|'answer',targetId:number,liked:boolean)=>{
+  if(likeBusyRef.current||needsLikeSync)return;
+  likeBusyRef.current=true;
+  likeEpoch.current+=1;
+  setLikeBusy(true);
+  setLikeError(null);
+  const context=likeContext.current;
+  try{
+   const result=await setLike(accessToken,target,targetId,!liked);
+   if(context!==likeContext.current)return;
+   setState(current=>current.status!=='ready'?current:{status:'ready',data:{
+    ...current.data,
+    question:target==='question'?{...current.data.question,...result}:current.data.question,
+    answers:target==='answer'?current.data.answers.map(answer=>answer.id===targetId?{...answer,...result}:answer):current.data.answers
+   }});
+  }catch(error){
+   if(context!==likeContext.current)return;
+   console.error('Unable to update like.',error);
+   if(error instanceof ApiError&&error.code==='unauthorized'){onUnauthorized('unauthorized');return}
+   let message:string;
+   if(error instanceof ApiError&&(error.status===409||error.serverCode==='LIKE_NOT_FOUND')){setNeedsLikeSync(true);message='qnaRead.likes.stale'}
+   else if(error instanceof ApiError&&error.status===404){setNeedsLikeSync(true);message='qnaRead.likes.notFound'}
+   else if(error instanceof ApiError&&error.status===403)message='qnaRead.likes.forbidden';
+   else if(error instanceof ApiError&&error.status===400)message='qnaRead.likes.error';
+   else{setNeedsLikeSync(true);message='qnaRead.likes.unknown'}
+   setLikeError({message,target,id:targetId});
+  }finally{
+   if(context===likeContext.current){
+    likeEpoch.current+=1;
+    likeBusyRef.current=false;
+    setLikeBusy(false);
+   }
+  }
+ };
+ const syncLikes=async()=>{
+  if(likeBusyRef.current)return;
+  likeBusyRef.current=true;
+  likeEpoch.current+=1;
+  setLikeBusy(true);
+  const context=likeContext.current;
+  try{
+   const data=await getQuestionDetail(accessToken,language,questionId);
+   if(context!==likeContext.current)return;
+   setState({status:'ready',data});
+   setNeedsLikeSync(false);
+   setLikeError(null);
+  }catch(error){
+   if(context!==likeContext.current)return;
+   console.error('Unable to refresh likes.',error);
+   if(error instanceof ApiError&&error.code==='unauthorized'){onUnauthorized('unauthorized');return}
+   setLikeError(current=>current?{...current,message:'qnaRead.likes.refreshFailed'}:current);
+  }finally{
+   if(context===likeContext.current){
+    likeEpoch.current+=1;
+    likeBusyRef.current=false;
+    setLikeBusy(false);
+   }
+  }
+ };
+ const renderLikeError=(target:'question'|'answer',id:number)=>likeError?.target===target&&likeError.id===id&&<p className="qa02-like-error" role="alert">{t(likeError.message)} {needsLikeSync&&<button type="button" disabled={likeBusy} onClick={()=>void syncLikes()}>{t('qnaRead.likes.refresh')}</button>}</p>;
  const question=state.status==='ready'?state.data.question:null;
+ const canAccept=role==='exchange'&&question!==null&&userId!==undefined&&String(userId)===String(question.author.id);
+ const selectedAnswer=state.status==='ready'?state.data.answers.find(answer=>answer.id===selectedAnswerId):undefined;
+ const submitAcceptance=async()=>{
+  if(likeBusyRef.current||!question||!canAccept||!selectedAnswer||(!acceptOutcome&&question.acceptedAnswerId!==null))return;
+  likeBusyRef.current=true;
+  likeEpoch.current+=1;
+  setLikeBusy(true);
+  setAcceptBusy(true);
+  setAcceptError(null);
+  const context=likeContext.current;
+  let outcome=acceptOutcome;
+  try{
+   if(!outcome){
+    setAcceptPendingId(selectedAnswer.id);
+    try{
+     await acceptQuestionAnswer(accessToken,question.id,selectedAnswer.id);
+     outcome='confirmed';
+    }catch(error){
+     if(context!==likeContext.current)return;
+     console.error('Unable to accept answer.',error);
+     if(error instanceof ApiError&&error.code==='unauthorized'){onUnauthorized('unauthorized');return}
+     if(error instanceof ApiError&&error.status===403){setAcceptError('qnaRead.accept.forbidden');return}
+     if(error instanceof ApiError&&error.status===400){setAcceptError('qnaRead.accept.invalid');return}
+     outcome=error instanceof ApiError&&error.status===409?'conflict':'unknown';
+     setAcceptOutcome(outcome);
+     if(outcome==='unknown'){setAcceptError(error instanceof ApiError&&error.status===404?'qnaRead.accept.notFound':'qnaRead.accept.unknown');return}
+    }
+    setAcceptOutcome(outcome);
+   }
+   try{
+    const data=await getQuestionDetail(accessToken,language,question.id);
+    if(context!==likeContext.current)return;
+    setState({status:'ready',data});
+    if(data.question.acceptedAnswerId!==null){
+     setAcceptOutcome(null);
+     if(outcome==='confirmed'&&data.question.acceptedAnswerId===selectedAnswer.id){
+      setSelectedAnswerId(null);
+     }else setAcceptError('qnaRead.accept.already');
+    }else if(outcome==='unknown'){
+     setAcceptOutcome(null);
+     setAcceptError('qnaRead.accept.retry');
+    }else setAcceptError('qnaRead.accept.syncPending');
+   }catch(error){
+    if(context!==likeContext.current)return;
+    console.error('Unable to refresh accepted answer.',error);
+    if(error instanceof ApiError&&error.code==='unauthorized'){onUnauthorized('unauthorized');return}
+    setAcceptError('qnaRead.accept.refreshFailed');
+   }
+  }finally{
+   if(context===likeContext.current){
+    likeEpoch.current+=1;
+    likeBusyRef.current=false;
+    setLikeBusy(false);
+    setAcceptBusy(false);
+   }
+  }
+ };
  const questionCopy=question&&!questionOriginal&&question.translationStatus==='translated'&&question.translated?question.translated:question?.original;
  const category=question?categoryKey(question.category):undefined;
  return <main className={role==='local'?'qa02-student-page':'qa02-exchange-page'}>
@@ -154,20 +291,39 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
     <section className="qa02-question">
      <div className="qa02-question-tags"><TranslationBadge status={question.translationStatus}/>{question.translationStatus==='translated'&&question.translated&&<TranslationToggle original={questionOriginal} onChange={setQuestionOriginal}/>}</div>
      <AnnotatedText content={questionCopy.title} notes={questionCopy===question.translated?question.translated.notes:[]} kind="title"/><AnnotatedText content={questionCopy.body} notes={questionCopy===question.translated?question.translated.notes:[]} kind="question"/>
-     <div className="qa02-reactions"><span className="qa02-question-meta">{question.author.name} · {t(relativeTime(question.createdAt).key,{count:relativeTime(question.createdAt).count})}</span><span className="qa02-reaction"><img src={thumbIcon} alt=""/>{t('qa01.card.likes',{count:question.likeCount})}</span></div>
+     <div className="qa02-reactions"><span className="qa02-question-meta">{question.author.name} · {t(relativeTime(question.createdAt).key,{count:relativeTime(question.createdAt).count})}</span><button type="button" className={`qa02-reaction qa02-reaction-button${question.likedByMe?' qa02-like-active':''}`} aria-pressed={question.likedByMe} aria-label={t('qnaRead.likes.question',{count:question.likeCount})} disabled={likeBusy||needsLikeSync} onClick={()=>void toggleLike('question',question.id,question.likedByMe)}><img src={thumbIcon} alt=""/>{t('qa01.card.likes',{count:question.likeCount})}</button></div>
+     {renderLikeError('question',question.id)}
     </section>
     <div className="qa02-section-divider"/><section className="qa02-answers">
      <div className="qa02-answer-heading"><h2>{t('qa02.answerLabel')} <span>{state.data.answers.length}</span></h2>{state.data.answers.some(answer=>answer.translationStatus==='translated'&&answer.translated)&&<TranslationToggle original={answersOriginal} onChange={setAnswersOriginal}/>}</div>
-     {state.data.answers.map(answer=>{const time=relativeTime(answer.createdAt);return <article className={`qa02-answer-card${role==='exchange'?' qa02-exchange-answer-card':''}${answer.isAccepted?' accepted':''}`} key={answer.id}>
+     {state.data.answers.map(answer=>{const time=relativeTime(answer.createdAt);return <article className={`qa02-answer-card qa02-server-answer-card${role==='exchange'?' qa02-exchange-answer-card':''}${answer.isAccepted?' accepted':''}`} key={answer.id}>
       {answer.isAccepted&&<span className="qa02-accepted-label"><img src={checkIcon} alt=""/>{t('qa02.adoptedBadge')}</span>}
-      <div className="qa02-answer-author qa02-server-answer-author"><span className="qa02-answer-avatar">{answer.author.name.slice(0,1)}</span><div><strong>{t(answer.author.role==='local'?'qa02.studentAuthor':'qa02.exchangeAuthor',{name:answer.author.name})}</strong><span>{t(time.key,{count:time.count})}</span></div>{userId!==undefined&&String(userId)===String(answer.author.id)&&!answer.isAccepted&&<Qa02ActionMenu target="answer" unavailable onEdit={()=>false} onConfirmDelete={()=>false}/>}</div>
-      <AnnotatedText content={!answersOriginal&&answer.translationStatus==='translated'&&answer.translated?answer.translated.body:answer.original.body} notes={!answersOriginal&&answer.translationStatus==='translated'&&answer.translated?answer.translated.notes:[]} kind="answer"/><div className="qa02-answer-bottom"><TranslationBadge status={answer.translationStatus}/><span className="qa02-answer-reaction qa02-server-answer-reaction" aria-label={t('qa01.card.likes',{count:answer.likeCount})}><img src={heartIcon} alt=""/>{answer.likeCount}</span></div>
+      <div className="qa02-answer-author qa02-server-answer-author"><span className="qa02-answer-avatar">{answer.author.name.slice(0,1)}</span><div><strong>{t(answer.author.role==='local'?'qa02.studentAuthor':'qa02.exchangeAuthor',{name:answer.author.name})}</strong><span>{t(time.key,{count:time.count})}</span></div>{canAccept&&question.acceptedAnswerId===null&&!answer.isAccepted&&<button type="button" className="qa02-adopt-button" disabled={likeBusy||Boolean(acceptOutcome&&acceptPendingId!==answer.id)} onClick={()=>{setSelectedAnswerId(answer.id);if(!acceptOutcome)setAcceptError(null)}}>{t(acceptOutcome&&acceptPendingId===answer.id?'qnaRead.accept.refresh':'qa02.adopt')}</button>}{userId!==undefined&&String(userId)===String(answer.author.id)&&!answer.isAccepted&&<Qa02ActionMenu target="answer" unavailable onEdit={()=>false} onConfirmDelete={()=>false}/>}</div>
+      <AnnotatedText content={!answersOriginal&&answer.translationStatus==='translated'&&answer.translated?answer.translated.body:answer.original.body} notes={!answersOriginal&&answer.translationStatus==='translated'&&answer.translated?answer.translated.notes:[]} kind="answer"/><div className="qa02-answer-bottom"><TranslationBadge status={answer.translationStatus}/><button type="button" className={`qa02-answer-reaction qa02-server-answer-reaction qa02-reaction-button${answer.likedByMe?' qa02-like-active':''}`} aria-pressed={answer.likedByMe} aria-label={t('qnaRead.likes.answer',{count:answer.likeCount})} disabled={likeBusy||needsLikeSync} onClick={()=>void toggleLike('answer',answer.id,answer.likedByMe)}><img src={heartIcon} alt=""/>{answer.likeCount}</button></div>
+      {renderLikeError('answer',answer.id)}
      </article>})}
     </section>
    </>}
   </div>
   {role==='local'&&state.status==='ready'&&<div className="qa02-answer-dock"><Link to={`/qna/${questionId}/answer`} className="qa02-answer-placeholder">{t('qa02.answerInput')}</Link></div>}
   <div className="qa02-home-indicator" aria-hidden="true"/>
+  {selectedAnswer&&<div className="qa02-adopt-backdrop">
+   <section className="qa02-adopt-dialog" role="dialog" aria-modal="true" aria-labelledby="qa02-adopt-title">
+    <h2 id="qa02-adopt-title">{t('qa02.adoption.title')}</h2>
+    <p className="qa02-adopt-description">{t('qa02.adoption.descriptionFirst')}<br/>{t('qa02.adoption.descriptionSecond')}</p>
+    <p className="qa02-adopt-note">{t('qa02.adoption.note')}</p>
+    <div className="qa02-adopt-preview">
+     <strong>{t('qa02.adoption.answerBy',{name:selectedAnswer.author.name})}</strong>
+     <p>{!answersOriginal&&selectedAnswer.translationStatus==='translated'&&selectedAnswer.translated?selectedAnswer.translated.body:selectedAnswer.original.body}</p>
+    </div>
+    {acceptError&&<p className="qa02-like-error" role="alert">{t(acceptError)}</p>}
+    {acceptBusy&&<p className="qa02-like-error" role="status">{t('qnaRead.accept.loading')}</p>}
+    <div className="qa02-adopt-actions">
+     <button type="button" className="qa02-adopt-cancel" disabled={acceptBusy} onClick={()=>setSelectedAnswerId(null)}>{t('qa02.cancel')}</button>
+     <button type="button" className="qa02-adopt-confirm" disabled={likeBusy||(!acceptOutcome&&question?.acceptedAnswerId!==null)} onClick={()=>void submitAcceptance()}>{t(acceptOutcome?'qnaRead.accept.refresh':'qa02.adopt')}</button>
+    </div>
+   </section>
+  </div>}
  </main>;
 }
 
