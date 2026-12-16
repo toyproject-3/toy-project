@@ -13,7 +13,7 @@ export type TranslationStatus='translated'|'same-language'|'pending'|'failed';
 export type QuestionAuthor={id:number;name:string;role:Role};
 export type QuestionSummary={id:number;category:string;author:QuestionAuthor;sourceLanguage:Language;original:{title:string};translated:{title:string}|null;translationStatus:TranslationStatus;likeCount:number;viewCount:number;answerCount:number;acceptedAnswerId:number|null;createdAt:string};
 export type TranslationNote={term:string;original:string;explanation:string;source:string};
-export type QuestionDetail=Omit<QuestionSummary,'original'|'translated'>&{original:{title:string;body:string};translated:{title:string;body:string;notes:TranslationNote[]}|null};
+export type QuestionDetail=Omit<QuestionSummary,'original'|'translated'>&{original:{title:string;body:string};translated:{title:string;body:string;notes:TranslationNote[]}|null;isMine?:boolean};
 export type QuestionAnswer={id:number;questionId:number;author:QuestionAuthor;sourceLanguage:Language;original:{body:string};translated:{body:string;notes:TranslationNote[]}|null;translationStatus:TranslationStatus;likeCount:number;isAccepted:boolean;commentCount:number;createdAt:string};
 export type QuestionPage={content:QuestionSummary[];page:number;size:number;totalElements:number;hasNext:boolean};
 export type CreateQuestionInput={category:'학사'|'생활'|'수강신청';title:string;body:string};
@@ -190,6 +190,14 @@ export async function createQuestion(accessToken:string,input:CreateQuestionInpu
  },accessToken);
  return {id:identifier(data.id),translationStatus:translationStatus(data.translationStatus)};
 }
+export async function createQuestionAnswer(accessToken:string,questionId:number,body:string):Promise<void>{
+ const data=await requestJson(`/api/questions/${questionId}/answers`,{
+  method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({body})
+ },accessToken);
+ identifier(data.id);
+ if(identifier(data.questionId)!==questionId)throw new ApiError('invalid_response');
+ translationStatus(data.translationStatus);
+}
 export async function getQuestions(accessToken:string,language:Language,options:{page:number;category?:string;answered?:boolean;q?:string}):Promise<QuestionPage>{
  const params=new URLSearchParams({lang:language,page:String(options.page),size:'20'});
  if(options.category)params.set('category',options.category);
@@ -202,8 +210,8 @@ export async function getQuestions(accessToken:string,language:Language,options:
 export async function getQuestionDetail(accessToken:string,language:Language,id:number):Promise<{question:QuestionDetail;answers:QuestionAnswer[]}>{
  const data=await requestJson(`/api/questions/${id}?${new URLSearchParams({lang:language})}`,{method:'GET'},accessToken);
  const q=record(data.question),base=summary(q),original=record(q.original),translated=q.translated===null?null:record(q.translated);
- if(base.id!==id||!Array.isArray(data.answers))throw new ApiError('invalid_response');
- const question:QuestionDetail={...base,original:{title:base.original.title,body:text(original.body)},translated:translated?{title:text(translated.title),body:text(translated.body),notes:parseNotes(translated.notes)}:null};
+ if(base.id!==id||!Array.isArray(data.answers)||(q.isMine!==undefined&&typeof q.isMine!=='boolean'))throw new ApiError('invalid_response');
+ const question:QuestionDetail={...base,original:{title:base.original.title,body:text(original.body)},translated:translated?{title:text(translated.title),body:text(translated.body),notes:parseNotes(translated.notes)}:null,isMine:q.isMine};
  const answers=data.answers.map((value:unknown):QuestionAnswer=>{
   const a=record(value),originalAnswer=record(a.original),translatedAnswer=a.translated===null?null:record(a.translated);
   if(!isLanguage(a.sourceLanguage)||typeof a.isAccepted!=='boolean')throw new ApiError('invalid_response');

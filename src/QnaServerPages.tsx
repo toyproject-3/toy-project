@@ -1,8 +1,10 @@
-import {Fragment,useEffect,useState} from 'react';
+import {Fragment,useEffect,useRef,useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {Link,useNavigate,useParams} from 'react-router-dom';
 import {ApiError,getQuestionDetail,getQuestions,type QuestionPage,type QuestionSummary,type TranslationNote,type TranslationStatus} from './api';
 import type {Language,Role} from './data';
+import {AnswerEditor} from './StudentAnswerPage';
+import Qa02ActionMenu from './Qa02ActionMenu';
 import backIcon from './assets/figma/on02-back.svg';
 import bellIcon from './assets/figma/qa01-bell.svg';
 import checkIcon from './assets/figma/qa01-check.svg';
@@ -113,7 +115,7 @@ function AnnotatedText({content,notes,kind}:{content:string;notes:TranslationNot
  const selectedNote:TranslationNote|undefined=selected===null?undefined:notes[Number(selected)];
  return <>{kind==='title'?<h1><span>Q.</span> {parts}</h1>:<p className={kind==='question'?'qa02-question-body':'qa02-answer-text'}>{parts}</p>}{selectedNote&&<div className="qa02-cultural-tip"><strong>{selectedNote.original}</strong><p>{selectedNote.explanation}</p></div>}</>;
 }
-export function ServerQuestionDetail({accessToken,language,role,onUnauthorized}:Props){
+export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,userId}:Props&{userId?:string|number}){
  const {t}=useTranslation();
  const {id}=useParams();
  const questionId=Number(id);
@@ -147,7 +149,7 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized}:
  const category=question?categoryKey(question.category):undefined;
  return <main className={role==='local'?'qa02-student-page':'qa02-exchange-page'}>
   <div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div>
-  <div className="qa02-student-scroll"><header className="qa02-topbar"><Link to="/qna" className="qa02-back" aria-label={t('qa02.back')}><img src={backIcon} alt=""/></Link><strong>{question?(category?t(category):question.category):t('qa02.detailTitle')}</strong><span className="qa02-share-space"/></header>
+  <div className="qa02-student-scroll"><header className="qa02-topbar"><Link to="/qna" className="qa02-back" aria-label={t('qa02.back')}><img src={backIcon} alt=""/></Link><strong>{question?(category?t(category):question.category):t('qa02.detailTitle')}</strong>{question?.isMine&&question.acceptedAnswerId===null?<Qa02ActionMenu target="question" unavailable onEdit={()=>false} onConfirmDelete={()=>false}/>:<span className="qa02-share-space"/>}</header>
    {state.status==='loading'?<p className="qa02-not-found" role="status">{t('qnaRead.loading')}</p>:state.status==='error'?<p className="qa02-not-found" role="alert">{t(state.notFound?'qa02.questionNotFound':'qnaRead.error')}</p>:question&&questionCopy&&<>
     <section className="qa02-question">
      <div className="qa02-question-tags"><TranslationBadge status={question.translationStatus}/>{question.translationStatus==='translated'&&question.translated&&<TranslationToggle original={questionOriginal} onChange={setQuestionOriginal}/>}</div>
@@ -158,11 +160,79 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized}:
      <div className="qa02-answer-heading"><h2>{t('qa02.answerLabel')} <span>{state.data.answers.length}</span></h2>{state.data.answers.some(answer=>answer.translationStatus==='translated'&&answer.translated)&&<TranslationToggle original={answersOriginal} onChange={setAnswersOriginal}/>}</div>
      {state.data.answers.map(answer=>{const time=relativeTime(answer.createdAt);return <article className={`qa02-answer-card${role==='exchange'?' qa02-exchange-answer-card':''}${answer.isAccepted?' accepted':''}`} key={answer.id}>
       {answer.isAccepted&&<span className="qa02-accepted-label"><img src={checkIcon} alt=""/>{t('qa02.adoptedBadge')}</span>}
-      <div className="qa02-answer-author"><span className="qa02-answer-avatar">{answer.author.name.slice(0,1)}</span><div><strong>{t(answer.author.role==='local'?'qa02.studentAuthor':'qa02.exchangeAuthor',{name:answer.author.name})}</strong><span>{t(time.key,{count:time.count})}</span></div></div>
-      <AnnotatedText content={!answersOriginal&&answer.translationStatus==='translated'&&answer.translated?answer.translated.body:answer.original.body} notes={!answersOriginal&&answer.translationStatus==='translated'&&answer.translated?answer.translated.notes:[]} kind="answer"/><div className="qa02-answer-bottom"><TranslationBadge status={answer.translationStatus}/><span className="qa02-answer-reaction"><img src={heartIcon} alt=""/>{answer.likeCount}</span><span className="qa02-reaction">{t('qa02.commentCount',{count:answer.commentCount})}</span></div>
+      <div className="qa02-answer-author qa02-server-answer-author"><span className="qa02-answer-avatar">{answer.author.name.slice(0,1)}</span><div><strong>{t(answer.author.role==='local'?'qa02.studentAuthor':'qa02.exchangeAuthor',{name:answer.author.name})}</strong><span>{t(time.key,{count:time.count})}</span></div>{userId!==undefined&&String(userId)===String(answer.author.id)&&!answer.isAccepted&&<Qa02ActionMenu target="answer" unavailable onEdit={()=>false} onConfirmDelete={()=>false}/>}</div>
+      <AnnotatedText content={!answersOriginal&&answer.translationStatus==='translated'&&answer.translated?answer.translated.body:answer.original.body} notes={!answersOriginal&&answer.translationStatus==='translated'&&answer.translated?answer.translated.notes:[]} kind="answer"/><div className="qa02-answer-bottom"><TranslationBadge status={answer.translationStatus}/><span className="qa02-answer-reaction qa02-server-answer-reaction" aria-label={t('qa01.card.likes',{count:answer.likeCount})}><img src={heartIcon} alt=""/>{answer.likeCount}</span></div>
      </article>})}
     </section>
    </>}
-  </div><div className="qa02-home-indicator" aria-hidden="true"/>
+  </div>
+  {role==='local'&&state.status==='ready'&&<div className="qa02-answer-dock"><Link to={`/qna/${questionId}/answer`} className="qa02-answer-placeholder">{t('qa02.answerInput')}</Link></div>}
+  <div className="qa02-home-indicator" aria-hidden="true"/>
  </main>;
+}
+
+export function ServerAnswerPage({accessToken,language,onUnauthorized,drafts,draftScope,onDraftChange,onSubmit,submitting}:Omit<Props,'role'>&{
+ drafts:Record<string,string>;draftScope:string;onDraftChange:(questionId:number,value:string)=>void;onSubmit:(questionId:number,body:string)=>Promise<void>;submitting:boolean;
+}){
+ const {t}=useTranslation();
+ const {id}=useParams();
+ const navigate=useNavigate();
+ const questionId=Number(id);
+ const [state,setState]=useState<LoadState<Awaited<ReturnType<typeof getQuestionDetail>>>>({status:'loading'});
+ const [error,setError]=useState<string|null>(null);
+ const mounted=useRef(false);
+ const started=useRef(false);
+ const draft=drafts[`${draftScope}:${questionId}`]??'';
+ useEffect(()=>{
+  mounted.current=true;
+  let active=true;
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  setState({status:'loading'});
+  setError(null);
+  if(!Number.isSafeInteger(questionId)||questionId<=0){setState({status:'error',notFound:true});return ()=>{active=false;mounted.current=false}}
+  const load=()=>{
+   void getQuestionDetail(accessToken,language,questionId).then(data=>{
+    if(!active)return;
+    setState({status:'ready',data});
+    if(data.question.translationStatus==='pending')timer=setTimeout(load,3000);
+   }).catch((loadError:unknown)=>{
+    if(!active)return;
+    if(loadError instanceof ApiError&&loadError.code==='unauthorized'){onUnauthorized('unauthorized');return}
+    console.error('Unable to load question for answering.',loadError);
+    setState({status:'error',notFound:loadError instanceof ApiError&&loadError.status===404});
+   });
+  };
+  load();
+  return ()=>{active=false;mounted.current=false;if(timer)clearTimeout(timer)};
+ },[accessToken,language,questionId,onUnauthorized]);
+ const submit=async()=>{
+  if(started.current||submitting||draft.trim().length<10||draft.length>1000)return;
+  started.current=true;
+  setError(null);
+  try{
+   await onSubmit(questionId,draft.trim());
+   if(mounted.current)navigate(`/qna/${questionId}`,{replace:true});
+  }catch(submitError){
+   console.error('Unable to submit answer.',submitError);
+   if(!mounted.current)return;
+   if(submitError instanceof ApiError&&submitError.code==='unauthorized'){onUnauthorized('unauthorized');return}
+   if(submitError instanceof ApiError&&submitError.serverCode==='CONTENT_BLOCKED')setError('qa04.errors.blocked');
+   else if(submitError instanceof ApiError&&submitError.status===400)setError('qa04.errors.invalid');
+   else if(submitError instanceof ApiError&&submitError.status===403)setError('qa04.errors.forbidden');
+   else if(submitError instanceof ApiError&&submitError.status===404)setError('qa04.errors.notFound');
+   else setError('qa04.errors.unknown');
+  }finally{
+   started.current=false;
+  }
+ };
+ if(state.status!=='ready')return <main className="qa04-student-page">
+  <div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div>
+  <div className="qa04-student-scroll"><header className="qa04-topbar"><Link to="/qna" className="qa04-back" aria-label={t('qa02.back')}><img src={backIcon} alt=""/></Link><strong>{t('qa04.title')}</strong><span className="qa04-topbar-space"/></header>
+   <p className="qa04-not-found" role={state.status==='loading'?'status':'alert'}>{t(state.status==='loading'?'qnaRead.loading':state.notFound?'qa02.questionNotFound':'qnaRead.error')}</p>
+  </div><div className="qa04-home-indicator" aria-hidden="true"/>
+ </main>;
+ const question=state.data.question;
+ const copy=question.translationStatus==='translated'&&question.translated?question.translated:question.original;
+ const translationStatus=question.translationStatus==='pending'||question.translationStatus==='failed'?question.translationStatus:undefined;
+ return <AnswerEditor question={{author:question.author.name,title:copy.title,body:copy.body}} backTo={`/qna/${questionId}`} answer={draft} onChange={value=>onDraftChange(questionId,value)} onSubmit={()=>void submit()} language={language} server pending={submitting} translationStatus={translationStatus} error={error??undefined}/>;
 }

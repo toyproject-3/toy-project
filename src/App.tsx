@@ -4,10 +4,10 @@ import type {TFunction} from 'i18next';
 import {Link,NavLink,Navigate,Route,Routes,useLocation,useNavigate,useParams} from 'react-router-dom';
 import {ChevronLeft,MessageCircle,X} from 'lucide-react';
 import {initialQuestions,languageNames,sampleCourses,supportedLanguages,type Course,type Language,type Question,type Role} from './data';
-import {ApiError,clearStoredAuthSession,completeOnboarding,createQuestion,devLoginAndGetCurrentUser,getCurrentUser,getHomeQuestions,googleLoginAndGetCurrentUser,persistAuthSession,previewQuestionTranslation,readStoredAuthSession,sendChatbotMessage,type ApiErrorCode,type ApiUser,type AuthResult,type AuthSource,type ChatbotHistoryMessage,type CreateQuestionInput,type HomeQuestion,type StoredAuthSession,type TranslationStatus} from './api';
+import {ApiError,clearStoredAuthSession,completeOnboarding,createQuestion,createQuestionAnswer,devLoginAndGetCurrentUser,getCurrentUser,getHomeQuestions,googleLoginAndGetCurrentUser,persistAuthSession,previewQuestionTranslation,readStoredAuthSession,sendChatbotMessage,type ApiErrorCode,type ApiUser,type AuthResult,type AuthSource,type ChatbotHistoryMessage,type CreateQuestionInput,type HomeQuestion,type StoredAuthSession,type TranslationStatus} from './api';
 import ChatbotConversationPage from './ChatbotConversationPage';
 import ChatbotStartPage from './ChatbotStartPage';
-import {ServerQuestionDetail,ServerQuestionList} from './QnaServerPages';
+import {ServerAnswerPage,ServerQuestionDetail,ServerQuestionList} from './QnaServerPages';
 import GoogleIdentityButton from './GoogleIdentityButton';
 import {chatbotHistory,type ChatbotMessage} from './chatbot';
 import {libraryInformationVerification} from './libraryVerification';
@@ -218,6 +218,9 @@ function App(){
  const [newQuestionDraft,setNewQuestionDraft]=useState<QuestionDraft>({category:'학사',title:'',body:''});
  const [questionSubmitting,setQuestionSubmitting]=useState(false);
  const questionSubmittingRef=useRef(false);
+ const [answerDrafts,setAnswerDrafts]=useState<Record<string,string>>({});
+ const [answerSubmitting,setAnswerSubmitting]=useState(false);
+ const answerSubmittingRef=useRef(false);
  const [chatbotDraft,setChatbotDraft]=useState('');
  const [chatbotMessages,setChatbotMessages]=useState<ChatbotMessage[]>([]);
  const [chatbotSending,setChatbotSending]=useState(false);
@@ -242,6 +245,7 @@ function App(){
   return ()=>window.clearTimeout(timer);
  },[deleteNotice]);
  const clearAuthAndRedirect=useCallback((reason:'unauthorized'|'logout')=>{
+  if(reason==='logout')setAnswerDrafts({});
   chatbotSessionRef.current++;
   chatbotSendingRef.current=false;
   setChatbotSending(false);
@@ -454,7 +458,7 @@ function App(){
  const qa03Active=Boolean(session&&(location.pathname==='/qna/new'||/^\/qna\/mock\/\d+\/edit$/.test(location.pathname)));
  const qa02StudentActive=Boolean(session?.role==='local'&&/^\/qna\/(?:mock\/)?\d+$/.test(location.pathname));
  const qa02ExchangeActive=Boolean(session?.role==='exchange'&&/^\/qna\/(?:mock\/)?\d+$/.test(location.pathname));
- const qa04StudentActive=Boolean(session&&/^\/qna\/mock\/\d+\/answer(?:\/\d+\/edit)?$/.test(location.pathname));
+ const qa04StudentActive=Boolean(session&&/^\/qna\/(?:\d+\/answer|mock\/\d+\/answer(?:\/\d+\/edit)?)$/.test(location.pathname));
  const chatbotActive=Boolean(session&&location.pathname.startsWith('/chatbot'));
  const role=session?.role??'exchange';
  const userNotifications=session?notifications.filter(notification=>notification.recipientId===sessionUserId(session)):[];
@@ -472,6 +476,20 @@ function App(){
   }finally{
    questionSubmittingRef.current=false;
    setQuestionSubmitting(false);
+  }
+ };
+ const submitServerAnswer=async(questionId:number,body:string)=>{
+  if(answerSubmittingRef.current)throw new Error('Answer submission already in progress.');
+  if(!authState||!session)throw new ApiError('unauthorized');
+  const draftKey=`${sessionUserId(session)}:${questionId}`;
+  answerSubmittingRef.current=true;
+  setAnswerSubmitting(true);
+  try{
+   await createQuestionAnswer(authState.accessToken,questionId,body);
+   setAnswerDrafts(previous=>{const next={...previous};delete next[draftKey];return next});
+  }finally{
+   answerSubmittingRef.current=false;
+   setAnswerSubmitting(false);
   }
  };
  const addAnswer=(qid:number,text:string)=>{
@@ -610,7 +628,8 @@ function App(){
        <Route path="/qna/mock/:id" element={role==='local'
         ?<StudentQnaDetail questions={questions} isSameUser={(author,authorId)=>ownsCurrentRecord(author,authorId)} onDeleteQuestion={deleteQuestion} onDeleteAnswer={deleteAnswer}/>
         :<ForeignQnaDetail questions={questions} language={session.language} onAdopt={adopt} onLike={like} user={identity(session)} isSameUser={(author,_user,authorId)=>ownsCurrentRecord(author,authorId)} onDeleteQuestion={deleteQuestion} onDeleteAnswer={deleteAnswer}/>}/>
-       <Route path="/qna/:id" element={authState?<ServerQuestionDetail key={`${location.pathname}:${session.language}`} accessToken={authState.accessToken} language={session.language} role={role} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
+       <Route path="/qna/:id/answer" element={role==='local'&&authState?<ServerAnswerPage key={`${location.pathname}:${session.language}`} accessToken={authState.accessToken} language={session.language} onUnauthorized={clearAuthAndRedirect} drafts={answerDrafts} draftScope={sessionUserId(session)} onDraftChange={(questionId,value)=>setAnswerDrafts(previous=>({...previous,[`${sessionUserId(session)}:${questionId}`]:value}))} onSubmit={submitServerAnswer} submitting={answerSubmitting}/>:<Navigate to="/qna" replace/>}/>
+       <Route path="/qna/:id" element={authState?<ServerQuestionDetail key={`${location.pathname}:${session.language}`} accessToken={authState.accessToken} language={session.language} role={role} userId={authState.user?.id} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
        <Route path="/course/*" element={<CoursePractice basket={basket} setBasket={setBasket}/>}/>
        <Route path="/library/rules" element={<LibraryRulesPage/>}/>
        <Route path="/library/*" element={<LibraryPage/>}/>
@@ -1036,12 +1055,12 @@ function NewQuestion({draft,onDraftChange,language,userName,accessToken,submitti
  const registerOriginalQuestion=()=>void saveQuestion(draft,{title:draft.title,body:draft.body,status:'pending'});
 
  const posting=stage==='submitting'||(!editQuestion&&submitting);
- if(stage==='loading'||posting)return <main className="qa03-page qa03-loading-page" role="status">
+ if(stage==='loading'||posting)return <main className={`qa03-page qa03-loading-page${posting?'':' qa03-translating-page'}`} role="status">
   <Qa03StatusBar/>
   <div className="qa03-loading-content">
    <div className="qa03-loading-title">
     <h1>{posting?t('qa03.loading.submitting'):<>{t('qa03.loading.titleFirst',{name:userName})}<br/>{t('qa03.loading.titleSecond')}</>}</h1>
-    {!posting&&<span className="qa03-translation-chip"><img src={qa03SparkIcon} alt=""/>{t('qa01.card.aiTranslation')}</span>}
+    {!posting&&<span className="qa03-translation-chip"><img src={qa01SparkIcon} alt=""/>{t('qa01.card.aiTranslation')}</span>}
     <div className="qa03-loading-mascot-space" aria-hidden="true"/>
     <img className="qa03-loading-mascot" src={qa01MascotStudy} alt=""/>
     <div className="qa03-loading-dots" aria-label={t(posting?'qa03.loading.submitting':'qa03.loading.progress')}>

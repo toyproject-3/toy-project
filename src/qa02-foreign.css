@@ -202,6 +202,15 @@
   display: block;
 }
 
+.qa02-server-answer-author > div {
+  flex: 1;
+}
+
+.qa02-server-answer-reaction {
+  margin-left: auto;
+  cursor: default;
+}
+
 .qa02-exchange-comment-dock {
   align-items: center;
 }

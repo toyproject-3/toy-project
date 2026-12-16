@@ -640,11 +640,21 @@
     "answerLabel": "回答",
     "answerPlaceholder": "请输入回答",
     "characterCount": "{{count}} / 至少 {{min}} 个字符",
+    "characterCountWithMax": "{{count}} / 最少 {{min}} 字，最多 {{max}} 字",
     "translationNote": "会自动翻译成提问者的语言（{{language}}）",
+    "serverTranslationNote": "回答可能会翻译后显示给提问者。",
     "editTranslationNote": "修改后将显示更新后的原文回答。",
     "submit": "发布",
+    "submitting": "发布中...",
     "saveChanges": "保存",
-    "editUnavailable": "无法修改此回答，或回答已发生变化。"
+    "editUnavailable": "无法修改此回答，或回答已发生变化。",
+    "errors": {
+      "blocked": "内容无法发布，请检查回答。",
+      "invalid": "请检查回答内容和字数。",
+      "forbidden": "此账号无法发布回答，请检查角色及引导设置。",
+      "notFound": "找不到此问题，已保留你的草稿。",
+      "unknown": "无法确认回答是否已发布。为避免重复，请先查看问题的回答再重试。"
+    }
   },
   "qa03": {
     "title": "撰写问题",

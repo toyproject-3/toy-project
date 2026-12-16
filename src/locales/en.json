@@ -644,11 +644,21 @@
     "answerLabel": "Answer",
     "answerPlaceholder": "Write your answer",
     "characterCount": "{{count}} / {{min}} characters minimum",
+    "characterCountWithMax": "{{count}} / {{min}} minimum, {{max}} maximum",
     "translationNote": "Automatically translated into the questioner's language ({{language}})",
+    "serverTranslationNote": "Your answer may be translated for the questioner.",
     "editTranslationNote": "After editing, the answer's original text will be shown.",
     "submit": "Post answer",
+    "submitting": "Posting...",
     "saveChanges": "Save",
-    "editUnavailable": "This answer can't be edited or has already changed."
+    "editUnavailable": "This answer can't be edited or has already changed.",
+    "errors": {
+      "blocked": "This content cannot be posted. Please review your answer.",
+      "invalid": "Please check your answer and its length.",
+      "forbidden": "This account cannot post answers. Check your role and onboarding status.",
+      "notFound": "This question could not be found. Your draft has been preserved.",
+      "unknown": "Couldn't confirm whether your answer was posted. Check the question's answers before retrying to avoid duplicates."
+    }
   },
   "qa03": {
     "title": "Write a question",

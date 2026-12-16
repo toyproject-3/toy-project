@@ -5,9 +5,9 @@ import qa02MoreIcon from './assets/figma/qa02-more.svg';
 
 type Target='question'|'answer';
 type Mode='closed'|'menu'|'confirm';
-type Props={target:Target;onEdit:()=>boolean;onConfirmDelete:()=>boolean};
+type Props={target:Target;onEdit:()=>boolean;onConfirmDelete:()=>boolean;unavailable?:boolean};
 
-export default function Qa02ActionMenu({target,onEdit,onConfirmDelete}:Props){
+export default function Qa02ActionMenu({target,onEdit,onConfirmDelete,unavailable=false}:Props){
  const {t}=useTranslation();
  const [mode,setMode]=useState<Mode>('closed');
  const [actionError,setActionError]=useState<'editUnavailable'|'deleteUnavailable'|null>(null);
@@ -54,11 +54,11 @@ export default function Qa02ActionMenu({target,onEdit,onConfirmDelete}:Props){
 
  const close=()=>{setActionError(null);setMode('closed')};
  const edit=()=>{
-  if(onEdit()){close();return}
+  if(!unavailable&&onEdit()){close();return}
   setActionError('editUnavailable');
  };
  const confirmDelete=()=>{
-  if(onConfirmDelete()){close();return}
+  if(!unavailable&&onConfirmDelete()){close();return}
   setActionError('deleteUnavailable');
  };
  const overlay=mode==='closed'?null:createPortal(
@@ -76,7 +76,8 @@ export default function Qa02ActionMenu({target,onEdit,onConfirmDelete}:Props){
      <span className="qa02-action-handle" aria-hidden="true"/>
      <span className="qa02-action-spacer" aria-hidden="true"/>
      <button type="button" className="qa02-action-menu-item" onClick={edit}>{t('qa02.actions.edit')}</button>
-     <button type="button" className="qa02-action-menu-item delete" onClick={()=>{setActionError(null);setMode('confirm')}}>{t('qa02.actions.delete')}</button>
+     <button type="button" className="qa02-action-menu-item delete" onClick={()=>{if(unavailable)setActionError('deleteUnavailable');else{setActionError(null);setMode('confirm')}}}>{t('qa02.actions.delete')}</button>
+     {actionError&&<p className="qa02-action-error" role="alert">{t(`qa02.actions.${actionError}`)}</p>}
     </section>:<section
      ref={dialogRef}
      className="qa02-action-confirm"

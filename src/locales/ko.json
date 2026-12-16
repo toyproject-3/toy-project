@@ -640,11 +640,21 @@
     "answerLabel": "답변",
     "answerPlaceholder": "답변을 입력하세요",
     "characterCount": "{{count}} / 최소 {{min}}자",
+    "characterCountWithMax": "{{count}} / 최소 {{min}}자, 최대 {{max}}자",
     "translationNote": "질문자 언어({{language}})로 자동 번역돼요",
+    "serverTranslationNote": "답변은 질문자에게 번역되어 표시될 수 있어요.",
     "editTranslationNote": "수정 후에는 입력한 원문 답변이 표시돼요.",
     "submit": "등록",
+    "submitting": "등록 중...",
     "saveChanges": "저장",
-    "editUnavailable": "답변을 수정할 수 없거나 이미 변경된 항목이에요."
+    "editUnavailable": "답변을 수정할 수 없거나 이미 변경된 항목이에요.",
+    "errors": {
+      "blocked": "등록할 수 없는 내용이 포함되어 있어요. 내용을 확인해 주세요.",
+      "invalid": "답변 내용과 글자 수를 확인해 주세요.",
+      "forbidden": "이 계정은 답변을 등록할 수 없어요. 역할과 온보딩 상태를 확인해 주세요.",
+      "notFound": "질문을 찾을 수 없어요. 작성한 내용은 보존되어 있어요.",
+      "unknown": "등록 결과를 확인하지 못했어요. 중복 등록을 막기 위해 질문의 답변 목록을 확인한 후 다시 시도해 주세요."
+    }
   },
   "qa03": {
     "title": "질문 작성",
