@@ -33,8 +33,48 @@
       "descriptionFirst": "Anyone with a Google account",
       "descriptionSecond": "can get started.",
       "button": "Sign in with Google",
-      "demoNote": "Demo sign-in is currently enabled · Google OAuth will be added later"
+      "accountNote": "All Google accounts, including Gmail"
     }
+  },
+  "auth": {
+    "loading": "Checking your sign-in…",
+    "loginPending": "Completing Google sign-in…",
+    "completingOnboarding": "Saving your settings…",
+    "restore": {
+      "title": "Your sign-in session could not be restored",
+      "retry": "Try again",
+      "logout": "Return to sign in"
+    },
+    "errors": {
+      "configuration": "The API server URL is not configured.",
+      "network": "Could not connect to the server. Check your connection and try again.",
+      "http": "The server could not process the request. Please try again.",
+      "rejected": "Sign-in was not accepted by the server.",
+      "invalid_response": "The server returned an unexpected response.",
+      "google_not_configured": "Google sign-in is not configured. Contact the administrator.",
+      "google_sdk": "Google sign-in could not be loaded. Please try again.",
+      "google_credential": "Google did not provide an authentication credential.",
+      "google_cancelled": "Google sign-in was cancelled or did not return a credential.",
+      "invalid_google_token": "The Google credential is invalid. Please sign in again.",
+      "unauthorized": "Your sign-in has expired. Please sign in again.",
+      "storage": "The sign-in session could not be stored in this browser."
+    }
+  },
+  "devLogin": {
+      "title": "Development login test",
+      "description": "Call the real login and profile APIs in development mode.",
+      "roleLabel": "Student role",
+      "languageLabel": "Language",
+      "button": "Sign in with development API",
+      "pending": "Signing in…",
+      "back": "Back to regular login",
+      "apiErrors": {
+        "configuration": "The API server URL is not configured.",
+        "network": "Could not connect to the API server.",
+        "http": "The API server rejected the request. Please try again.",
+        "rejected": "Development sign-in was not accepted by the server.",
+        "invalid_response": "The API server returned an unexpected response."
+      }
   },
   "home": {
       "brand": "Sungshin Guide",
@@ -264,7 +304,8 @@
     "translationNoticeSecond": "You can change it anytime",
     "chooseLanguage": "Choose a language",
     "backToMy": "Back to My page",
-    "closeLanguageSelector": "Close language selector"
+    "closeLanguageSelector": "Close language selector",
+    "logout": "Sign out"
   },
   "myActivity": {
     "title": "My questions · answers",

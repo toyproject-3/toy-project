@@ -21,7 +21,7 @@ type Props={
  onAdopt:(questionId:number,answerId:number)=>void;
  onLike:(questionId:number,answerId?:number)=>void;
  user:string;
- isSameUser:(first:string,second:string)=>boolean;
+ isSameUser:(first:string,second:string,ownerId?:string)=>boolean;
  onDeleteQuestion:(questionId:number)=>boolean;
  onDeleteAnswer:(questionId:number,answerId:number)=>boolean;
 };
@@ -87,8 +87,8 @@ export default function ForeignQnaDetail({questions,language,onAdopt,onLike,user
  const timeParts=question.createdAt.match(/^(\d+)(분|시간|일) 전$/);
  const createdAt=timeParts?t(`qa01.time.${timeParts[2]==='분'?'minutesAgo':timeParts[2]==='시간'?'hoursAgo':'daysAgo'}`,{count:Number(timeParts[1])}):question.createdAt==='어제'?t('qa01.time.yesterday'):question.createdAt==='방금 전'?t('qa01.time.justNow'):question.createdAt;
  const selectedAnswer=question.answers.find(answer=>answer.id===confirm);
- const canAdopt=isSameUser(question.author,user);
- const canEditQuestion=isSameUser(question.author,user)&&!hasAcceptedAnswer;
+ const canAdopt=isSameUser(question.author,user,question.authorId);
+ const canEditQuestion=isSameUser(question.author,user,question.authorId)&&!hasAcceptedAnswer;
  const submitComment=(event:FormEvent<HTMLFormElement>)=>{
   event.preventDefault();
   const text=draft.trim();
@@ -149,7 +149,7 @@ export default function ForeignQnaDetail({questions,language,onAdopt,onLike,user
     </div>
     {sortedAnswers.map(answer=>{
      const accepted=answer.id===question.acceptedId;
-     const canEditAnswer=isSameUser(answer.author,user)&&!accepted;
+     const canEditAnswer=isSameUser(answer.author,user,answer.authorId)&&!accepted;
      const translatedText=translatedAnswerText(answer,language,showRepliesOriginal,cultureTipExpanded,()=>setCultureTipExpanded(expanded=>!expanded));
      return <article className={`qa02-answer-card qa02-exchange-answer-card${accepted?' accepted':''}`} key={answer.id}>
       {accepted&&<span className="qa02-accepted-label"><img src={qa01CheckIcon} alt=""/>{t('qa02.adoptedBadge')}</span>}

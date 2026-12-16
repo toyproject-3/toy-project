@@ -10,7 +10,7 @@ type Props={
  onAnswer:(questionId:number,text:string)=>void;
  onUpdateAnswer?:(questionId:number,answerId:number,text:string)=>boolean;
  user?:string;
- isSameUser?:(first:string,second:string)=>boolean;
+ isSameUser?:(first:string,second:string,ownerId?:string)=>boolean;
  language:Language;
 };
 
@@ -29,7 +29,7 @@ export default function StudentAnswerPage({questions,onAnswer,onUpdateAnswer,use
   setEditError(false);
  },[id,answerId]);
 
- if(isEditing&&(!question||!editingAnswer||!user||!isSameUser?.(editingAnswer.author,user)||question.acceptedId===editingAnswer.id)){
+ if(isEditing&&(!question||!editingAnswer||!user||!isSameUser?.(editingAnswer.author,user,editingAnswer.authorId)||question.acceptedId===editingAnswer.id)){
   return <Navigate to={question?`/qna/${question.id}`:'/qna'} replace/>;
  }
 

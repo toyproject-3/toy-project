@@ -33,8 +33,48 @@
       "descriptionFirst": "拥有 Google 账号即可",
       "descriptionSecond": "开始使用。",
       "button": "使用 Google 账号登录",
-      "demoNote": "当前为演示登录 · 后续将接入 Google OAuth"
+      "accountNote": "支持 Gmail 等所有 Google 账号"
     }
+  },
+  "auth": {
+    "loading": "正在检查登录状态…",
+    "loginPending": "正在完成 Google 登录…",
+    "completingOnboarding": "正在保存设置…",
+    "restore": {
+      "title": "无法恢复登录状态",
+      "retry": "重试",
+      "logout": "返回登录页面"
+    },
+    "errors": {
+      "configuration": "尚未设置 API 服务器地址。",
+      "network": "无法连接到服务器，请检查网络后重试。",
+      "http": "服务器无法处理此请求，请重试。",
+      "rejected": "服务器未接受此次登录。",
+      "invalid_response": "服务器返回了无法识别的响应。",
+      "google_not_configured": "尚未配置 Google 登录，请联系管理员。",
+      "google_sdk": "无法加载 Google 登录服务，请重试。",
+      "google_credential": "未能获取 Google 身份凭据。",
+      "google_cancelled": "Google 登录已取消或未返回身份凭据。",
+      "invalid_google_token": "Google 身份凭据无效，请重新登录。",
+      "unauthorized": "登录已过期，请重新登录。",
+      "storage": "无法在此浏览器中保存登录状态。"
+    }
+  },
+  "devLogin": {
+      "title": "开发登录测试",
+      "description": "在开发环境中调用真实的登录和个人信息 API。",
+      "roleLabel": "学生身份",
+      "languageLabel": "语言",
+      "button": "使用开发 API 登录",
+      "pending": "正在登录…",
+      "back": "返回常规登录",
+      "apiErrors": {
+        "configuration": "尚未配置 API 服务器地址。",
+        "network": "无法连接到 API 服务器。",
+        "http": "API 服务器拒绝了请求，请重试。",
+        "rejected": "服务器未接受开发登录请求。",
+        "invalid_response": "API 服务器返回了意外的响应。"
+      }
   },
   "home": {
       "brand": "诚信指南",
@@ -264,7 +304,8 @@
     "translationNoticeSecond": "随时可以更改",
     "chooseLanguage": "选择语言",
     "backToMy": "返回我的页面",
-    "closeLanguageSelector": "关闭语言选择"
+    "closeLanguageSelector": "关闭语言选择",
+    "logout": "退出登录"
   },
   "myActivity": {
     "title": "我的提问 · 回答",

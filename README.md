@@ -1,5 +1,24 @@
 ## 팀원 GitHub 사용 안내
 
+## 프론트엔드 개발용 로그인
+
+프로젝트 루트의 `.env`에 API 주소와 Google OAuth 웹 클라이언트 ID를 설정합니다. `.env.example`을 복사해 사용할 수 있습니다.
+
+```env
+VITE_API_BASE_URL=http://32.237.24.166:8080
+VITE_GOOGLE_CLIENT_ID=401390600772-ge7fvgqtd7o216lg53qh9t59sqb9boq3.apps.googleusercontent.com
+```
+
+Vite 실행 전에 Google Cloud OAuth 웹 클라이언트의 Authorized JavaScript origins에 실제 개발 origin(기본값 `http://localhost:5173`)을 등록해야 합니다. `.env`를 변경한 뒤에는 Vite 서버를 재시작하세요. 개발 서버는 `/api` 요청을 `VITE_API_BASE_URL`로 프록시합니다.
+
+일반 `/login`은 Google Identity Services의 공식 버튼을 렌더링하고, 반환된 ID 토큰을 `POST /api/auth/google`에 전달한 다음 Bearer 토큰으로 `/api/users/me`를 확인합니다. 신규 사용자는 ON-01/ON-02에서 역할과 언어를 선택하고 `/api/users/me/onboarding`을 완료합니다. 개발 API 회귀 테스트는 `http://localhost:5173/dev/login`에서 할 수 있으며, 이 경로는 개발 모드에서만 제공됩니다.
+
+액세스 토큰은 새로고침 복구를 위해 `sessionStorage`에만 저장하고, 로그아웃 또는 401 응답 시 제거합니다. `sessionStorage`는 JavaScript에서 읽을 수 있으므로 XSS에 노출될 수 있으며, BE의 refresh-token/HttpOnly-cookie 계약은 아직 없습니다. 현재 개발 BE 주소는 HTTP이므로 로컬 개발에만 사용하고, 배포 환경에는 HTTPS와 BE의 CORS 허용 origin을 설정해야 합니다.
+
+```bash
+npm run dev
+```
+
 ### 1. 브랜치 운영
 
 현재 GitHub 저장소: https://github.com/toyproject-3/toy-project

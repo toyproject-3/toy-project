@@ -1,11 +1,13 @@
-import {Fragment,useEffect,useRef,useState} from 'react';
+import {Fragment,useCallback,useEffect,useRef,useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import type {TFunction} from 'i18next';
 import {Link,NavLink,Navigate,Route,Routes,useLocation,useNavigate,useParams} from 'react-router-dom';
 import {ChevronLeft,MessageCircle,X} from 'lucide-react';
 import {initialQuestions,languageNames,sampleCourses,supportedLanguages,type Course,type Language,type Question,type Role} from './data';
+import {ApiError,clearStoredAuthSession,completeOnboarding,devLoginAndGetCurrentUser,getCurrentUser,googleLoginAndGetCurrentUser,persistAuthSession,readStoredAuthSession,type ApiErrorCode,type ApiUser,type AuthResult,type AuthSource,type StoredAuthSession} from './api';
 import ChatbotConversationPage from './ChatbotConversationPage';
 import ChatbotStartPage from './ChatbotStartPage';
+import GoogleIdentityButton from './GoogleIdentityButton';
 import {createMockReply,parseChatbotMockInput,type ChatbotMessage,type ChatbotMockMode} from './chatbotMock';
 import {libraryInformationVerification} from './libraryVerification';
 import {translateQuestionToKorean,type QuestionTranslationResult} from './questionTranslationService';
@@ -36,7 +38,6 @@ import on02BookIcon from './assets/figma/on02-book.svg';
 import on02CheckIcon from './assets/figma/on02-check.svg';
 import on02GlobeIcon from './assets/figma/on02-globe.svg';
 import on03BackIcon from './assets/figma/on03-back.svg';
-import on03GoogleLogo from './assets/figma/on03-google-logo.png';
 import on03MascotWalk from './assets/figma/on03-mascot-walk.png';
 import qa02CommentIcon from './assets/figma/qa02-comment.svg';
 import qa02ShareIcon from './assets/figma/qa02-share.svg';
@@ -78,6 +79,7 @@ import crMainCartIcon from './assets/figma/cr-main-cart.svg';
 import crMainRegisterIcon from './assets/figma/cr-main-register.svg';
 import ForeignQnaDetail from './ForeignQnaDetail';
 import StudentAnswerPage from './StudentAnswerPage';
+import {disableGoogleAutoSelect} from './googleIdentity';
 import './home.css';
 import './my01.css';
 import './my02.css';
@@ -101,25 +103,66 @@ import './lb02.css';
 import './lb03.css';
 import './bottomNav.css';
 
-type Session={language:Language;role:Role;name:string};
+type Session={language:Language;role:Role;name:string;email?:string;userId:string;authSource:'mock'|'dev'|'google'};
+type AuthState=StoredAuthSession&{user:ApiUser|null};
 type QuestionDraft=Pick<Question,'category'|'title'|'body'>;
 type AnswerNotification={id:string;questionId:number;answerId:number;recipientId:string;authorId:string;authorName:string;authorRole:Role;createdAt:string;isRead:boolean};
 const QUESTIONS_STORAGE_KEY='sungshin-guide-mock-questions';
 const NOTIFICATIONS_STORAGE_KEY='sungshin-guide-mock-notifications';
+const AUTH_SOURCE_PREFIX:Record<AuthSource,string>={google:'google',dev:'dev'};
 const languageSubtitles:Record<Language,string>={en:'영어',zh:'중국어',mn:'몽골어',ko:'Korean'};
 const myLanguageOptions:readonly Language[]=['ko','en','zh','mn'];
-const identity=(s:Session)=>s.role==='local'?'김성신':s.name;
+const identity=(s:Session)=>s.authSource==='mock'&&s.role==='local'?'김성신':s.name;
 const mockUserId=(name:string)=>name.trim().toLowerCase();
 const sameUser=(first:string,second:string)=>mockUserId(first)===mockUserId(second);
+const sessionUserId=(session:Session)=>session.authSource==='mock'?mockUserId(identity(session)):`${AUTH_SOURCE_PREFIX[session.authSource]}:${session.userId}`;
+const ownsMockRecord=(author:string,authorId:string|undefined,session:Session)=>authorId
+ ?authorId===sessionUserId(session)
+ :session.authSource==='mock'&&sameUser(author,identity(session));
+function hasOnboardingDetails(user:ApiUser):user is ApiUser&{role:Role;language:Language}{
+ return user.role!==null&&user.language!==null;
+}
+const requiresOnboarding=(user:ApiUser,isNewUser:boolean)=>isNewUser||user.role===null||user.language===null;
+function sessionFromApiUser(user:ApiUser,authSource:AuthSource):Session{
+ if(!hasOnboardingDetails(user))throw new ApiError('invalid_response');
+ return {
+  role:user.role,
+  language:user.language,
+  name:user.name,
+  email:user.email,
+  userId:user.id===undefined?user.name.trim().toLowerCase():String(user.id),
+  authSource
+ };
+}
+function getApiErrorCode(error:unknown):ApiErrorCode{
+ return error instanceof ApiError?error.code:'invalid_response';
+}
+function readInitialAuth():{session:StoredAuthSession|null;error:ApiErrorCode|null}{
+ try{
+  return {session:readStoredAuthSession(),error:null};
+ }catch(error){
+  return {session:null,error:getApiErrorCode(error)};
+ }
+}
+function storedAuthFromState(state:AuthState):StoredAuthSession{
+ return {
+  accessToken:state.accessToken,
+  source:state.source,
+  isNewUser:state.isNewUser,
+  onboardingRole:state.onboardingRole,
+  onboardingLanguage:state.onboardingLanguage,
+  languagePreference:state.languagePreference
+ };
+}
 function isStoredAnswer(value:unknown):value is Question['answers'][number]{
  if(typeof value!=='object'||value===null)return false;
  const item=value as Record<string,unknown>;
- return typeof item.id==='number'&&typeof item.author==='string'&&(item.sourceLanguage===undefined||supportedLanguages.some(language=>language===item.sourceLanguage))&&typeof item.text==='string'&&typeof item.translation==='string'&&typeof item.likes==='number'&&(item.translationStale===undefined||typeof item.translationStale==='boolean')&&(item.translationStatus===undefined||item.translationStatus==='ready'||item.translationStatus==='pending');
+ return typeof item.id==='number'&&typeof item.author==='string'&&(item.authorId===undefined||typeof item.authorId==='string')&&(item.sourceLanguage===undefined||supportedLanguages.some(language=>language===item.sourceLanguage))&&typeof item.text==='string'&&typeof item.translation==='string'&&typeof item.likes==='number'&&(item.translationStale===undefined||typeof item.translationStale==='boolean')&&(item.translationStatus===undefined||item.translationStatus==='ready'||item.translationStatus==='pending');
 }
 function isStoredQuestion(value:unknown):value is Question{
  if(typeof value!=='object'||value===null)return false;
  const item=value as Record<string,unknown>;
- return typeof item.id==='number'&&typeof item.category==='string'&&typeof item.author==='string'&&(item.sourceLanguage===undefined||supportedLanguages.some(language=>language===item.sourceLanguage))&&typeof item.title==='string'&&typeof item.translation==='string'&&typeof item.body==='string'&&typeof item.bodyTranslation==='string'&&typeof item.likes==='number'&&(item.views===undefined||(typeof item.views==='number'&&Number.isInteger(item.views)&&item.views>=0))&&typeof item.createdAt==='string'&&(item.translationStale===undefined||typeof item.translationStale==='boolean')&&(item.translationStatus===undefined||item.translationStatus==='ready'||item.translationStatus==='pending')&&Array.isArray(item.answers)&&item.answers.every(isStoredAnswer);
+ return typeof item.id==='number'&&typeof item.category==='string'&&typeof item.author==='string'&&(item.authorId===undefined||typeof item.authorId==='string')&&(item.sourceLanguage===undefined||supportedLanguages.some(language=>language===item.sourceLanguage))&&typeof item.title==='string'&&typeof item.translation==='string'&&typeof item.body==='string'&&typeof item.bodyTranslation==='string'&&typeof item.likes==='number'&&(item.views===undefined||(typeof item.views==='number'&&Number.isInteger(item.views)&&item.views>=0))&&typeof item.createdAt==='string'&&(item.translationStale===undefined||typeof item.translationStale==='boolean')&&(item.translationStatus===undefined||item.translationStatus==='ready'||item.translationStatus==='pending')&&Array.isArray(item.answers)&&item.answers.every(isStoredAnswer);
 }
 function isStoredNotification(value:unknown):value is AnswerNotification{
  if(typeof value!=='object'||value===null)return false;
@@ -173,9 +216,20 @@ function localizedQuestionTime(createdAt:string,t:TFunction):string{
 const myProfileMock:Record<Role,{name:string;email:string}>={exchange:{name:'Nguyen An',email:'an.nguyen@gmail.com'},local:{name:'김성신',email:'sungshin.kim@gmail.com'}};
 function App(){
  const {t}=useTranslation();
+ const authBootstrapRef=useRef<ReturnType<typeof readInitialAuth>|null>(null);
+ if(authBootstrapRef.current===null)authBootstrapRef.current=readInitialAuth();
+ const authBootstrap=authBootstrapRef.current;
+ const [authState,setAuthState]=useState<AuthState|null>(()=>authBootstrap.session?{...authBootstrap.session,user:null}:null);
+ const [authRestoring,setAuthRestoring]=useState(Boolean(authState));
+ const [authRestoreError,setAuthRestoreError]=useState<ApiErrorCode|null>(null);
+ const [authError,setAuthError]=useState<ApiErrorCode|null>(authBootstrap.error);
+ const [forceLoginRedirect,setForceLoginRedirect]=useState(false);
  const [session,setSession]=useState<Session|null>(null);
- const [onboardingLang,setOnboardingLang]=useState<Language>(()=>supportedLanguages.find(language=>language===i18n.language)??'ko');
- const [onboardingRole,setOnboardingRole]=useState<Role>('exchange');
+ const [onboardingLang,setOnboardingLang]=useState<Language>(()=>authBootstrap.session?.onboardingLanguage??supportedLanguages.find(language=>language===i18n.language)??'ko');
+ const [onboardingRole,setOnboardingRole]=useState<Role>(()=>authBootstrap.session?.onboardingRole??'exchange');
+ const [authPending,setAuthPending]=useState(false);
+ const [onboardingPending,setOnboardingPending]=useState(false);
+ const [onboardingError,setOnboardingError]=useState<ApiErrorCode|null>(null);
  const [questions,setQuestions]=useState<Question[]>(()=>readStoredArray(QUESTIONS_STORAGE_KEY,isStoredQuestion,initialQuestions));
  const [deleteNotice,setDeleteNotice]=useState<{target:'question'|'answer';id:number}|null>(null);
  const [newQuestionDraft,setNewQuestionDraft]=useState<QuestionDraft>({category:'학사',title:'',body:''});
@@ -190,6 +244,10 @@ function App(){
  const deleteNoticeSequence=useRef(0);
  const navigate=useNavigate();
  const location=useLocation();
+ const authAttemptRef=useRef(false);
+ const restorePromiseRef=useRef<Promise<ApiUser>|null>(null);
+ const initialAuthRef=useRef(authState);
+ const restoreStartedRef=useRef(false);
  useEffect(()=>{localStorage.setItem(QUESTIONS_STORAGE_KEY,JSON.stringify(questions))},[questions]);
  useEffect(()=>{localStorage.setItem(NOTIFICATIONS_STORAGE_KEY,JSON.stringify(notifications))},[notifications]);
  useEffect(()=>{
@@ -197,7 +255,199 @@ function App(){
   const timer=window.setTimeout(()=>setDeleteNotice(null),2600);
   return ()=>window.clearTimeout(timer);
  },[deleteNotice]);
- const changeLanguage=(language:Language)=>{setOnboardingLang(language);setSession(current=>current?{...current,language}:current);void i18n.changeLanguage(language)};
+ const clearAuthAndRedirect=useCallback((reason:'unauthorized'|'logout')=>{
+  let nextError:ApiErrorCode|null=reason==='unauthorized'?'unauthorized':null;
+  try{
+   clearStoredAuthSession();
+  }catch{
+   nextError='storage';
+  }
+  disableGoogleAutoSelect();
+  setAuthState(null);
+  setSession(null);
+  setAuthPending(false);
+  setOnboardingPending(false);
+  setAuthRestoreError(null);
+  setOnboardingError(null);
+  setForceLoginRedirect(true);
+  setAuthError(nextError);
+  navigate('/login',{replace:true});
+ },[navigate]);
+ const restoreAuth=useCallback(async(stored:AuthState)=>{
+  setAuthRestoring(true);
+  setAuthRestoreError(null);
+  try{
+   const user=await (restorePromiseRef.current??=getCurrentUser(stored.accessToken));
+   const nextState:AuthState={...stored,user};
+   persistAuthSession(storedAuthFromState(nextState));
+   setAuthState(nextState);
+   const needsOnboarding=requiresOnboarding(user,nextState.isNewUser);
+   const language=user.language??nextState.onboardingLanguage??supportedLanguages.find(option=>option===i18n.language)??'ko';
+   setOnboardingRole(user.role??nextState.onboardingRole??'exchange');
+   setOnboardingLang(language);
+   setAuthError(null);
+   if(needsOnboarding){
+    setSession(null);
+    void i18n.changeLanguage(language);
+    if(location.pathname!=='/welcome'&&location.pathname!=='/role')navigate('/welcome',{replace:true});
+   }else{
+    const restoredSession=sessionFromApiUser(user,nextState.source);
+    restoredSession.language=nextState.languagePreference??restoredSession.language;
+    setSession(restoredSession);
+    setOnboardingRole(restoredSession.role);
+    setOnboardingLang(restoredSession.language);
+    void i18n.changeLanguage(restoredSession.language);
+    if(['/welcome','/role','/login','/dev/login'].includes(location.pathname))navigate('/',{replace:true});
+   }
+  }catch(error){
+   restorePromiseRef.current=null;
+   const code=getApiErrorCode(error);
+   if(code==='unauthorized')clearAuthAndRedirect('unauthorized');
+   else setAuthRestoreError(code);
+  }finally{
+   setAuthRestoring(false);
+  }
+ },[clearAuthAndRedirect,location.pathname,navigate]);
+ useEffect(()=>{
+  if(!initialAuthRef.current||restoreStartedRef.current)return;
+  restoreStartedRef.current=true;
+  void restoreAuth(initialAuthRef.current);
+ },[restoreAuth]);
+ const changeLanguage=(language:Language)=>{
+  setOnboardingLang(language);
+  setSession(current=>current?{...current,language}:current);
+  void i18n.changeLanguage(language);
+  if(!authState?.user)return;
+  const nextState:AuthState=requiresOnboarding(authState.user,authState.isNewUser)
+   ?{...authState,onboardingLanguage:language}
+   :{...authState,languagePreference:language};
+  setAuthState(nextState);
+  try{
+   persistAuthSession(storedAuthFromState(nextState));
+   setAuthError(null);
+  }catch(error){
+   setAuthError(getApiErrorCode(error));
+  }
+ };
+ const changeRole=(nextRole:Role)=>{
+  setOnboardingRole(nextRole);
+  if(!authState?.user||!requiresOnboarding(authState.user,authState.isNewUser))return;
+  const nextState:AuthState={...authState,onboardingRole:nextRole};
+  setAuthState(nextState);
+  try{
+   persistAuthSession(storedAuthFromState(nextState));
+   setAuthError(null);
+  }catch(error){
+   setAuthError(getApiErrorCode(error));
+  }
+ };
+ const completeAuthentication=useCallback((result:AuthResult,source:AuthSource)=>{
+  const needsOnboarding=requiresOnboarding(result.user,result.isNewUser);
+  const nextState:AuthState={
+   ...result,
+   source,
+   user:result.user,
+   onboardingRole:needsOnboarding?result.user.role??onboardingRole:undefined,
+   onboardingLanguage:needsOnboarding?result.user.language??onboardingLang:undefined,
+   languagePreference:undefined
+  };
+  persistAuthSession(storedAuthFromState(nextState));
+  setAuthState(nextState);
+  setAuthError(null);
+  setAuthRestoreError(null);
+  setForceLoginRedirect(false);
+  setOnboardingError(null);
+  if(needsOnboarding){
+   const language=nextState.onboardingLanguage??onboardingLang;
+   setSession(null);
+   setOnboardingRole(nextState.onboardingRole??onboardingRole);
+   setOnboardingLang(language);
+   void i18n.changeLanguage(language);
+   navigate('/welcome');
+   return;
+  }
+  const authenticatedSession=sessionFromApiUser(result.user,source);
+  setSession(authenticatedSession);
+  setOnboardingRole(authenticatedSession.role);
+  setOnboardingLang(authenticatedSession.language);
+  void i18n.changeLanguage(authenticatedSession.language);
+  navigate('/');
+ },[navigate,onboardingLang,onboardingRole]);
+ const loginWithGoogle=useCallback(async(credential:string)=>{
+  if(authAttemptRef.current)return;
+  authAttemptRef.current=true;
+  setAuthPending(true);
+  setAuthError(null);
+  try{
+   const result=await googleLoginAndGetCurrentUser(credential);
+   completeAuthentication(result,'google');
+  }catch(error){
+   const code=getApiErrorCode(error);
+   if(code==='unauthorized')clearAuthAndRedirect('unauthorized');
+   else setAuthError(code);
+  }finally{
+   authAttemptRef.current=false;
+   setAuthPending(false);
+  }
+ },[clearAuthAndRedirect,completeAuthentication]);
+ const loginWithDevApi=useCallback(async()=>{
+  if(!import.meta.env.DEV||authAttemptRef.current)return;
+  authAttemptRef.current=true;
+  setAuthPending(true);
+  setAuthError(null);
+  try{
+   const result=await devLoginAndGetCurrentUser({name:onboardingRole==='local'?'성신':'An',role:onboardingRole,language:onboardingLang});
+   completeAuthentication(result,'dev');
+  }catch(error){
+   const code=getApiErrorCode(error);
+   if(code==='unauthorized')clearAuthAndRedirect('unauthorized');
+   else setAuthError(code);
+  }finally{
+   authAttemptRef.current=false;
+   setAuthPending(false);
+  }
+ },[clearAuthAndRedirect,completeAuthentication,onboardingLang,onboardingRole]);
+ const finishOnboarding=useCallback(async()=>{
+  if(!authState?.user||authAttemptRef.current)return;
+  authAttemptRef.current=true;
+  setOnboardingPending(true);
+  setOnboardingError(null);
+  try{
+   let user=authState.user;
+   if(user.role===null){
+    user=await completeOnboarding(authState.accessToken,{role:onboardingRole,language:onboardingLang});
+   }else if(user.language===null){
+    throw new ApiError('invalid_response');
+   }
+   if(!hasOnboardingDetails(user))throw new ApiError('invalid_response');
+   const nextState:AuthState={
+    ...authState,
+    isNewUser:false,
+    user,
+    onboardingRole:undefined,
+    onboardingLanguage:undefined,
+    languagePreference:undefined
+   };
+   persistAuthSession(storedAuthFromState(nextState));
+   setAuthState(nextState);
+   setSession(sessionFromApiUser(user,nextState.source));
+   setForceLoginRedirect(false);
+   setOnboardingRole(user.role);
+   setOnboardingLang(user.language);
+   setAuthError(null);
+   void i18n.changeLanguage(user.language);
+   navigate('/');
+  }catch(error){
+   const code=getApiErrorCode(error);
+   if(code==='unauthorized')clearAuthAndRedirect('unauthorized');
+   else setOnboardingError(code);
+  }finally{
+   authAttemptRef.current=false;
+   setOnboardingPending(false);
+  }
+ },[authState,clearAuthAndRedirect,navigate,onboardingLang,onboardingRole]);
+ const logout=useCallback(()=>clearAuthAndRedirect('logout'),[clearAuthAndRedirect]);
+ const retryAuthRestore=()=>{if(authState)void restoreAuth(authState)};
  const homeActive=Boolean(session&&location.pathname==='/');
  const myActive=Boolean(session&&location.pathname==='/my');
  const myActivityActive=Boolean(session&&location.pathname==='/my/activity');
@@ -216,19 +466,22 @@ function App(){
  const qa04StudentActive=Boolean(session&&/^\/qna\/\d+\/answer(?:\/\d+\/edit)?$/.test(location.pathname));
  const chatbotActive=Boolean(session&&location.pathname.startsWith('/chatbot'));
  const role=session?.role??'exchange';
- const userNotifications=session?notifications.filter(notification=>sameUser(notification.recipientId,identity(session))):[];
+ const userNotifications=session?notifications.filter(notification=>notification.recipientId===sessionUserId(session)):[];
  const activeNotification=userNotifications.find(notification=>!notification.isRead&&questions.some(question=>question.id===notification.questionId));
- const addQuestion=(q:QuestionDraft,translation:QuestionTranslationResult)=>{const id=Math.max(Date.now(),...questions.map(question=>question.id+1));const pending=translation.status==='pending'||translation.status==='unsupported';setQuestions(prev=>[{...q,id,author:identity(session!),sourceLanguage:session!.language,translation:pending?q.title:translation.title,bodyTranslation:pending?q.body:translation.body,translationStatus:pending?'pending':'ready',likes:0,answers:[],createdAt:'방금 전'},...prev]);return id};
+ const ownsCurrentRecord=(author:string,authorId:string|undefined)=>session?ownsMockRecord(author,authorId,session):false;
+ const addQuestion=(q:QuestionDraft,translation:QuestionTranslationResult)=>{const id=Math.max(Date.now(),...questions.map(question=>question.id+1));const pending=translation.status==='pending'||translation.status==='unsupported';setQuestions(prev=>[{...q,id,author:identity(session!),authorId:sessionUserId(session!),sourceLanguage:session!.language,translation:pending?q.title:translation.title,bodyTranslation:pending?q.body:translation.body,translationStatus:pending?'pending':'ready',likes:0,answers:[],createdAt:'방금 전'},...prev]);return id};
  const addAnswer=(qid:number,text:string)=>{
   const question=questions.find(item=>item.id===qid);
   if(!question){console.error(`Cannot add an answer to missing question ${qid}.`);return}
   const authorName=identity(session!);
+  const authorId=sessionUserId(session!);
   const answerId=Math.max(Date.now(),nextAnswerId.current+1);
   nextAnswerId.current=answerId;
-  const answer={id:answerId,author:authorName,sourceLanguage:'ko' as const,text,translation:text,translationStatus:'pending' as const,likes:0};
+  const answer={id:answerId,author:authorName,authorId,sourceLanguage:'ko' as const,text,translation:text,translationStatus:'pending' as const,likes:0};
   setQuestions(prev=>prev.map(item=>item.id===qid?{...item,answers:[...item.answers,answer]}:item));
-  if(question.author.trim()&&!sameUser(question.author,authorName)){
-   const notification:AnswerNotification={id:`${qid}:${answerId}`,questionId:qid,answerId,recipientId:mockUserId(question.author),authorId:mockUserId(authorName),authorName,authorRole:session!.role,createdAt:new Date().toISOString(),isRead:false};
+  const recipientId=question.authorId??mockUserId(question.author);
+  if(question.author.trim()&&recipientId!==authorId){
+   const notification:AnswerNotification={id:`${qid}:${answerId}`,questionId:qid,answerId,recipientId,authorId,authorName,authorRole:session!.role,createdAt:new Date().toISOString(),isRead:false};
    setNotifications(prev=>prev.some(item=>item.id===notification.id)?prev:[notification,...prev]);
   }
  };
@@ -239,7 +492,7 @@ function App(){
  const deleteQuestion=(qid:number):boolean=>{
   if(!session)return false;
   const question=questions.find(item=>item.id===qid);
-  if(!question||!sameUser(question.author,identity(session))||question.acceptedId!==undefined)return false;
+  if(!question||!ownsMockRecord(question.author,question.authorId,session)||question.acceptedId!==undefined)return false;
   setQuestions(previous=>previous.filter(item=>item.id!==qid));
   setNotifications(previous=>previous.filter(notification=>notification.questionId!==qid));
   showDeleteNotice('question');
@@ -250,7 +503,7 @@ function App(){
   if(!session)return false;
   const question=questions.find(item=>item.id===qid);
   const answer=question?.answers.find(item=>item.id===aid);
-  if(!question||!answer||!sameUser(answer.author,identity(session))||question.acceptedId===aid)return false;
+  if(!question||!answer||!ownsMockRecord(answer.author,answer.authorId,session)||question.acceptedId===aid)return false;
   setQuestions(previous=>previous.map(item=>item.id!==qid?item:{...item,answers:item.answers.filter(candidate=>candidate.id!==aid)}));
   setNotifications(previous=>previous.filter(notification=>notification.questionId!==qid||notification.answerId!==aid));
   showDeleteNotice('answer');
@@ -259,7 +512,7 @@ function App(){
  const updateQuestionContent=(qid:number,draft:QuestionDraft,translation:QuestionTranslationResult):boolean=>{
   if(!session)return false;
   const question=questions.find(item=>item.id===qid);
-  if(!question||!sameUser(question.author,identity(session))||question.acceptedId!==undefined||!draft.title.trim()||draft.title.length>80||draft.body.trim().length<30)return false;
+  if(!question||!ownsMockRecord(question.author,question.authorId,session)||question.acceptedId!==undefined||!draft.title.trim()||draft.title.length>80||draft.body.trim().length<30)return false;
   const pending=translation.status==='pending'||translation.status==='unsupported';
   setQuestions(previous=>previous.map(item=>item.id!==qid?item:{...item,...draft,sourceLanguage:item.sourceLanguage??session.language,translation:pending?draft.title:translation.title,bodyTranslation:pending?draft.body:translation.body,translationStatus:pending?'pending':'ready',translationStale:false}));
   return true;
@@ -268,7 +521,7 @@ function App(){
   if(!session)return false;
   const question=questions.find(item=>item.id===qid);
   const answer=question?.answers.find(item=>item.id===aid);
-  if(!question||!answer||!sameUser(answer.author,identity(session))||question.acceptedId===aid||text.trim().length<10)return false;
+  if(!question||!answer||!ownsMockRecord(answer.author,answer.authorId,session)||question.acceptedId===aid||text.trim().length<10)return false;
   setQuestions(previous=>previous.map(item=>item.id!==qid?item:{...item,answers:item.answers.map(candidate=>candidate.id!==aid?candidate:{...candidate,text,translation:text,sourceLanguage:candidate.sourceLanguage??'ko',translationStale:false,translationStatus:'pending'})}));
   return true;
  };
@@ -320,22 +573,82 @@ function App(){
   navigate('/qna/new');
  };
  return <div className={`app-shell${homeActive?' home-shell':''}${myActive?' my-shell':''}${myActivityActive?' my02-shell':''}${myLanguageActive?' my03-shell':''}${notificationsActive?' hm02-shell':''}${libraryActive&&!libraryRulesActive&&!librarySeatGuideActive?' lb01-shell':''}${libraryRulesActive?' lb02-shell':''}${librarySeatGuideActive?' lb03-shell':''}${on01Active?' on01-shell':''}${on02Active?' on02-shell':''}${on03Active?' on03-shell':''}${qa01Active?' qa01-shell':''}${qa03Active?' qa03-shell':''}${qa02StudentActive?' qa02-student-shell':''}${qa02ExchangeActive?' qa02-exchange-shell':''}${qa04StudentActive?' qa04-student-shell':''}${chatbotActive?' cb01-shell':''}`}>
-  <Routes>
-   <Route path="/welcome" element={<LanguageSelectionPage language={onboardingLang} onLanguageChange={changeLanguage} onNext={()=>navigate('/role')}/>}/>
-   <Route path="/role" element={<RoleSelectionPage role={onboardingRole} onRoleChange={setOnboardingRole} onNext={()=>navigate('/login')}/>}/>
-   <Route path="/login" element={<GoogleLoginPage onLogin={()=>{setSession({role:onboardingRole,language:onboardingLang,name:onboardingRole==='local'?'성신':'An'});navigate('/')}}/>}/>
-   <Route path="/qna/:id/edit" element={session?<QuestionEditPage questions={questions} user={identity(session)} language={session.language} userName={identity(session)} onUpdateQuestion={updateQuestionContent}/>:<WelcomeRedirect/>}/>
-   <Route path="/qna/:id/answer/:answerId/edit" element={session?<StudentAnswerPage questions={questions} onAnswer={addAnswer} onUpdateAnswer={updateAnswerContent} user={identity(session)} isSameUser={sameUser} language={session.language}/>:<WelcomeRedirect/>}/>
-   <Route path="/library/seat-guide" element={session?<LibrarySeatGuidePage/>:<WelcomeRedirect/>}/>
-   <Route path="*" element={session?<><Routes><Route path="/" element={<HomePage questions={questions}/>}/><Route path="/notifications" element={<Notifications notifications={userNotifications} questions={questions} onRead={markNotificationRead}/>}/><Route path="/search" element={<Navigate to="/qna/search" replace/>}/><Route path="/qna" element={<QnaPage questions={questions} role={role} notification={activeNotification} onNotificationRead={markNotificationRead}/>}/><Route path="/qna/search" element={<SearchPage questions={questions} role={role}/>}/><Route path="/qna/new" element={<NewQuestion draft={newQuestionDraft} onDraftChange={setNewQuestionDraft} language={session.language} userName={identity(session)} onCreate={(question,translation)=>{const id=addQuestion(question,translation);setNewQuestionDraft({category:'학사',title:'',body:''});return id}}/>}/><Route path="/qna/:id/answer" element={role==='local'?<StudentAnswerPage questions={questions} onAnswer={addAnswer} language={session.language}/>:<Navigate to="/qna" replace/>}/><Route path="/qna/:id" element={role==='local'?<StudentQnaDetail questions={questions} user={identity(session)} onDeleteQuestion={deleteQuestion} onDeleteAnswer={deleteAnswer}/>:<ForeignQnaDetail questions={questions} language={session.language} onAdopt={adopt} onLike={like} user={identity(session)} isSameUser={sameUser} onDeleteQuestion={deleteQuestion} onDeleteAnswer={deleteAnswer}/>}/><Route path="/course/*" element={<CoursePractice basket={basket} setBasket={setBasket}/>}/><Route path="/library/rules" element={<LibraryRulesPage/>}/><Route path="/library/*" element={<LibraryPage/>}/><Route path="/my/activity" element={<MyActivityPage session={session} questions={questions}/>}/><Route path="/my/language" element={<MyLanguageSettingsPage language={session.language} onLanguageChange={changeLanguage}/>}/><Route path="/my" element={<MyPage session={session} questions={questions}/>}/><Route path="/chatbot" element={<ChatbotStartPage value={chatbotDraft} userName={identity(session)} sending={chatbotSending} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion}/>}/><Route path="/chatbot/conversation" element={chatbotMessages.length?<ChatbotConversationPage messages={chatbotMessages} value={chatbotDraft} sending={chatbotSending} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion} onRetry={retryChatbotQuestion} onAskInQna={askQuestionInQna}/>:<Navigate to="/chatbot" replace/>}/></Routes>{!(qa03Active||qa02StudentActive||qa02ExchangeActive||qa04StudentActive||myActivityActive||myLanguageActive||notificationsActive||libraryRulesActive||chatbotActive)&&<BottomNav/>}</>:<WelcomeRedirect/>}/>
-  </Routes>
-  {deleteNotice&&<p key={deleteNotice.id} className="qa02-delete-success" role="status">{t(`qa02.actions.${deleteNotice.target}DeleteSuccess`)}</p>}
+  {authRestoring
+   ?<AuthLoading/>
+   :authRestoreError
+    ?<AuthRestoreError error={authRestoreError} onRetry={retryAuthRestore} onLogout={logout}/>
+    :<>
+     <Routes>
+      <Route path="/welcome" element={session?<Navigate to="/" replace/>:<LanguageSelectionPage language={onboardingLang} onLanguageChange={changeLanguage} onNext={()=>navigate('/role')}/>}/>
+      <Route path="/role" element={session?<Navigate to="/" replace/>:<RoleSelectionPage role={onboardingRole} onRoleChange={changeRole} onNext={authState?.user&&requiresOnboarding(authState.user,authState.isNewUser)?finishOnboarding:()=>navigate('/login')} locked={Boolean(authState?.user?.role)} pending={onboardingPending} error={onboardingError}/>}/>
+      <Route path="/login" element={session?<Navigate to="/" replace/>:<GoogleLoginPage language={onboardingLang} pending={authPending} error={authError} onCredential={loginWithGoogle} onError={setAuthError}/>}/>
+      <Route path="/dev/login" element={import.meta.env.DEV?<DevLoginPage role={onboardingRole} language={onboardingLang} onRoleChange={changeRole} onLanguageChange={changeLanguage} onLogin={loginWithDevApi} pending={authPending} error={authError}/>:<Navigate to={session?'/':'/welcome'} replace/>}/>
+      <Route path="/qna/:id/edit" element={session?<QuestionEditPage questions={questions} canEditQuestion={question=>ownsCurrentRecord(question.author,question.authorId)} language={session.language} userName={identity(session)} onUpdateQuestion={updateQuestionContent}/>:<WelcomeRedirect to={forceLoginRedirect?'/login':'/welcome'}/>}/>
+      <Route path="/qna/:id/answer/:answerId/edit" element={session?<StudentAnswerPage questions={questions} onAnswer={addAnswer} onUpdateAnswer={updateAnswerContent} user={identity(session)} isSameUser={(author,_user,authorId)=>ownsCurrentRecord(author,authorId)} language={session.language}/>:<WelcomeRedirect to={forceLoginRedirect?'/login':'/welcome'}/>}/>
+      <Route path="/library/seat-guide" element={session?<LibrarySeatGuidePage/>:<WelcomeRedirect to={forceLoginRedirect?'/login':'/welcome'}/>}/>
+      <Route path="*" element={session?<><Routes>
+       <Route path="/" element={<HomePage questions={questions}/>}/>
+       <Route path="/notifications" element={<Notifications notifications={userNotifications} questions={questions} onRead={markNotificationRead}/>}/>
+       <Route path="/search" element={<Navigate to="/qna/search" replace/>}/>
+       <Route path="/qna" element={<QnaPage questions={questions} role={role} notification={activeNotification} onNotificationRead={markNotificationRead}/>}/>
+       <Route path="/qna/search" element={<SearchPage questions={questions} role={role}/>}/>
+       <Route path="/qna/new" element={<NewQuestion draft={newQuestionDraft} onDraftChange={setNewQuestionDraft} language={session.language} userName={identity(session)} onCreate={(question,translation)=>{const id=addQuestion(question,translation);setNewQuestionDraft({category:'학사',title:'',body:''});return id}}/>}/>
+       <Route path="/qna/:id/answer" element={role==='local'?<StudentAnswerPage questions={questions} onAnswer={addAnswer} language={session.language}/>:<Navigate to="/qna" replace/>}/>
+       <Route path="/qna/:id" element={role==='local'
+        ?<StudentQnaDetail questions={questions} isSameUser={(author,authorId)=>ownsCurrentRecord(author,authorId)} onDeleteQuestion={deleteQuestion} onDeleteAnswer={deleteAnswer}/>
+        :<ForeignQnaDetail questions={questions} language={session.language} onAdopt={adopt} onLike={like} user={identity(session)} isSameUser={(author,_user,authorId)=>ownsCurrentRecord(author,authorId)} onDeleteQuestion={deleteQuestion} onDeleteAnswer={deleteAnswer}/>}/>
+       <Route path="/course/*" element={<CoursePractice basket={basket} setBasket={setBasket}/>}/>
+       <Route path="/library/rules" element={<LibraryRulesPage/>}/>
+       <Route path="/library/*" element={<LibraryPage/>}/>
+       <Route path="/my/activity" element={<MyActivityPage session={session} questions={questions}/>}/>
+       <Route path="/my/language" element={<MyLanguageSettingsPage language={session.language} onLanguageChange={changeLanguage}/>}/>
+       <Route path="/my" element={<MyPage session={session} questions={questions} onLogout={logout} error={authError}/>}/>
+       <Route path="/chatbot" element={<ChatbotStartPage value={chatbotDraft} userName={identity(session)} sending={chatbotSending} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion}/>}/>
+       <Route path="/chatbot/conversation" element={chatbotMessages.length?<ChatbotConversationPage messages={chatbotMessages} value={chatbotDraft} sending={chatbotSending} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion} onRetry={retryChatbotQuestion} onAskInQna={askQuestionInQna}/>:<Navigate to="/chatbot" replace/>}/>
+      </Routes>{!(qa03Active||qa02StudentActive||qa02ExchangeActive||qa04StudentActive||myActivityActive||myLanguageActive||notificationsActive||libraryRulesActive||chatbotActive)&&<BottomNav/>}</>:<WelcomeRedirect to={forceLoginRedirect?'/login':'/welcome'}/>}/>
+     </Routes>
+     {deleteNotice&&<p key={deleteNotice.id} className="qa02-delete-success" role="status">{t(`qa02.actions.${deleteNotice.target}DeleteSuccess`)}</p>}
+    </>}
  </div>;
 }
-function WelcomeRedirect(){const nav=useNavigate();useEffect(()=>{void nav('/welcome',{replace:true})},[nav]);return null}
+function WelcomeRedirect({to='/welcome'}:{to?:string}){const nav=useNavigate();useEffect(()=>{void nav(to,{replace:true})},[nav,to]);return null}
+function AuthLoading(){
+ const {t}=useTranslation();
+ return <main className="auth-loading"><p role="status">{t('auth.loading')}</p></main>;
+}
+function AuthRestoreError({error,onRetry,onLogout}:{error:ApiErrorCode;onRetry:()=>void;onLogout:()=>void}){
+ const {t}=useTranslation();
+ return <main className="auth-restore-error">
+  <h1>{t('auth.restore.title')}</h1>
+  <p role="alert">{t(`auth.errors.${error}`)}</p>
+  <button type="button" onClick={onRetry}>{t('auth.restore.retry')}</button>
+  <button type="button" onClick={onLogout}>{t('auth.restore.logout')}</button>
+ </main>;
+}
 function LanguageSelectionPage({language,onLanguageChange,onNext}:{language:Language;onLanguageChange:(language:Language)=>void;onNext:()=>void}){const {t}=useTranslation();return <main className="on01-page"><div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div><div className="on01-progress"><span>1/3</span></div><section className="on01-title-group"><h1>{t('onboarding.language.titleFirst')}<br/>{t('onboarding.language.titleSecond')}</h1><p>{t('onboarding.language.descriptionFirst')}<br/>{t('onboarding.language.descriptionSecond')}</p></section><div className="on01-language-list" role="radiogroup" aria-label={t('onboarding.language.accessibilityLabel')}>{supportedLanguages.map(option=>{const selected=language===option;return <button type="button" role="radio" aria-checked={selected} className={`on01-language-card${selected?' selected':''}`} key={option} onClick={()=>onLanguageChange(option)}><span className="on01-language-copy"><strong>{languageNames[option]}</strong><span>{languageSubtitles[option]}</span></span><span className={`on01-check${selected?' selected':''}`}><img src={checkIcon} alt=""/></span></button>})}</div><button type="button" className="on01-next" onClick={onNext}>{t('common.next')}</button><div className="on01-home-indicator" aria-hidden="true"/></main>}
-function RoleSelectionPage({role,onRoleChange,onNext}:{role:Role;onRoleChange:(role:Role)=>void;onNext:()=>void}){const {t}=useTranslation();const options=[{id:'exchange',title:t('onboarding.role.exchange.title'),description:[t('onboarding.role.exchange.descriptionFirst'),t('onboarding.role.exchange.descriptionSecond')],icon:on02GlobeIcon},{id:'local',title:t('onboarding.role.local.title'),description:[t('onboarding.role.local.descriptionFirst'),t('onboarding.role.local.descriptionSecond')],icon:on02BookIcon}] as const;return <main className="on02-page"><div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div><div className="on02-content"><header className="on02-topbar"><Link to="/welcome" className="on02-back" aria-label={t('common.previousStep')}><img src={on02BackIcon} alt=""/></Link><span className="on02-progress">2/3</span></header><section className="on02-title-group"><h1>{t('onboarding.role.title')}</h1><p>{t('onboarding.role.description')}</p></section><div className="on02-role-list" role="radiogroup" aria-label={t('onboarding.role.accessibilityLabel')}>{options.map(option=>{const selected=role===option.id;return <button key={option.id} type="button" role="radio" aria-checked={selected} className={`on02-role-card${selected?' selected':''}`} onClick={()=>onRoleChange(option.id)}><span className="on02-role-icon"><img src={option.icon} alt=""/></span><strong>{option.title}</strong><span className="on02-role-description"><span>{option.description[0]}</span><span>{option.description[1]}</span></span><span className={`on02-role-check${selected?' selected':''}`}><img src={on02CheckIcon} alt=""/></span></button>})}</div></div><button type="button" className="on02-next" onClick={onNext}>{t('common.next')}</button><div className="on02-home-indicator" aria-hidden="true"/></main>}
-function GoogleLoginPage({onLogin}:{onLogin:()=>void}) {
+function RoleSelectionPage({role,onRoleChange,onNext,locked,pending,error}:{role:Role;onRoleChange:(role:Role)=>void;onNext:()=>void;locked:boolean;pending:boolean;error:ApiErrorCode|null}){
+ const {t}=useTranslation();
+ const options=[{id:'exchange',title:t('onboarding.role.exchange.title'),description:[t('onboarding.role.exchange.descriptionFirst'),t('onboarding.role.exchange.descriptionSecond')],icon:on02GlobeIcon},{id:'local',title:t('onboarding.role.local.title'),description:[t('onboarding.role.local.descriptionFirst'),t('onboarding.role.local.descriptionSecond')],icon:on02BookIcon}] as const;
+ return <main className="on02-page">
+  <div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div>
+  <div className="on02-content">
+   <header className="on02-topbar"><Link to="/welcome" className="on02-back" aria-label={t('common.previousStep')}><img src={on02BackIcon} alt=""/></Link><span className="on02-progress">2/3</span></header>
+   <section className="on02-title-group"><h1>{t('onboarding.role.title')}</h1><p>{t('onboarding.role.description')}</p></section>
+   <div className="on02-role-list" role="radiogroup" aria-label={t('onboarding.role.accessibilityLabel')}>
+    {options.map(option=>{
+     const selected=role===option.id;
+     return <button key={option.id} type="button" role="radio" aria-checked={selected} aria-disabled={locked} disabled={locked||pending} className={`on02-role-card${selected?' selected':''}`} onClick={()=>onRoleChange(option.id)}>
+      <span className="on02-role-icon"><img src={option.icon} alt=""/></span><strong>{option.title}</strong><span className="on02-role-description"><span>{option.description[0]}</span><span>{option.description[1]}</span></span><span className={`on02-role-check${selected?' selected':''}`}><img src={on02CheckIcon} alt=""/></span>
+     </button>;
+    })}
+   </div>
+  </div>
+  {error&&<p className="on02-auth-error" role="alert">{t(`auth.errors.${error}`)}</p>}
+  <button type="button" className="on02-next" disabled={pending} onClick={onNext}>{t(pending?'auth.completingOnboarding':'common.next')}</button>
+  <div className="on02-home-indicator" aria-hidden="true"/>
+ </main>;
+}
+function GoogleLoginPage({language,pending,error,onCredential,onError}:{language:Language;pending:boolean;error:ApiErrorCode|null;onCredential:(credential:string)=>void|Promise<void>;onError:(error:ApiErrorCode)=>void}) {
  const {t}=useTranslation();
  return <main className="on02-page on03-page">
   <div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div>
@@ -351,10 +664,26 @@ function GoogleLoginPage({onLogin}:{onLogin:()=>void}) {
    </section>
   </div>
   <div className="on03-login-actions">
-   <button type="button" className="on03-google-button" onClick={onLogin}><img src={on03GoogleLogo} alt=""/><span>{t('onboarding.login.button')}</span></button>
-   <p className="on03-login-note">{t('onboarding.login.demoNote')}</p>
+   <GoogleIdentityButton clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID} language={language} pending={pending} onCredential={onCredential} onError={onError}/>
+   <p className="on03-login-note">{t('onboarding.login.accountNote')}</p>
+   {pending&&<p className="on03-login-status" role="status">{t('auth.loginPending')}</p>}
+   {error&&<p className="on03-login-error" role="alert">{t(`auth.errors.${error}`)}</p>}
   </div>
   <div className="on02-home-indicator" aria-hidden="true"/>
+ </main>;
+}
+function DevLoginPage({role,language,onRoleChange,onLanguageChange,onLogin,pending,error}:{role:Role;language:Language;onRoleChange:(role:Role)=>void;onLanguageChange:(language:Language)=>void;onLogin:()=>Promise<void>;pending:boolean;error:ApiErrorCode|null}){
+ const {t}=useTranslation();
+ return <main className="dev-login-page">
+  <h1>{t('devLogin.title')}</h1>
+  <p>{t('devLogin.description')}</p>
+  <div className="dev-login-fields">
+   <label>{t('devLogin.roleLabel')}<select value={role} onChange={event=>{const value=event.currentTarget.value;if(value==='exchange'||value==='local')onRoleChange(value)}}>{(['exchange','local'] as const).map(option=><option key={option} value={option}>{t(`onboarding.role.${option}.title`)}</option>)}</select></label>
+   <label>{t('devLogin.languageLabel')}<select value={language} onChange={event=>{const value=supportedLanguages.find(option=>option===event.currentTarget.value);if(value)onLanguageChange(value)}}>{supportedLanguages.map(option=><option key={option} value={option}>{languageNames[option]}</option>)}</select></label>
+  </div>
+  <button type="button" onClick={()=>void onLogin()} disabled={pending}>{t(pending?'devLogin.pending':'devLogin.button')}</button>
+  {error&&<p className="dev-login-error" role="alert">{t(`auth.errors.${error}`)}</p>}
+  <Link className="dev-login-back" to="/login">{t('devLogin.back')}</Link>
  </main>;
 }
 function BottomNav({inCoursePractice=false}:{inCoursePractice?:boolean}){
@@ -521,7 +850,7 @@ function Qa01QuestionCard({question,role}:{question:Question;role:Role}) {
 }
 function Qa03StatusBar(){return <div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div>}
 function Qa03HomeIndicator(){return <div className="qa03-home-indicator" aria-hidden="true"/>}
-function QuestionEditPage({questions,user,language,userName,onUpdateQuestion}:{questions:Question[];user:string;language:Language;userName:string;onUpdateQuestion:(questionId:number,draft:QuestionDraft,translation:QuestionTranslationResult)=>boolean}){
+function QuestionEditPage({questions,canEditQuestion,language,userName,onUpdateQuestion}:{questions:Question[];canEditQuestion:(question:Question)=>boolean;language:Language;userName:string;onUpdateQuestion:(questionId:number,draft:QuestionDraft,translation:QuestionTranslationResult)=>boolean}){
  const {id}=useParams();
  const question=questions.find(item=>item.id===Number(id));
  const [editDraft,setEditDraft]=useState<{questionId:number;draft:QuestionDraft}|null>(null);
@@ -532,7 +861,7 @@ function QuestionEditPage({questions,user,language,userName,onUpdateQuestion}:{q
  },[question?.id]);
 
  if(!question)return <Navigate to="/qna" replace/>;
- if(!sameUser(question.author,user)||question.acceptedId!==undefined)return <Navigate to={`/qna/${question.id}`} replace/>;
+ if(!canEditQuestion(question)||question.acceptedId!==undefined)return <Navigate to={`/qna/${question.id}`} replace/>;
  if(!editDraft||editDraft.questionId!==question.id)return null;
 
  return <NewQuestion
@@ -745,7 +1074,7 @@ function NewQuestion({draft,onDraftChange,language,userName,onCreate,editQuestio
   <Qa03HomeIndicator/>
  </main>;
 }
-function StudentQnaDetail({questions,user,onDeleteQuestion,onDeleteAnswer}:{questions:Question[];user:string;onDeleteQuestion:(questionId:number)=>boolean;onDeleteAnswer:(questionId:number,answerId:number)=>boolean}){
+function StudentQnaDetail({questions,isSameUser,onDeleteQuestion,onDeleteAnswer}:{questions:Question[];isSameUser:(author:string,authorId?:string)=>boolean;onDeleteQuestion:(questionId:number)=>boolean;onDeleteAnswer:(questionId:number,answerId:number)=>boolean}){
  const {t}=useTranslation();
  const {id}=useParams();
  const navigate=useNavigate();
@@ -756,7 +1085,7 @@ function StudentQnaDetail({questions,user,onDeleteQuestion,onDeleteAnswer}:{ques
  const comments=question.id===1?[{author:'박',name:t('qa02.studentAuthor',{name:'박OO'}),text:'저도 궁금했어요!'}]:[];
  const answers=[...question.answers].sort((a,b)=>Number(b.id===question.acceptedId)-Number(a.id===question.acceptedId));
  const hasAcceptedAnswer=question.acceptedId!==undefined;
- const canEditQuestion=sameUser(question.author,user)&&!hasAcceptedAnswer;
+ const canEditQuestion=isSameUser(question.author,question.authorId)&&!hasAcceptedAnswer;
  const answerTimes=[{key:'qa01.time.hoursAgo',count:1},{key:'qa01.time.minutesAgo',count:30}];
  const categoryKeys:Record<string,string>={'학사':'qa01.categories.academic','생활':'qa01.categories.life','수강신청':'qa01.categories.courseRegistration'};
  const category=categoryKeys[question.category]?t(categoryKeys[question.category]):question.category;
@@ -799,7 +1128,7 @@ function StudentQnaDetail({questions,user,onDeleteQuestion,onDeleteAnswer}:{ques
     <h2>{t('qa02.answerLabel')} <span>{answers.length}</span></h2>
     {answers.map((answer,index)=>{
      const accepted=answer.id===question.acceptedId;
-     const canEditAnswer=sameUser(answer.author,user)&&!accepted;
+     const canEditAnswer=isSameUser(answer.author,answer.authorId)&&!accepted;
      return <article className="qa02-answer-card" key={answer.id}>
       <div className="qa02-answer-author">
        <span className="qa02-answer-avatar">{answer.author.slice(0,1)}</span>
@@ -1611,29 +1940,27 @@ function LibrarySeatGuidePage(){
  </main>;
 }
 type MyActivityData={questions:Question[];answers:Question[]};
-function getMyActivity(questions:Question[],userName:string):MyActivityData{
- const currentAuthor=userName.trim();
- if(!currentAuthor)return {questions:[],answers:[]};
- const isCurrentAuthor=(author?:string)=>typeof author==='string'&&author.trim().length>0&&author.trim()===currentAuthor;
+function getMyActivity(questions:Question[],session:Session):MyActivityData{
+ const isCurrentAuthor=(author:string,authorId?:string)=>ownsMockRecord(author,authorId,session);
  return {
-  questions:questions.filter(question=>isCurrentAuthor(question.author)),
-  answers:questions.filter(question=>question.answers.some(answer=>isCurrentAuthor(answer.author)))
+  questions:questions.filter(question=>isCurrentAuthor(question.author,question.authorId)),
+  answers:questions.filter(question=>question.answers.some(answer=>isCurrentAuthor(answer.author,answer.authorId)))
  };
 }
-function MyPage({session,questions}:{session:Session;questions:Question[]}){
+function MyPage({session,questions,onLogout,error}:{session:Session;questions:Question[];onLogout:()=>void;error:ApiErrorCode|null}){
  const {t}=useTranslation();
  const userName=identity(session);
- const profile=session.role==='local'
-  ?{name:userName,email:myProfileMock.local.email}
-  :{name:session.name==='An'?myProfileMock.exchange.name:session.name,email:myProfileMock.exchange.email};
- const activity=getMyActivity(questions,userName);
+ const profile=session.authSource==='mock'
+  ?session.role==='local'?{name:userName,email:myProfileMock.local.email}:{name:session.name==='An'?myProfileMock.exchange.name:session.name,email:myProfileMock.exchange.email}
+  :{name:session.name,email:session.email??''};
+ const activity=getMyActivity(questions,session);
  const isLocal=session.role==='local';
  const primaryActivity=isLocal?activity.answers:activity.questions;
  const activityRows=primaryActivity.slice(0,2).map(question=>({
   id:String(question.id),
   text:isLocal&&!question.translationStale&&question.translationStatus!=='pending'?question.translation:question.title,
   accepted:isLocal
-   ?question.answers.some(answer=>answer.id===question.acceptedId&&answer.author?.trim()===userName.trim())
+   ?question.answers.some(answer=>answer.id===question.acceptedId&&ownsMockRecord(answer.author,answer.authorId,session))
    :question.acceptedId!==undefined
  }));
  const shortcuts:{label:string;icon:string;to?:string}[]=[
@@ -1669,6 +1996,8 @@ function MyPage({session,questions}:{session:Session;questions:Question[]}){
     </div>
    </section>
     <Link to="/my/language" className="my-language-card"><strong>{t('myPage.translationLanguage')}</strong><span>{languageNames[session.language]}<img src={my01ChevronRightIcon} alt=""/></span></Link>
+    {error&&<p className="my-logout-error" role="alert">{t(`auth.errors.${error}`)}</p>}
+    <button type="button" className="my-logout-button" onClick={onLogout}>{t('myPage.logout')}</button>
   </div>
  </main>;
 }
@@ -1721,8 +2050,7 @@ function MyLanguageSettingsPage({language,onLanguageChange}:{language:Language;o
 }
 function MyActivityPage({session,questions}:{session:Session;questions:Question[]}){
  const {t}=useTranslation();
- const userName=identity(session);
- const activity=getMyActivity(questions,userName);
+ const activity=getMyActivity(questions,session);
  const [activeTab,setActiveTab]=useState<'questions'|'answers'>(session.role==='local'?'answers':'questions');
  const [answeredOnly,setAnsweredOnly]=useState(false);
  const activeItems=activity[activeTab];
@@ -1743,7 +2071,7 @@ function MyActivityPage({session,questions}:{session:Session;questions:Question[
    </div>
    {showFilter&&<div className="my02-filter"><button type="button" className="qa01-completed-filter" aria-pressed={answeredOnly} onClick={()=>setAnsweredOnly(value=>!value)}><span className={`qa01-checkbox${answeredOnly?' selected':''}`}><img src={qa01CheckIcon} alt=""/></span><span>{t('myActivity.answeredOnly')}</span></button></div>}
    {visibleItems.length>0
-    ?<section className="my02-list">{visibleItems.map(question=><MyActivityQuestionCard key={question.id} question={question} role={session.role} accepted={activeTab==='answers'?question.answers.some(answer=>answer.id===question.acceptedId&&answer.author?.trim()===userName.trim()):question.acceptedId!==undefined}/>)}</section>
+    ?<section className="my02-list">{visibleItems.map(question=><MyActivityQuestionCard key={question.id} question={question} role={session.role} accepted={activeTab==='answers'?question.answers.some(answer=>answer.id===question.acceptedId&&ownsMockRecord(answer.author,answer.authorId,session)):question.acceptedId!==undefined}/>)}</section>
     :filterEmpty
      ?<p className="my02-filter-empty">{t('qa01.empty.completed')}</p>
      :<MyActivityEmpty tab={activeTab}/>}

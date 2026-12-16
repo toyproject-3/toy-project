@@ -33,8 +33,48 @@
       "descriptionFirst": "가지고 있는 Google 계정이면",
       "descriptionSecond": "누구나 시작할 수 있어요",
       "button": "Google 계정으로 로그인",
-      "demoNote": "현재는 데모 로그인입니다 · Google OAuth는 추후 연동됩니다"
+      "accountNote": "Gmail 등 모든 Google 계정 가능"
     }
+  },
+  "auth": {
+    "loading": "로그인 정보를 확인하고 있어요…",
+    "loginPending": "Google 로그인을 처리하고 있어요…",
+    "completingOnboarding": "설정을 저장하고 있어요…",
+    "restore": {
+      "title": "로그인 상태를 복구할 수 없어요",
+      "retry": "다시 시도",
+      "logout": "로그인 화면으로"
+    },
+    "errors": {
+      "configuration": "API 서버 주소가 설정되지 않았습니다.",
+      "network": "서버에 연결할 수 없습니다. 네트워크 상태를 확인해 주세요.",
+      "http": "서버 요청을 처리하지 못했습니다. 다시 시도해 주세요.",
+      "rejected": "로그인이 거부되었습니다.",
+      "invalid_response": "서버 응답을 확인할 수 없습니다.",
+      "google_not_configured": "Google 로그인이 설정되지 않았습니다. 관리자에게 문의해 주세요.",
+      "google_sdk": "Google 로그인 서비스를 불러오지 못했습니다. 다시 시도해 주세요.",
+      "google_credential": "Google 인증 정보를 받지 못했습니다.",
+      "google_cancelled": "Google 로그인이 취소되었거나 인증 정보를 받지 못했습니다.",
+      "invalid_google_token": "Google 인증이 유효하지 않습니다. 다시 로그인해 주세요.",
+      "unauthorized": "로그인이 만료되었습니다. 다시 로그인해 주세요.",
+      "storage": "로그인 상태를 브라우저에 저장할 수 없습니다."
+    }
+  },
+  "devLogin": {
+      "title": "개발용 로그인 테스트",
+      "description": "개발 환경에서 실제 로그인 및 내 정보 API를 호출합니다.",
+      "roleLabel": "학생 신분",
+      "languageLabel": "언어",
+      "button": "개발 API로 로그인",
+      "pending": "로그인 중…",
+      "back": "일반 로그인으로 돌아가기",
+      "apiErrors": {
+        "configuration": "API 서버 주소가 설정되지 않았습니다.",
+        "network": "API 서버에 연결할 수 없습니다.",
+        "http": "API 서버가 요청을 거부했습니다. 다시 시도해 주세요.",
+        "rejected": "서버에서 개발용 로그인을 허용하지 않았습니다.",
+        "invalid_response": "API 서버에서 예상하지 못한 응답을 받았습니다."
+      }
   },
   "home": {
       "brand": "성신 가이드",
@@ -249,6 +289,7 @@
       "language": "번역 언어",
       "notifications": "알림"
     },
+    "logout": "로그아웃",
     "activity": {
       "questions": "내 질문",
       "answers": "내 답변"

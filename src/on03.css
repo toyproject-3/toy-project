@@ -87,35 +87,27 @@
   transform: translateX(-50%);
 }
 
-.on03-google-button {
+.on03-google-button-slot {
   display: flex;
   width: 100%;
   height: 56px;
   flex: 0 0 56px;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  border: 1px solid #d4d4dc;
-  border-radius: 10px;
-  background: #fff;
-  color: #191919;
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: -0.34px;
-  line-height: 24px;
 }
 
-.on03-google-button:focus-visible {
+.on03-google-button-slot iframe {
+  max-width: 100%;
+}
+
+.on03-google-button-slot:focus-within {
   outline: 2px solid #6b36e8;
   outline-offset: 3px;
 }
 
-.on03-google-button img {
-  display: block;
-  width: 24px;
-  height: 24px;
-  flex: 0 0 24px;
-  object-fit: contain;
+.on03-google-button-slot.pending {
+  opacity: 0.6;
+  pointer-events: none;
 }
 
 .on03-login-note {
@@ -128,4 +120,139 @@
   line-height: 17px;
   text-align: center;
   white-space: nowrap;
+}
+
+.on03-login-status,
+.on03-login-error {
+  width: 100%;
+  margin: 0;
+  font-size: 12px;
+  line-height: 17px;
+  text-align: center;
+}
+
+.on03-login-status {
+  color: #868692;
+}
+
+.on03-login-error,
+.on02-auth-error,
+.my-logout-error {
+  color: #c62828;
+}
+
+.on02-auth-error {
+  position: fixed;
+  z-index: 8;
+  right: 20px;
+  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  left: 20px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 17px;
+  text-align: center;
+}
+
+.on02-next:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.auth-loading,
+.auth-restore-error {
+  display: flex;
+  width: 100%;
+  min-height: 100dvh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  background: #fff;
+  color: #191919;
+  text-align: center;
+}
+
+.auth-loading p,
+.auth-restore-error p,
+.auth-restore-error h1 {
+  margin: 0;
+}
+
+.auth-restore-error button {
+  width: min(100%, 350px);
+  min-height: 48px;
+  border: 0;
+  border-radius: 10px;
+  background: #6b36e8;
+  color: #fff;
+  font-weight: 700;
+}
+
+.auth-restore-error button + button {
+  border: 1px solid #d4d4dc;
+  background: #fff;
+  color: #191919;
+}
+
+@media (max-width: 389px) {
+  .on03-page .on01-signal {
+    left: calc(100% - 94px);
+  }
+
+  .on03-page .on01-battery {
+    left: calc(100% - 60px);
+  }
+}
+
+.dev-login-page {
+  display: flex;
+  width: 100%;
+  min-height: 100dvh;
+  flex-direction: column;
+  gap: 20px;
+  padding: 48px 20px 24px;
+  background: #fff;
+  color: #191919;
+}
+
+.dev-login-page h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 32px;
+}
+
+.dev-login-page p {
+  margin: 0;
+}
+
+.dev-login-fields {
+  display: grid;
+  gap: 16px;
+}
+
+.dev-login-fields label {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.dev-login-page button {
+  min-height: 48px;
+  border: 0;
+  border-radius: 10px;
+  background: #6b36e8;
+  color: #fff;
+  font-weight: 700;
+}
+
+.dev-login-error {
+  color: #c62828;
+  font-size: 13px;
+}
+
+.dev-login-back {
+  color: #6b36e8;
+  font-weight: 700;
 }
