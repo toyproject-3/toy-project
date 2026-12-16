@@ -32,7 +32,7 @@ export default function GoogleIdentityButton({clientId,language,pending,onCreden
    if(!active)return;
    removeCredentialHandler=configureGoogleIdentity(api,clientId,response=>{
     if(typeof response.credential!=='string'||!response.credential.trim()){
-     onErrorRef.current('google_cancelled');
+     onErrorRef.current('google_credential');
      return;
     }
     void onCredentialRef.current(response.credential);

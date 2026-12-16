@@ -33,7 +33,12 @@
       "descriptionFirst": "拥有 Google 账号即可",
       "descriptionSecond": "开始使用。",
       "button": "使用 Google 账号登录",
-      "accountNote": "支持 Gmail 等所有 Google 账号"
+      "accountNote": "支持 Gmail 等所有 Google 账号",
+      "failureTitle": "登录失败",
+      "failureHint": "请稍后重试。",
+      "retry": "重试",
+      "retryInstruction": "请点击 Google 登录按钮重试。",
+      "close": "关闭"
     }
   },
   "auth": {
@@ -54,7 +59,7 @@
       "google_not_configured": "尚未配置 Google 登录，请联系管理员。",
       "google_sdk": "无法加载 Google 登录服务，请重试。",
       "google_credential": "未能获取 Google 身份凭据。",
-      "google_cancelled": "Google 登录已取消或未返回身份凭据。",
+      "google_cancelled": "Google 登录已取消。",
       "invalid_google_token": "Google 身份凭据无效，请重新登录。",
       "unauthorized": "登录已过期，请重新登录。",
       "storage": "无法在此浏览器中保存登录状态。"
@@ -113,6 +118,7 @@
   },
   "chatbot": {
     "title": "水龙 AI",
+    "languageSupport": "聊天机器人仅支持韩语和英语。请选择使用语言。",
     "back": "返回",
     "welcomeFirst": "你好，{{name}}！我是水龙 AI。",
     "welcomeSecond": "欢迎询问成信女大的校园生活相关问题。",
@@ -273,6 +279,8 @@
     "bannerTitle": "你的问题收到新回答了",
     "emptyTitle": "暂时没有通知",
     "emptyDescription": "有人回答你的问题后，我们会在这里通知你。",
+    "emptyDescriptionLocal": "有新通知时，我们会在这里告诉你。",
+    "browseQuestions": "查看待回答的问题",
     "askQuestion": "去提问",
     "questionUnavailable": "找不到该问题。",
     "unread": "未读通知",
@@ -639,6 +647,9 @@
     "questionNotFound": "找不到该问题。",
     "back": "返回",
     "share": "分享",
+    "shareOpened": "已打开分享窗口。",
+    "shareCopied": "问题链接已复制。",
+    "shareFailed": "无法分享，请检查浏览器设置后重试。",
     "translationToggleLabel": "原文和译文",
     "original": "原文",
     "translation": "译文",

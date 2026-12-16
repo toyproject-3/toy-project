@@ -295,7 +295,7 @@
 }
 
 .qa03-preview-heading {
-  margin: 24px 0 20px;
+  margin: 16px 0 24px;
 }
 
 .qa03-preview-heading h1,
@@ -308,13 +308,21 @@
   line-height: 32px;
 }
 
-.qa03-preview-heading p,
 .qa03-complete-copy p {
   margin: 8px 0 0;
   color: #777782;
   font-size: 14px;
   letter-spacing: -0.28px;
   line-height: 21px;
+}
+
+.qa03-preview-heading p {
+  margin: 10px 0 0;
+  color: #868692;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: -0.3px;
+  line-height: 23px;
 }
 
 .qa03-failure-heading {

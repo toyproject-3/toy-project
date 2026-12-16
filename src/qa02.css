@@ -78,6 +78,19 @@
   display: block;
 }
 
+button.qa02-share {
+  flex: 0 0 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+button.qa02-share:focus-visible {
+  outline: 2px solid #6b36e8;
+  outline-offset: 2px;
+}
+
 .qa02-question {
   display: flex;
   flex-direction: column;

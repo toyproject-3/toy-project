@@ -52,7 +52,10 @@ export function loadGoogleIdentity():Promise<GoogleIdentityApi>{
     script.dataset.googleIdentityLoaded='true';
     const api=getIdentityApi();
     if(api)resolve(api);
-    else reject(new Error('Google Identity Services did not initialize.'));
+    else{
+     script.remove();
+     reject(new Error('Google Identity Services did not initialize.'));
+    }
    };
    const onError=()=>{
     script.remove();

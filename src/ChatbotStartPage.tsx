@@ -5,12 +5,15 @@ import chatbotAvatar from './assets/figma/cb01-ai-profile.png';
 import backIcon from './assets/figma/cb01-back.svg';
 import libraryArrowIcon from './assets/figma/cb02-library-arrow.svg';
 import sendIcon from './assets/figma/cb01-send.svg';
+import type {ChatbotLanguage} from './api';
 import './cb01.css';
 
 type Props={
  value:string;
  userName:string;
+ language:ChatbotLanguage|null;
  sending:boolean;
+ onSelectLanguage:(language:ChatbotLanguage)=>void;
  onChange:(value:string)=>void;
  onSubmit:(question:string)=>void;
 };
@@ -21,7 +24,7 @@ const suggestionKeys=[
  'chatbot.suggestions.readingRoomClosing'
 ] as const;
 
-export default function ChatbotStartPage({value,userName,sending,onChange,onSubmit}:Props){
+export default function ChatbotStartPage({value,userName,language,sending,onSelectLanguage,onChange,onSubmit}:Props){
  const {t}=useTranslation();
  const location=useLocation();
  const navigate=useNavigate();
@@ -55,20 +58,28 @@ export default function ChatbotStartPage({value,userName,sending,onChange,onSubm
      </div>
     </div>
    </div>
-   <div className="cb01-suggestions">
+   {!language?<div className="cb01-suggestions">
+    <div className="cb01-suggestion-box">
+     <p id="cb01-language-label">{t('chatbot.languageSupport')}</p>
+     <div className="cb01-language-options" role="group" aria-labelledby="cb01-language-label">
+      <button type="button" className="cb01-suggestion" lang="ko" onClick={()=>onSelectLanguage('ko')}>한국어</button>
+      <button type="button" className="cb01-suggestion" lang="en" onClick={()=>onSelectLanguage('en')}>English</button>
+     </div>
+    </div>
+   </div>:<div className="cb01-suggestions">
     <div className="cb01-suggestion-box">
      <p>{t('chatbot.suggestionHeading')}</p>
      <div className="cb01-suggestion-list">
-      {suggestionKeys.map(key=><button type="button" className="cb01-suggestion" key={key} disabled={sending} onClick={()=>onSubmit(t(key))}>
-       <span className="cb01-suggestion-label">{t(key)}</span>
+      {suggestionKeys.map(key=><button type="button" className="cb01-suggestion" key={key} disabled={sending} onClick={()=>onSubmit(t(key,{lng:language}))}>
+       <span className="cb01-suggestion-label">{t(key,{lng:language})}</span>
        <img className="cb01-suggestion-arrow" src={libraryArrowIcon} alt=""/>
       </button>)}
      </div>
     </div>
-   </div>
+   </div>}
    <p className="cb01-notice">{t('chatbot.notice')}</p>
   </section>
-  <form className="cb01-composer" onSubmit={handleSubmit} aria-busy={sending}>
+  {language&&<form className="cb01-composer" onSubmit={handleSubmit} aria-busy={sending}>
    <input
     aria-label={t('chatbot.inputLabel')}
     autoComplete="off"
@@ -82,7 +93,7 @@ export default function ChatbotStartPage({value,userName,sending,onChange,onSubm
    <button type="submit" className="cb01-send" aria-label={t('chatbot.send')} disabled={sending}>
     <img src={sendIcon} alt=""/>
    </button>
-  </form>
+  </form>}
   <div className="cb01-home-indicator" aria-hidden="true"/>
  </main>;
 }

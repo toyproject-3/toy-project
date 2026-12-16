@@ -33,7 +33,12 @@
       "descriptionFirst": "가지고 있는 Google 계정이면",
       "descriptionSecond": "누구나 시작할 수 있어요",
       "button": "Google 계정으로 로그인",
-      "accountNote": "Gmail 등 모든 Google 계정 가능"
+      "accountNote": "Gmail 등 모든 Google 계정 가능",
+      "failureTitle": "로그인에 실패했어요",
+      "failureHint": "잠시 후 다시 시도해 주세요",
+      "retry": "다시 시도하기",
+      "retryInstruction": "다시 로그인하려면 Google 로그인 버튼을 눌러 주세요.",
+      "close": "닫기"
     }
   },
   "auth": {
@@ -54,7 +59,7 @@
       "google_not_configured": "Google 로그인이 설정되지 않았습니다. 관리자에게 문의해 주세요.",
       "google_sdk": "Google 로그인 서비스를 불러오지 못했습니다. 다시 시도해 주세요.",
       "google_credential": "Google 인증 정보를 받지 못했습니다.",
-      "google_cancelled": "Google 로그인이 취소되었거나 인증 정보를 받지 못했습니다.",
+      "google_cancelled": "Google 로그인이 취소되었습니다.",
       "invalid_google_token": "Google 인증이 유효하지 않습니다. 다시 로그인해 주세요.",
       "unauthorized": "로그인이 만료되었습니다. 다시 로그인해 주세요.",
       "storage": "로그인 상태를 브라우저에 저장할 수 없습니다."
@@ -113,6 +118,7 @@
   },
   "chatbot": {
     "title": "수룡이 AI",
+    "languageSupport": "챗봇은 한국어와 영어만 지원합니다. 사용할 언어를 선택해 주세요.",
     "back": "이전 화면",
     "welcomeFirst": "{{name}}님, 안녕하세요! 저는 수룡이 AI예요.",
     "welcomeSecond": "성신여대 생활에 대해 궁금한 점을 물어보세요.",
@@ -273,6 +279,8 @@
     "bannerTitle": "내 질문에 답변이 달렸어요",
     "emptyTitle": "아직 받은 알림이 없어요",
     "emptyDescription": "질문에 답변이 달리면 여기에서 알려드려요",
+    "emptyDescriptionLocal": "새 알림이 오면 여기에서 알려드려요",
+    "browseQuestions": "답변할 질문 보기",
     "askQuestion": "질문하러 가기",
     "questionUnavailable": "질문을 찾을 수 없어요.",
     "unread": "읽지 않은 알림",
@@ -639,6 +647,9 @@
     "questionNotFound": "질문을 찾을 수 없어요.",
     "back": "뒤로가기",
     "share": "공유",
+    "shareOpened": "공유 창을 열었어요.",
+    "shareCopied": "질문 링크를 복사했어요.",
+    "shareFailed": "공유하지 못했어요. 브라우저 설정을 확인하고 다시 시도해 주세요.",
     "translationToggleLabel": "원문 및 번역",
     "original": "원문",
     "translation": "번역",

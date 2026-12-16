@@ -5,6 +5,7 @@ import {useTranslation} from 'react-i18next';
 import chatbotAvatar from './assets/figma/cb01-ai-profile.png';
 import backIcon from './assets/figma/cb01-back.svg';
 import libraryArrowIcon from './assets/figma/cb02-library-arrow.svg';
+import retryIcon from './assets/figma/cb02-retry.svg';
 import sendIcon from './assets/figma/cb01-send.svg';
 import type {ChatbotMessage} from './chatbot';
 import './cb01.css';
@@ -66,7 +67,7 @@ export default function ChatbotConversationPage({messages,value,sending,onChange
         {message.status==='unanswerable'
          ?<><p role="status">{t('chatbot.unanswerable')}</p><button type="button" className="cb02-library-link" disabled={sending} onClick={()=>onAskInQna(message.requestText??'')}>{t('chatbot.askInQna')}<img src={libraryArrowIcon} alt=""/></button></>
          :message.status==='error'
-          ?<><p role="alert">{t('chatbot.responseError')}</p><button type="button" className="cb02-library-link" disabled={sending} onClick={()=>onRetry(message.id)}>{t('chatbot.retry')}<img src={libraryArrowIcon} alt=""/></button></>
+          ?<><p role="alert">{t('chatbot.responseError')}</p><button type="button" className="cb02-library-link" disabled={sending} onClick={()=>onRetry(message.id)}><img src={retryIcon} alt=""/>{t('chatbot.retry')}</button></>
           :<><p>{message.text}</p>{Boolean(message.sources?.length)&&<><strong className="cb02-source-label">{t('chatbot.sourceLabel')}</strong>{message.sources?.map((source,index)=>{
            const page=source.type==='app_page'&&Object.hasOwn(sourcePages,source.page)?sourcePages[source.page]:undefined;
            return page?<Link key={`${source.type}:${source.page}:${index}`} className="cb02-library-link" to={page.path}>{t(page.label)}<img src={libraryArrowIcon} alt=""/></Link>:<span key={`${source.type}:${source.page}:${index}`} className="cb02-source-label">{source.page}</span>;
@@ -75,6 +76,7 @@ export default function ChatbotConversationPage({messages,value,sending,onChange
       </div>
      </div>)}
   </section>
+  <p className="cb01-notice cb02-notice">{t('chatbot.notice')}</p>
   <form className="cb01-composer" onSubmit={handleSubmit} aria-busy={sending}>
    <input
     aria-label={t('chatbot.inputLabel')}

@@ -2,6 +2,11 @@
   gap: 16px;
 }
 
+.cb02-notice {
+  flex: 0 0 auto;
+  padding: 4px 20px 8px;
+}
+
 .cb02-user-row {
   display: flex;
   width: 100%;

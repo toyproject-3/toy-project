@@ -122,23 +122,102 @@
   white-space: nowrap;
 }
 
-.on03-login-status,
-.on03-login-error {
+.on03-login-status {
   width: 100%;
   margin: 0;
+  color: #868692;
   font-size: 12px;
   line-height: 17px;
   text-align: center;
 }
 
-.on03-login-status {
-  color: #868692;
-}
-
-.on03-login-error,
 .on02-auth-error,
 .my-logout-error {
   color: #c62828;
+}
+
+.on03-modal-overlay {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: flex;
+  width: min(100%, 430px);
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  margin: 0 auto;
+  padding: 20px;
+  background: #0d0d1480;
+}
+
+.on03-modal {
+  position: relative;
+  display: flex;
+  width: min(300px, 100%);
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 32px 20px 20px;
+  border-radius: 24px;
+  background: #fff;
+  text-align: center;
+}
+
+.on03-modal h2 {
+  margin: 0;
+  color: #191919;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.36px;
+  line-height: 26px;
+}
+
+.on03-modal-description {
+  width: 100%;
+  color: #5e5e68;
+  font-size: 15px;
+  letter-spacing: -0.3px;
+  line-height: 23px;
+  overflow-wrap: anywhere;
+}
+
+.on03-modal-description p {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.on03-modal-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #868692;
+}
+
+.on03-modal-retry {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 10px;
+  background: #6b36e8;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.34px;
+  line-height: 24px;
+}
+
+.on03-modal button:focus-visible {
+  outline: 2px solid #6b36e8;
+  outline-offset: 2px;
 }
 
 .on02-auth-error {

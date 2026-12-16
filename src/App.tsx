@@ -4,7 +4,7 @@ import type {TFunction} from 'i18next';
 import {Link,NavLink,Navigate,Route,Routes,useLocation,useNavigate,useParams} from 'react-router-dom';
 import {ChevronLeft,MessageCircle,X} from 'lucide-react';
 import {initialQuestions,languageNames,sampleCourses,supportedLanguages,type Course,type Language,type Question,type Role} from './data';
-import {ApiError,clearStoredAuthSession,completeOnboarding,createQuestion,createQuestionAnswer,devLoginAndGetCurrentUser,getCurrentUser,getHomeQuestions,getMyActivity,getNotifications,getUnreadNotifications,googleLoginAndGetCurrentUser,markServerNotificationRead,persistAuthSession,previewQuestionTranslation,readStoredAuthSession,sendChatbotMessage,updateUserLanguage,type ApiErrorCode,type ApiUser,type AuthResult,type AuthSource,type ChatbotHistoryMessage,type CreateQuestionInput,type HomeQuestion,type MyActivityEntry,type MyActivityPage as MyActivityResult,type NotificationPage,type ServerNotification,type StoredAuthSession,type TranslationStatus} from './api';
+import {ApiError,clearStoredAuthSession,completeOnboarding,createQuestion,createQuestionAnswer,devLoginAndGetCurrentUser,getCurrentUser,getHomeQuestions,getMyActivity,getNotifications,getUnreadNotifications,googleLoginAndGetCurrentUser,markServerNotificationRead,persistAuthSession,previewQuestionTranslation,readStoredAuthSession,sendChatbotMessage,updateUserLanguage,type ApiErrorCode,type ApiUser,type AuthResult,type AuthSource,type ChatbotHistoryMessage,type ChatbotLanguage,type CreateQuestionInput,type HomeQuestion,type MyActivityEntry,type MyActivityPage as MyActivityResult,type NotificationPage,type ServerNotification,type StoredAuthSession,type TranslationStatus} from './api';
 import ChatbotConversationPage from './ChatbotConversationPage';
 import ChatbotStartPage from './ChatbotStartPage';
 import {ServerAnswerPage,ServerQuestionDetail,ServerQuestionList} from './QnaServerPages';
@@ -230,6 +230,7 @@ function App(){
  const answerSubmittingRef=useRef(false);
  const [chatbotDraft,setChatbotDraft]=useState('');
  const [chatbotMessages,setChatbotMessages]=useState<ChatbotMessage[]>([]);
+ const [selectedChatbotLanguage,setSelectedChatbotLanguage]=useState<ChatbotLanguage|null>(null);
  const [chatbotSending,setChatbotSending]=useState(false);
  const chatbotSendingRef=useRef(false);
  const chatbotSessionRef=useRef(0);
@@ -266,6 +267,7 @@ function App(){
   setChatbotSending(false);
   setChatbotMessages([]);
   setChatbotDraft('');
+  setSelectedChatbotLanguage(null);
   let nextError:ApiErrorCode|null=reason==='unauthorized'?'unauthorized':null;
   try{
    clearStoredAuthSession();
@@ -506,6 +508,8 @@ function App(){
  const qa02ExchangeActive=Boolean(session?.role==='exchange'&&/^\/qna\/(?:mock\/)?\d+$/.test(location.pathname));
  const qa04StudentActive=Boolean(session&&/^\/qna\/(?:\d+\/answer|mock\/\d+\/answer(?:\/\d+\/edit)?)$/.test(location.pathname));
  const chatbotActive=Boolean(session&&location.pathname.startsWith('/chatbot'));
+ const chatbotLanguage:ChatbotLanguage|null=session?.language==='ko'||session?.language==='en'?session.language:selectedChatbotLanguage;
+ useEffect(()=>{setSelectedChatbotLanguage(null)},[chatbotActive,session?.language,session?.userId]);
  const role=session?.role??'exchange';
  const userNotifications=session?notifications.filter(notification=>notification.recipientId===sessionUserId(session)):[];
  const activeNotification=userNotifications.find(notification=>!notification.isRead&&questions.some(question=>question.id===notification.questionId));
@@ -602,7 +606,7 @@ function App(){
   }
   setChatbotMessages(previous=>previous.map(existing=>existing.id===replaceMessageId?{...message,id:existing.id}:existing));
  };
- const requestChatbotReply=async(question:string,language:Language,accessToken:string,requestMessageId:number,history:ChatbotHistoryMessage[],replaceMessageId?:number)=>{
+ const requestChatbotReply=async(question:string,language:ChatbotLanguage,accessToken:string,requestMessageId:number,history:ChatbotHistoryMessage[],replaceMessageId?:number)=>{
   if(chatbotSendingRef.current)return;
   const requestSession=chatbotSessionRef.current;
   chatbotSendingRef.current=true;
@@ -627,19 +631,19 @@ function App(){
  };
  const submitChatbotQuestion=async(value:string)=>{
   const question=value.trim();
-  if(!session||!authState||!question||question.length>300||chatbotSendingRef.current)return;
+  if(!session||!authState||!chatbotLanguage||!question||question.length>300||chatbotSendingRef.current)return;
   setChatbotDraft('');
   const userMessage=createChatbotMessage({role:'user',text:question});
   setChatbotMessages(previous=>[...previous,userMessage]);
   if(location.pathname!=='/chatbot/conversation')navigate('/chatbot/conversation');
-  await requestChatbotReply(question,session.language,authState.accessToken,userMessage.id,chatbotHistory(chatbotMessages));
+  await requestChatbotReply(question,chatbotLanguage,authState.accessToken,userMessage.id,chatbotHistory(chatbotMessages));
  };
  const retryChatbotQuestion=async(messageId:number)=>{
   const failedMessage=chatbotMessages.find(message=>message.id===messageId&&message.role==='assistant'&&message.status==='error');
-  if(!session||!authState||!failedMessage?.requestText||failedMessage.requestMessageId===undefined)return;
+  if(!session||!authState||!chatbotLanguage||!failedMessage?.requestText||failedMessage.requestMessageId===undefined)return;
   const questionIndex=chatbotMessages.findIndex(message=>message.id===failedMessage.requestMessageId);
   if(questionIndex<0)return;
-  await requestChatbotReply(failedMessage.requestText,session.language,authState.accessToken,failedMessage.requestMessageId,chatbotHistory(chatbotMessages.slice(0,questionIndex)),messageId);
+  await requestChatbotReply(failedMessage.requestText,chatbotLanguage,authState.accessToken,failedMessage.requestMessageId,chatbotHistory(chatbotMessages.slice(0,questionIndex)),messageId);
  };
  const askQuestionInQna=(question:string)=>{
   if(session?.role==='exchange'&&authState?.user?.role==='exchange'&&questionDraftOwner&&question.length<=80){
@@ -659,14 +663,14 @@ function App(){
      <Routes>
       <Route path="/welcome" element={session?<Navigate to="/" replace/>:<LanguageSelectionPage language={onboardingLang} onLanguageChange={changeLanguage} onNext={()=>navigate('/role')}/>}/>
       <Route path="/role" element={session?<Navigate to="/" replace/>:<RoleSelectionPage role={onboardingRole} onRoleChange={changeRole} onNext={authState?.user&&requiresOnboarding(authState.user,authState.isNewUser)?finishOnboarding:()=>navigate('/login')} locked={Boolean(authState?.user?.role)} pending={onboardingPending} error={onboardingError}/>}/>
-      <Route path="/login" element={session?<Navigate to="/" replace/>:<GoogleLoginPage language={onboardingLang} pending={authPending} error={authError} onCredential={loginWithGoogle} onError={setAuthError}/>}/>
+      <Route path="/login" element={session?<Navigate to="/" replace/>:<GoogleLoginPage language={onboardingLang} pending={authPending} error={authError} onCredential={loginWithGoogle} onError={setAuthError} onDismissError={()=>setAuthError(null)}/>}/>
       <Route path="/dev/login" element={import.meta.env.DEV?<DevLoginPage role={onboardingRole} language={onboardingLang} onRoleChange={changeRole} onLanguageChange={changeLanguage} onLogin={loginWithDevApi} pending={authPending} error={authError}/>:<Navigate to={session?'/':'/welcome'} replace/>}/>
       {import.meta.env.DEV?<><Route path="/qna/mock/:id/edit" element={session?<QuestionEditPage questions={questions} canEditQuestion={question=>ownsCurrentRecord(question.author,question.authorId)} language={session.language} userName={identity(session)} onUpdateQuestion={updateQuestionContent}/>:<WelcomeRedirect to={forceLoginRedirect?'/login':'/welcome'}/>}/>
       <Route path="/qna/mock/:id/answer/:answerId/edit" element={session?<StudentAnswerPage questions={questions} onAnswer={addAnswer} onUpdateAnswer={updateAnswerContent} user={identity(session)} isSameUser={(author,_user,authorId)=>ownsCurrentRecord(author,authorId)} language={session.language}/>:<WelcomeRedirect to={forceLoginRedirect?'/login':'/welcome'}/>}/></>:<Route path="/qna/mock/*" element={<Navigate to="/qna" replace/>}/>}
       <Route path="/library/seat-guide" element={session?<LibrarySeatGuidePage/>:<WelcomeRedirect to={forceLoginRedirect?'/login':'/welcome'}/>}/>
       <Route path="*" element={session?<><Routes>
        <Route path="/" element={<HomePage key={session.language} accessToken={authState?.accessToken} language={session.language} onUnauthorized={clearAuthAndRedirect}/>}/>
-       <Route path="/notifications" element={authState?<Notifications accessToken={authState.accessToken} language={session.language} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
+       <Route path="/notifications" element={authState?<Notifications accessToken={authState.accessToken} language={session.language} role={session.role} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
        <Route path="/search" element={<Navigate to="/qna/search" replace/>}/>
        <Route path="/qna" element={authState?<ServerQuestionList key="list" accessToken={authState.accessToken} language={session.language} role={role} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
        <Route path="/qna/search" element={authState?<ServerQuestionList key="search" search accessToken={authState.accessToken} language={session.language} role={role} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
@@ -685,8 +689,8 @@ function App(){
        <Route path="/my/activity" element={authState?<MyActivityPage session={session} accessToken={authState.accessToken} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
        <Route path="/my/language" element={<MyLanguageSettingsPage language={session.language} onLanguageChange={changeServerLanguage} saving={languageSaving} error={languageError}/>}/>
        <Route path="/my" element={authState?<MyPage session={session} accessToken={authState.accessToken} onProfile={applyServerProfile} onUnauthorized={clearAuthAndRedirect} onLogout={logout} error={authError}/>:<WelcomeRedirect to="/login"/>}/>
-       <Route path="/chatbot" element={<ChatbotStartPage value={chatbotDraft} userName={identity(session)} sending={chatbotSending} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion}/>}/>
-       <Route path="/chatbot/conversation" element={chatbotMessages.length?<ChatbotConversationPage messages={chatbotMessages} value={chatbotDraft} sending={chatbotSending} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion} onRetry={retryChatbotQuestion} onAskInQna={askQuestionInQna}/>:<Navigate to="/chatbot" replace/>}/>
+       <Route path="/chatbot" element={<ChatbotStartPage value={chatbotDraft} userName={identity(session)} language={chatbotLanguage} sending={chatbotSending} onSelectLanguage={setSelectedChatbotLanguage} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion}/>}/>
+       <Route path="/chatbot/conversation" element={chatbotMessages.length&&chatbotLanguage?<ChatbotConversationPage messages={chatbotMessages} value={chatbotDraft} sending={chatbotSending} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion} onRetry={retryChatbotQuestion} onAskInQna={askQuestionInQna}/>:<Navigate to="/chatbot" replace/>}/>
       </Routes>{!(qa03Active||qa02StudentActive||qa02ExchangeActive||qa04StudentActive||myActivityActive||myLanguageActive||notificationsActive||libraryRulesActive||chatbotActive)&&<BottomNav/>}</>:<WelcomeRedirect to={forceLoginRedirect?'/login':'/welcome'}/>}/>
      </Routes>
      {deleteNotice&&<p key={deleteNotice.id} className="qa02-delete-success" role="status">{t(`qa02.actions.${deleteNotice.target}DeleteSuccess`)}</p>}
@@ -730,8 +734,16 @@ function RoleSelectionPage({role,onRoleChange,onNext,locked,pending,error}:{role
   <div className="on02-home-indicator" aria-hidden="true"/>
  </main>;
 }
-function GoogleLoginPage({language,pending,error,onCredential,onError}:{language:Language;pending:boolean;error:ApiErrorCode|null;onCredential:(credential:string)=>void|Promise<void>;onError:(error:ApiErrorCode)=>void}) {
+function GoogleLoginPage({language,pending,error,onCredential,onError,onDismissError}:{language:Language;pending:boolean;error:ApiErrorCode|null;onCredential:(credential:string)=>void|Promise<void>;onError:(error:ApiErrorCode)=>void;onDismissError:()=>void}) {
  const {t}=useTranslation();
+ const [identityAttempt,setIdentityAttempt]=useState(0);
+ const [retryReady,setRetryReady]=useState(false);
+ const handleError=(nextError:ApiErrorCode)=>{setRetryReady(false);onError(nextError)};
+ const retry=()=>{
+  if(error==='google_sdk'||error==='google_not_configured')setIdentityAttempt(attempt=>attempt+1);
+  setRetryReady(true);
+  onDismissError();
+ };
  return <main className="on02-page on03-page">
   <div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div>
   <div className="on02-content">
@@ -746,13 +758,47 @@ function GoogleLoginPage({language,pending,error,onCredential,onError}:{language
    </section>
   </div>
   <div className="on03-login-actions">
-   <GoogleIdentityButton clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID} language={language} pending={pending} onCredential={onCredential} onError={onError}/>
+   <GoogleIdentityButton key={identityAttempt} clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID} language={language} pending={pending} onCredential={credential=>{setRetryReady(false);return onCredential(credential)}} onError={handleError}/>
    <p className="on03-login-note">{t('onboarding.login.accountNote')}</p>
    {pending&&<p className="on03-login-status" role="status">{t('auth.loginPending')}</p>}
-   {error&&<p className="on03-login-error" role="alert">{t(`auth.errors.${error}`)}</p>}
+   {!pending&&(error==='google_cancelled'||(!error&&retryReady))&&<p className="on03-login-status" role="status">{t(error==='google_cancelled'?'auth.errors.google_cancelled':'onboarding.login.retryInstruction')}</p>}
   </div>
   <div className="on02-home-indicator" aria-hidden="true"/>
+  {error&&error!=='google_cancelled'&&<GoogleLoginFailureModal error={error} onClose={onDismissError} onRetry={retry}/>}
  </main>;
+}
+function GoogleLoginFailureModal({error,onClose,onRetry}:{error:ApiErrorCode;onClose:()=>void;onRetry:()=>void}){
+ const {t}=useTranslation();
+ const dialogRef=useRef<HTMLElement>(null);
+ const retryRef=useRef<HTMLButtonElement>(null);
+ const closeRef=useRef(onClose);
+ useEffect(()=>{closeRef.current=onClose},[onClose]);
+ useEffect(()=>{
+  const previous=document.activeElement instanceof HTMLElement?document.activeElement:null;
+  retryRef.current?.focus();
+  const onKeyDown=(event:KeyboardEvent)=>{
+   if(event.key==='Escape'){event.preventDefault();closeRef.current();return}
+   if(event.key!=='Tab')return;
+   const buttons=dialogRef.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
+   if(!buttons?.length)return;
+   const first=buttons[0],last=buttons[buttons.length-1];
+   if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+   else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+  };
+  document.addEventListener('keydown',onKeyDown);
+  return ()=>{document.removeEventListener('keydown',onKeyDown);if(previous?.isConnected)previous.focus()};
+ },[]);
+ return <div className="on03-modal-overlay" onClick={onClose}>
+  <section ref={dialogRef} className="on03-modal" role="alertdialog" aria-modal="true" aria-labelledby="on03-error-title" aria-describedby="on03-error-description" onClick={event=>event.stopPropagation()}>
+   <button type="button" className="on03-modal-close" aria-label={t('onboarding.login.close')} onClick={onClose}><X size={18} aria-hidden="true"/></button>
+   <h2 id="on03-error-title">{t('onboarding.login.failureTitle')}</h2>
+   <div id="on03-error-description" className="on03-modal-description">
+    <p>{t('onboarding.login.failureHint')}</p>
+    <p>{t(`auth.errors.${error}`)}</p>
+   </div>
+   <button ref={retryRef} type="button" className="on03-modal-retry" onClick={onRetry}>{t('onboarding.login.retry')}</button>
+  </section>
+ </div>;
 }
 function DevLoginPage({role,language,onRoleChange,onLanguageChange,onLogin,pending,error}:{role:Role;language:Language;onRoleChange:(role:Role)=>void;onLanguageChange:(language:Language)=>void;onLogin:()=>Promise<void>;pending:boolean;error:ApiErrorCode|null}){
  const {t}=useTranslation();
@@ -1309,7 +1355,7 @@ function StudentQnaDetail({questions,isSameUser,onDeleteQuestion,onDeleteAnswer}
   <div className="qa02-home-indicator" aria-hidden="true"/>
  </main>;
 }
-function Notifications({accessToken,language,onUnauthorized}:{accessToken:string;language:Language;onUnauthorized:(reason:'unauthorized')=>void}){
+function Notifications({accessToken,language,role,onUnauthorized}:{accessToken:string;language:Language;role:Role;onUnauthorized:(reason:'unauthorized')=>void}){
  const {t}=useTranslation();
  const navigate=useNavigate();
  const [page,setPage]=useState(0);
@@ -1413,8 +1459,8 @@ function Notifications({accessToken,language,onUnauthorized}:{accessToken:string
    </section>)}</div>:<section className="hm02-empty">
     <img src={qa01MascotSad} alt=""/>
     <h2>{t('notifications.emptyTitle')}</h2>
-    <p>{t('notifications.emptyDescription')}</p>
-    <Link to="/qna/new" className="hm02-ask-button">{t('notifications.askQuestion')}</Link>
+    <p>{t(role==='local'?'notifications.emptyDescriptionLocal':'notifications.emptyDescription')}</p>
+    <Link to={role==='local'?'/qna':'/qna/new'} className="hm02-ask-button">{t(role==='local'?'notifications.browseQuestions':'notifications.askQuestion')}</Link>
    </section>}
    {state.status==='ready'&&(page>0||state.data.hasNext)&&<div className="qna-pagination"><button type="button" disabled={readBusy||page===0} onClick={()=>setPage(value=>value-1)}>{t('qnaRead.previous')}</button><span>{page+1}</span><button type="button" disabled={readBusy||!state.data.hasNext} onClick={()=>setPage(value=>value+1)}>{t('qnaRead.next')}</button></div>}
   </div>

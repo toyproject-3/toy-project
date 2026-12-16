@@ -6,6 +6,7 @@ export type OnboardingInput={role:Role;language:Language};
 export type ApiUser={id?:string|number;email?:string;name:string;role:Role|null;language:Language|null};
 export type AuthResult={accessToken:string;isNewUser:boolean;user:ApiUser};
 export type ChatbotHistoryMessage={role:'user'|'assistant';content:string};
+export type ChatbotLanguage='ko'|'en';
 export type ChatbotSource={type:string;page:string};
 export type ChatbotResponse={status:'answered'|'not_found';answer:string;sources:ChatbotSource[]};
 export type HomeQuestion={id:number;category:string;title:string;answerCount:number;createdAt:string};
@@ -354,7 +355,7 @@ export async function completeOnboarding(accessToken:string,input:OnboardingInpu
  return getCurrentUser(accessToken);
 }
 
-export async function sendChatbotMessage(accessToken:string,input:{message:string;language:Language;history:ChatbotHistoryMessage[]}):Promise<ChatbotResponse>{
+export async function sendChatbotMessage(accessToken:string,input:{message:string;language:ChatbotLanguage;history:ChatbotHistoryMessage[]}):Promise<ChatbotResponse>{
  const data=await requestJson('/api/chatbot/messages',{
   method:'POST',
   headers:{'Content-Type':'application/json'},

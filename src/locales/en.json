@@ -33,7 +33,12 @@
       "descriptionFirst": "Anyone with a Google account",
       "descriptionSecond": "can get started.",
       "button": "Sign in with Google",
-      "accountNote": "All Google accounts, including Gmail"
+      "accountNote": "All Google accounts, including Gmail",
+      "failureTitle": "Sign-in failed",
+      "failureHint": "Please try again in a moment.",
+      "retry": "Try again",
+      "retryInstruction": "Select the Google sign-in button to try again.",
+      "close": "Close"
     }
   },
   "auth": {
@@ -54,7 +59,7 @@
       "google_not_configured": "Google sign-in is not configured. Contact the administrator.",
       "google_sdk": "Google sign-in could not be loaded. Please try again.",
       "google_credential": "Google did not provide an authentication credential.",
-      "google_cancelled": "Google sign-in was cancelled or did not return a credential.",
+      "google_cancelled": "Google sign-in was cancelled.",
       "invalid_google_token": "The Google credential is invalid. Please sign in again.",
       "unauthorized": "Your sign-in has expired. Please sign in again.",
       "storage": "The sign-in session could not be stored in this browser."
@@ -113,6 +118,7 @@
   },
   "chatbot": {
     "title": "Suryong AI",
+    "languageSupport": "The chatbot supports Korean and English only. Please choose a language.",
     "back": "Back",
     "welcomeFirst": "Hi {{name}}! I'm Suryong AI.",
     "welcomeSecond": "Ask me anything about school life at Sungshin.",
@@ -273,6 +279,8 @@
     "bannerTitle": "You have a new answer",
     "emptyTitle": "No notifications yet",
     "emptyDescription": "We'll let you know here when someone answers your question.",
+    "emptyDescriptionLocal": "We'll let you know here when you have a new notification.",
+    "browseQuestions": "View questions to answer",
     "askQuestion": "Ask a question",
     "questionUnavailable": "This question is no longer available.",
     "unread": "Unread notification",
@@ -643,6 +651,9 @@
     "questionNotFound": "Question not found.",
     "back": "Back",
     "share": "Share",
+    "shareOpened": "Share sheet opened.",
+    "shareCopied": "Question link copied.",
+    "shareFailed": "Could not share. Check your browser settings and try again.",
     "translationToggleLabel": "Original and translation",
     "original": "Original",
     "translation": "Translation",

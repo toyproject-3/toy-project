@@ -15,6 +15,7 @@ import mascot from './assets/figma/qa01-mascot-study.png';
 import sadMascot from './assets/figma/qa01-mascot-sad.png';
 import searchIcon from './assets/figma/qa01-search.svg';
 import sparkIcon from './assets/figma/qa01-spark.svg';
+import shareIcon from './assets/figma/qa02-share.svg';
 import thumbIcon from './assets/figma/qa02-thumb.svg';
 
 type Props={accessToken:string;language:Language;role:Role;onUnauthorized:(reason:'unauthorized')=>void};
@@ -160,11 +161,18 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
  const [acceptBusy,setAcceptBusy]=useState(false);
  const [translationError,setTranslationError]=useState<LoadError|null>(null);
  const [translationRefreshing,setTranslationRefreshing]=useState(false);
+ const [shareStatus,setShareStatus]=useState<'shared'|'copied'|'error'|null>(null);
+ const shareBusyRef=useRef(false);
  const retryDetail=useRef<()=>void>(()=>{});
  const requests=useRef(new Map<string,ReturnType<typeof getQuestionDetail>>());
  const likeBusyRef=useRef(false);
  const likeEpoch=useRef(0);
  const likeContext=useRef(0);
+ useEffect(()=>{
+  if(shareStatus!=='shared'&&shareStatus!=='copied')return;
+  const timer=window.setTimeout(()=>setShareStatus(null),2600);
+  return ()=>window.clearTimeout(timer);
+ },[shareStatus]);
  useEffect(()=>{
   let active=true;
   let inFlight=false;
@@ -338,9 +346,31 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
  };
  const questionCopy=question&&!questionOriginal&&question.translationStatus==='translated'&&question.translated?question.translated:question?.original;
  const category=question?categoryKey(question.category):undefined;
+ const shareQuestion=async()=>{
+  if(!question||shareBusyRef.current)return;
+  shareBusyRef.current=true;
+  setShareStatus(null);
+  try{
+   const url=new URL(`/qna/${question.id}`,window.location.origin).href;
+   if(typeof navigator.share==='function'){
+    await navigator.share({url});
+    setShareStatus('shared');
+   }else if(navigator.clipboard?.writeText){
+    await navigator.clipboard.writeText(url);
+    setShareStatus('copied');
+   }else throw new Error('Sharing and clipboard APIs are unavailable.');
+  }catch(error){
+   if(error instanceof Error&&error.name==='AbortError')return;
+   console.error('Unable to share question.',error);
+   setShareStatus('error');
+  }finally{
+   shareBusyRef.current=false;
+  }
+ };
  return <main className={role==='local'?'qa02-student-page':'qa02-exchange-page'}>
   <div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div>
-  <div className="qa02-student-scroll"><header className="qa02-topbar"><Link to="/qna" className="qa02-back" aria-label={t('qa02.back')}><img src={backIcon} alt=""/></Link><strong>{question?(category?t(category):question.category):t('qa02.detailTitle')}</strong>{question?.isMine&&question.acceptedAnswerId===null?<Qa02ActionMenu target="question" unavailable onEdit={()=>false} onConfirmDelete={()=>false}/>:<span className="qa02-share-space"/>}</header>
+  <div className="qa02-student-scroll"><header className="qa02-topbar"><Link to="/qna" className="qa02-back" aria-label={t('qa02.back')}><img src={backIcon} alt=""/></Link><strong>{question?(category?t(category):question.category):t('qa02.detailTitle')}</strong>{question?<div className="qa02-topbar-actions"><button type="button" className="qa02-share" aria-label={t('qa02.share')} onClick={()=>void shareQuestion()}><img src={shareIcon} alt=""/></button>{question.isMine&&question.acceptedAnswerId===null&&<Qa02ActionMenu target="question" unavailable onEdit={()=>false} onConfirmDelete={()=>false}/>}</div>:<span className="qa02-share-space"/>}</header>
+   {shareStatus==='error'&&<p className="qa02-not-found"><span className="qa02-like-error" role="alert">{t('qa02.shareFailed')}</span></p>}
    {state.status==='loading'?<p className="qa02-not-found" role="status">{t('qnaRead.loading')}</p>:state.status==='error'?<p className="qa02-not-found"><span className="qa02-like-error" role="alert">{t(`qnaRead.loadErrors.${state.reason??'generic'}`)} {Number.isSafeInteger(questionId)&&questionId>0&&<button type="button" onClick={()=>retryDetail.current()}>{t('qnaRead.retry')}</button>}</span></p>:question&&questionCopy&&<>
     <section className="qa02-question">
      <div className="qa02-question-tags"><TranslationBadge status={question.translationStatus}/>{question.translationStatus==='translated'&&question.translated&&<TranslationToggle original={questionOriginal} onChange={setQuestionOriginal}/>}</div>
@@ -361,6 +391,7 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
    </>}
   </div>
   {role==='local'&&state.status==='ready'&&<div className="qa02-answer-dock"><Link to={`/qna/${questionId}/answer`} className="qa02-answer-placeholder">{t('qa02.answerInput')}</Link></div>}
+  {shareStatus&&shareStatus!=='error'&&<p className="qa02-delete-success" role="status">{t(shareStatus==='copied'?'qa02.shareCopied':'qa02.shareOpened')}</p>}
   <div className="qa02-home-indicator" aria-hidden="true"/>
   {selectedAnswer&&<div className="qa02-adopt-backdrop">
    <section className="qa02-adopt-dialog" role="dialog" aria-modal="true" aria-labelledby="qa02-adopt-title">
