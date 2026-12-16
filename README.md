@@ -13,7 +13,9 @@ Vite 실행 전에 Google Cloud OAuth 웹 클라이언트의 Authorized JavaScri
 
 일반 `/login`은 Google Identity Services의 공식 버튼을 렌더링하고, 반환된 ID 토큰을 `POST /api/auth/google`에 전달한 다음 Bearer 토큰으로 `/api/users/me`를 확인합니다. 신규 사용자는 ON-01/ON-02에서 역할과 언어를 선택하고 `/api/users/me/onboarding`을 완료합니다. 개발 API 회귀 테스트는 `http://localhost:5173/dev/login`에서 할 수 있으며, 이 경로는 개발 모드에서만 제공됩니다.
 
-액세스 토큰은 새로고침 복구를 위해 `sessionStorage`에만 저장하고, 로그아웃 또는 401 응답 시 제거합니다. `sessionStorage`는 JavaScript에서 읽을 수 있으므로 XSS에 노출될 수 있으며, BE의 refresh-token/HttpOnly-cookie 계약은 아직 없습니다. 현재 개발 BE 주소는 HTTP이므로 로컬 개발에만 사용하고, 배포 환경에는 HTTPS와 BE의 CORS 허용 origin을 설정해야 합니다.
+액세스 토큰은 새로고침 복구를 위해 `sessionStorage`에만 저장하고, 로그아웃 또는 인증 복구·온보딩 중 401 응답 시 제거합니다. 챗봇 요청의 401 응답은 다른 요청 오류와 같이 챗봇의 재시도 UI에 표시합니다. `sessionStorage`는 JavaScript에서 읽을 수 있으므로 XSS에 노출될 수 있으며, BE의 refresh-token/HttpOnly-cookie 계약은 아직 없습니다. 현재 개발 BE 주소는 HTTP이므로 로컬 개발에만 사용하고, 배포 환경에는 HTTPS와 BE의 CORS 허용 origin을 설정해야 합니다.
+
+챗봇은 기존 Bearer 토큰과 현재 언어, 완료된 최근 대화 이력을 `POST /api/chatbot/messages`로 전송합니다. 개발 환경에서는 다른 API와 동일한 Vite 프록시를 사용하며, 서버가 반환한 답변과 출처만 표시합니다. 서버가 테스트 응답을 반환하는 경우 실제 AI 응답 여부는 서버의 응답 내용을 확인해야 합니다.
 
 ```bash
 npm run dev

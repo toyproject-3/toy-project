@@ -28,7 +28,7 @@ export default function ChatbotStartPage({value,userName,sending,onChange,onSubm
  const handleSubmit=(event:FormEvent<HTMLFormElement>)=>{
   event.preventDefault();
   const question=value.trim();
-  if(question)onSubmit(question);
+  if(question&&!sending)onSubmit(question);
  };
  const handleBack=()=>location.key==='default'?navigate('/'):navigate(-1);
  return <main className="cb01-page">
@@ -74,6 +74,7 @@ export default function ChatbotStartPage({value,userName,sending,onChange,onSubm
     autoComplete="off"
     className="cb01-input"
     disabled={sending}
+    maxLength={300}
     onChange={event=>onChange(event.target.value)}
     placeholder={t('chatbot.placeholder')}
     value={value}

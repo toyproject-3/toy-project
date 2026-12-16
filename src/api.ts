@@ -5,6 +5,9 @@ export type DevLoginInput={name:string;role:Role;language:Language};
 export type OnboardingInput={role:Role;language:Language};
 export type ApiUser={id?:string|number;email?:string;name:string;role:Role|null;language:Language|null};
 export type AuthResult={accessToken:string;isNewUser:boolean;user:ApiUser};
+export type ChatbotHistoryMessage={role:'user'|'assistant';content:string};
+export type ChatbotSource={type:string;page:string};
+export type ChatbotResponse={status:'answered'|'not_found';answer:string;sources:ChatbotSource[]};
 export type StoredAuthSession={
  accessToken:string;
  source:AuthSource;
@@ -153,6 +156,24 @@ export async function completeOnboarding(accessToken:string,input:OnboardingInpu
   body:JSON.stringify(input)
  },accessToken);
  return getCurrentUser(accessToken);
+}
+
+export async function sendChatbotMessage(accessToken:string,input:{message:string;language:Language;history:ChatbotHistoryMessage[]}):Promise<ChatbotResponse>{
+ const data=await requestJson('/api/chatbot/messages',{
+  method:'POST',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify(input)
+ },accessToken);
+ if((data.status!=='answered'&&data.status!=='not_found')
+  ||typeof data.answer!=='string'||!data.answer.trim()
+  ||!Array.isArray(data.sources)){
+  throw new ApiError('invalid_response');
+ }
+ const sources=data.sources.map((source:unknown):ChatbotSource=>{
+  if(!isRecord(source)||typeof source.type!=='string'||typeof source.page!=='string')throw new ApiError('invalid_response');
+  return {type:source.type,page:source.page};
+ });
+ return {status:data.status,answer:data.answer,sources};
 }
 
 export function readStoredAuthSession():StoredAuthSession|null{

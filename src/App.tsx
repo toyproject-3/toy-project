@@ -4,11 +4,11 @@ import type {TFunction} from 'i18next';
 import {Link,NavLink,Navigate,Route,Routes,useLocation,useNavigate,useParams} from 'react-router-dom';
 import {ChevronLeft,MessageCircle,X} from 'lucide-react';
 import {initialQuestions,languageNames,sampleCourses,supportedLanguages,type Course,type Language,type Question,type Role} from './data';
-import {ApiError,clearStoredAuthSession,completeOnboarding,devLoginAndGetCurrentUser,getCurrentUser,googleLoginAndGetCurrentUser,persistAuthSession,readStoredAuthSession,type ApiErrorCode,type ApiUser,type AuthResult,type AuthSource,type StoredAuthSession} from './api';
+import {ApiError,clearStoredAuthSession,completeOnboarding,devLoginAndGetCurrentUser,getCurrentUser,googleLoginAndGetCurrentUser,persistAuthSession,readStoredAuthSession,sendChatbotMessage,type ApiErrorCode,type ApiUser,type AuthResult,type AuthSource,type ChatbotHistoryMessage,type StoredAuthSession} from './api';
 import ChatbotConversationPage from './ChatbotConversationPage';
 import ChatbotStartPage from './ChatbotStartPage';
 import GoogleIdentityButton from './GoogleIdentityButton';
-import {createMockReply,parseChatbotMockInput,type ChatbotMessage,type ChatbotMockMode} from './chatbotMock';
+import {chatbotHistory,type ChatbotMessage} from './chatbot';
 import {libraryInformationVerification} from './libraryVerification';
 import {translateQuestionToKorean,type QuestionTranslationResult} from './questionTranslationService';
 import i18n from './i18n';
@@ -237,6 +237,7 @@ function App(){
  const [chatbotMessages,setChatbotMessages]=useState<ChatbotMessage[]>([]);
  const [chatbotSending,setChatbotSending]=useState(false);
  const chatbotSendingRef=useRef(false);
+ const chatbotSessionRef=useRef(0);
  const nextChatbotMessageId=useRef(0);
  const [basket,setBasket]=useState<Course[]>([]);
  const [notifications,setNotifications]=useState<AnswerNotification[]>(()=>readStoredArray(NOTIFICATIONS_STORAGE_KEY,isStoredNotification,[]));
@@ -256,6 +257,11 @@ function App(){
   return ()=>window.clearTimeout(timer);
  },[deleteNotice]);
  const clearAuthAndRedirect=useCallback((reason:'unauthorized'|'logout')=>{
+  chatbotSessionRef.current++;
+  chatbotSendingRef.current=false;
+  setChatbotSending(false);
+  setChatbotMessages([]);
+  setChatbotDraft('');
   let nextError:ApiErrorCode|null=reason==='unauthorized'?'unauthorized':null;
   try{
    clearStoredAuthSession();
@@ -534,37 +540,44 @@ function App(){
   }
   setChatbotMessages(previous=>previous.map(existing=>existing.id===replaceMessageId?{...message,id:existing.id}:existing));
  };
- const requestChatbotReply=async(question:string,language:Language,mode?:ChatbotMockMode,replaceMessageId?:number)=>{
+ const requestChatbotReply=async(question:string,language:Language,accessToken:string,requestMessageId:number,history:ChatbotHistoryMessage[],replaceMessageId?:number)=>{
   if(chatbotSendingRef.current)return;
+  const requestSession=chatbotSessionRef.current;
   chatbotSendingRef.current=true;
   setChatbotSending(true);
   try{
-   const response=await createMockReply(language,question,mode);
-   const assistantMessage:Omit<ChatbotMessage,'id'>=response.status==='answer'
-    ?{role:'assistant',text:response.text,status:'answer',requestText:question,isMockResponse:true,showLibraryRulesLink:response.showLibraryRulesLink}
-    :{role:'assistant',text:'',status:'unanswerable',requestText:question};
+   const response=await sendChatbotMessage(accessToken,{message:question,language,history});
+   if(requestSession!==chatbotSessionRef.current)return;
+   const assistantMessage:Omit<ChatbotMessage,'id'>=response.status==='answered'
+    ?{role:'assistant',text:response.answer,status:'answer',requestText:question,requestMessageId,sources:response.sources}
+    :{role:'assistant',text:response.answer,status:'unanswerable',requestText:question,requestMessageId};
    updateChatbotResponse(assistantMessage,replaceMessageId);
   }catch(error){
-   console.error('Unable to generate chatbot mock response.',error);
-   updateChatbotResponse({role:'assistant',text:'',status:'error',requestText:question},replaceMessageId);
+   if(requestSession!==chatbotSessionRef.current)return;
+   console.error('Unable to load chatbot response.',error);
+   updateChatbotResponse({role:'assistant',text:'',status:'error',requestText:question,requestMessageId},replaceMessageId);
   }finally{
-   chatbotSendingRef.current=false;
-   setChatbotSending(false);
+   if(requestSession===chatbotSessionRef.current){
+    chatbotSendingRef.current=false;
+    setChatbotSending(false);
+   }
   }
  };
  const submitChatbotQuestion=async(value:string)=>{
-  const {question,mode}=parseChatbotMockInput(value,import.meta.env.DEV);
-  if(!session||!question||chatbotSendingRef.current)return;
+  const question=value.trim();
+  if(!session||!authState||!question||question.length>300||chatbotSendingRef.current)return;
   setChatbotDraft('');
   const userMessage=createChatbotMessage({role:'user',text:question});
   setChatbotMessages(previous=>[...previous,userMessage]);
   if(location.pathname!=='/chatbot/conversation')navigate('/chatbot/conversation');
-  await requestChatbotReply(question,session.language,mode);
+  await requestChatbotReply(question,session.language,authState.accessToken,userMessage.id,chatbotHistory(chatbotMessages));
  };
  const retryChatbotQuestion=async(messageId:number)=>{
   const failedMessage=chatbotMessages.find(message=>message.id===messageId&&message.role==='assistant'&&message.status==='error');
-  if(!session||!failedMessage?.requestText)return;
-  await requestChatbotReply(failedMessage.requestText,session.language,undefined,messageId);
+  if(!session||!authState||!failedMessage?.requestText||failedMessage.requestMessageId===undefined)return;
+  const questionIndex=chatbotMessages.findIndex(message=>message.id===failedMessage.requestMessageId);
+  if(questionIndex<0)return;
+  await requestChatbotReply(failedMessage.requestText,session.language,authState.accessToken,failedMessage.requestMessageId,chatbotHistory(chatbotMessages.slice(0,questionIndex)),messageId);
  };
  const askQuestionInQna=(question:string)=>{
   if(question.length<=80){

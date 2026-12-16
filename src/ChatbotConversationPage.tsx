@@ -6,7 +6,7 @@ import chatbotAvatar from './assets/figma/cb01-ai-profile.png';
 import backIcon from './assets/figma/cb01-back.svg';
 import libraryArrowIcon from './assets/figma/cb02-library-arrow.svg';
 import sendIcon from './assets/figma/cb01-send.svg';
-import type {ChatbotMessage} from './chatbotMock';
+import type {ChatbotMessage} from './chatbot';
 import './cb01.css';
 import './cb02.css';
 
@@ -18,6 +18,13 @@ type Props={
  onSubmit:(question:string)=>void;
  onRetry:(messageId:number)=>void;
  onAskInQna:(question:string)=>void;
+};
+
+const sourcePages:Record<string,{path:string;label:string}>={
+ library_rules:{path:'/library/rules',label:'chatbot.viewLibraryRules'},
+ library_hours:{path:'/library',label:'library.hoursTitle'},
+ library_seat_guide:{path:'/library/seat-guide',label:'library.seatGuide.header'},
+ course_practice:{path:'/course',label:'coursePractice.header'}
 };
 
 export default function ChatbotConversationPage({messages,value,sending,onChange,onSubmit,onRetry,onAskInQna}:Props){
@@ -60,7 +67,10 @@ export default function ChatbotConversationPage({messages,value,sending,onChange
          ?<><p role="status">{t('chatbot.unanswerable')}</p><button type="button" className="cb02-library-link" disabled={sending} onClick={()=>onAskInQna(message.requestText??'')}>{t('chatbot.askInQna')}<img src={libraryArrowIcon} alt=""/></button></>
          :message.status==='error'
           ?<><p role="alert">{t('chatbot.responseError')}</p><button type="button" className="cb02-library-link" disabled={sending} onClick={()=>onRetry(message.id)}>{t('chatbot.retry')}<img src={libraryArrowIcon} alt=""/></button></>
-          :<>{message.isMockResponse&&<strong className="cb02-mock-label">{t('chatbot.mockLabel')}</strong>}<p>{message.text}</p>{message.showLibraryRulesLink&&<><strong className="cb02-source-label">{t('chatbot.sourceLabel')}</strong><Link className="cb02-library-link" to="/library/rules">{t('chatbot.viewLibraryRules')}<img src={libraryArrowIcon} alt=""/></Link></>}</>}
+          :<><p>{message.text}</p>{Boolean(message.sources?.length)&&<><strong className="cb02-source-label">{t('chatbot.sourceLabel')}</strong>{message.sources?.map((source,index)=>{
+           const page=source.type==='app_page'&&Object.hasOwn(sourcePages,source.page)?sourcePages[source.page]:undefined;
+           return page?<Link key={`${source.type}:${source.page}:${index}`} className="cb02-library-link" to={page.path}>{t(page.label)}<img src={libraryArrowIcon} alt=""/></Link>:<span key={`${source.type}:${source.page}:${index}`} className="cb02-source-label">{source.page}</span>;
+          })}</>}</>}
        </div>
       </div>
      </div>)}
@@ -71,6 +81,7 @@ export default function ChatbotConversationPage({messages,value,sending,onChange
     autoComplete="off"
     className="cb01-input"
     disabled={sending}
+    maxLength={300}
     onChange={event=>onChange(event.target.value)}
     placeholder={t('chatbot.placeholder')}
     value={value}

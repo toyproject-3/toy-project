@@ -61,6 +61,7 @@
   font-weight: 400;
   line-height: 1.45;
   overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 .cb02-library-link {
