@@ -140,9 +140,11 @@
 
 .my-greeting {
   display: flex;
+  min-width: 0;
   max-width: calc(100% - 78px);
   flex-direction: column;
   margin: 0;
+  overflow-wrap: anywhere;
   color: #191919;
   font-size: 20px;
   font-weight: 700;
@@ -156,7 +158,6 @@
 
 .my-greeting span:last-child {
   font-size: 18px;
-  white-space: nowrap;
 }
 
 .my-profile-meta {
@@ -289,6 +290,7 @@
 
 .my-activity-row {
   display: flex;
+  min-width: 0;
   min-height: 46px;
   align-items: center;
   justify-content: space-between;
@@ -301,6 +303,7 @@
 .my-activity-row p {
   min-width: 0;
   margin: 0;
+  overflow-wrap: anywhere;
   color: #191919;
   font-size: 13px;
   line-height: 20px;

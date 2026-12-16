@@ -550,6 +550,15 @@
     },
     "loading": "Loading questions…",
     "error": "Couldn't load questions. Please try again later.",
+    "retry": "Try again",
+    "translationRefreshError": "Couldn't refresh the translation status.",
+    "loadErrors": {
+      "network": "Please check your network connection.",
+      "forbidden": "You don't have permission to view this information.",
+      "notFound": "The requested question information was not found.",
+      "server": "A server error occurred. Please try again later.",
+      "generic": "Couldn't load the information. Please try again later."
+    },
     "likes": {
       "question": "Question likes: {{count}}",
       "answer": "Answer likes: {{count}}",

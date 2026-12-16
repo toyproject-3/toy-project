@@ -18,7 +18,27 @@ import sparkIcon from './assets/figma/qa01-spark.svg';
 import thumbIcon from './assets/figma/qa02-thumb.svg';
 
 type Props={accessToken:string;language:Language;role:Role;onUnauthorized:(reason:'unauthorized')=>void};
-type LoadState<T>={status:'loading'}|{status:'error';notFound?:boolean}|{status:'ready';data:T};
+type LoadError='network'|'forbidden'|'notFound'|'server'|'generic';
+type LoadState<T>={status:'loading'}|{status:'error';notFound?:boolean;reason?:LoadError}|{status:'ready';data:T};
+
+function loadError(error:unknown):LoadError{
+ if(error instanceof ApiError){
+  if(error.code==='network')return 'network';
+  if(error.status===403)return 'forbidden';
+  if(error.status===404)return 'notFound';
+  if(error.status!==undefined&&error.status>=500)return 'server';
+ }
+ return 'generic';
+}
+function inFlightRequest<T>(requests:Map<string,Promise<T>>,key:string,request:()=>Promise<T>):Promise<T>{
+ const existing=requests.get(key);
+ if(existing)return existing;
+ const promise=request();
+ requests.set(key,promise);
+ const clear=()=>{if(requests.get(key)===promise)requests.delete(key)};
+ void promise.then(clear,clear);
+ return promise;
+}
 
 function relativeTime(createdAt:string):{key:string;count?:number}{
  const seconds=Math.max(0,Math.floor((Date.now()-Date.parse(createdAt))/1000));
@@ -52,23 +72,36 @@ export function ServerQuestionList({accessToken,language,role,onUnauthorized,sea
  const [query,setQuery]=useState('');
  const [page,setPage]=useState(0);
  const [state,setState]=useState<LoadState<QuestionPage>>({status:'loading'});
+ const [retryVersion,setRetryVersion]=useState(0);
+ const retryPending=useRef(false);
+ const requests=useRef(new Map<string,Promise<QuestionPage>>());
+ const requestKeyRef=useRef('');
  const key=JSON.stringify([language,category,answered,query,page,search]);
  const [loadedKey,setLoadedKey]=useState('');
  useEffect(()=>{
   let active=true;
-  if(search&&!query){setLoadedKey(key);setState({status:'ready',data:{content:[],page:0,size:20,totalElements:0,hasNext:false}});return ()=>{active=false}}
+  if(search&&!query){retryPending.current=false;requests.current.clear();requestKeyRef.current='';setLoadedKey(key);setState({status:'ready',data:{content:[],page:0,size:20,totalElements:0,hasNext:false}});return ()=>{active=false}}
   setState({status:'loading'});
   setLoadedKey(key);
-  void getQuestions(accessToken,language,{page,category:category==='전체'?undefined:category,answered,q:query||undefined}).then(data=>{
-   if(active)setState({status:'ready',data});
+  const requestKey=JSON.stringify([accessToken,key]);
+  if(requestKeyRef.current!==requestKey){requests.current.clear();requestKeyRef.current=requestKey}
+  void inFlightRequest(requests.current,requestKey,()=>getQuestions(accessToken,language,{page,category:category==='전체'?undefined:category,answered,q:query||undefined})).then(data=>{
+   if(active){retryPending.current=false;setState({status:'ready',data})}
   }).catch((error:unknown)=>{
    if(!active)return;
+   retryPending.current=false;
    if(error instanceof ApiError&&error.code==='unauthorized'){onUnauthorized('unauthorized');return}
    console.error('Unable to load questions.',error);
-   setState({status:'error'});
+   setState({status:'error',reason:loadError(error)});
   });
   return ()=>{active=false};
- },[accessToken,language,category,answered,query,page,search,key,onUnauthorized]);
+ },[accessToken,language,category,answered,query,page,search,key,onUnauthorized,retryVersion]);
+ const retry=()=>{
+  if(retryPending.current)return;
+  retryPending.current=true;
+  setState({status:'loading'});
+  setRetryVersion(value=>value+1);
+ };
  const current=loadedKey===key?state:{status:'loading'} as const;
  const copy=role==='local'?'qa01.student':'qa01.foreign';
  const categories=[{value:'전체',key:'qa01.categories.all'},{value:'학사',key:'qa01.categories.academic'},{value:'생활',key:'qa01.categories.life'},{value:'수강신청',key:'qa01.categories.courseRegistration'}];
@@ -82,7 +115,7 @@ export function ServerQuestionList({accessToken,language,role,onUnauthorized,sea
   <section className={`qa01-list${search?' qa01-search-list':''}`}>
    {!search&&<><div className="qa01-categories" role="tablist" aria-label={t('qa01.filter.accessibilityLabel')}>{categories.map(item=><button type="button" role="tab" aria-selected={category===item.value} className={`qa01-category${category===item.value?' selected':''}`} key={item.value} onClick={()=>{setCategory(item.value);setPage(0)}}>{t(item.key)}</button>)}</div>
     <div className="qa01-filter-row"><span className="qa01-count">{current.status==='ready'?t('qa01.filter.questionCount',{count:current.data.totalElements}):null}</span><button type="button" className="qa01-completed-filter" aria-pressed={answered} onClick={()=>{setAnswered(!answered);setPage(0)}}><span className={`qa01-checkbox${answered?' selected':''}`}><img src={checkIcon} alt=""/></span>{t('qa01.filter.answeredOnly')}</button></div></>}
-   {search&&!query?<p className="qa01-search-prompt">{t('qa01.search.prompt')}</p>:current.status==='loading'?<p className="qa01-empty" role="status">{t('qnaRead.loading')}</p>:current.status==='error'?<p className="qa01-empty" role="alert">{t('qnaRead.error')}</p>:<>{search&&<p className="qa01-search-count">{t('qa01.search.resultCount',{term:query,count:current.data.totalElements})}</p>}
+   {search&&!query?<p className="qa01-search-prompt">{t('qa01.search.prompt')}</p>:current.status==='loading'?<p className="qa01-empty" role="status">{t('qnaRead.loading')}</p>:current.status==='error'?<div className="qa01-empty"><span className="qa02-like-error" role="alert">{t(`qnaRead.loadErrors.${current.reason??'generic'}`)} <button type="button" onClick={retry}>{t('qnaRead.retry')}</button></span></div>:<>{search&&<p className="qa01-search-count">{t('qa01.search.resultCount',{term:query,count:current.data.totalElements})}</p>}
     {current.data.content.length?<div className="qa01-cards">{current.data.content.map(question=><QuestionCard key={question.id} question={question} role={role}/>)}</div>:search?<div className="qa01-search-empty"><img className="qa01-search-empty-mascot" src={sadMascot} alt=""/><h2>{t('qa01.search.noResults')}</h2><p>{t('qa01.search.noResultsDescription')}</p></div>:role==='exchange'&&category==='전체'&&!answered?<div className="qa01-empty-state"><img className="qa01-empty-mascot" src={sadMascot} alt=""/><div className="qa01-empty-spacer" aria-hidden="true"/><h2>{t('qa01.empty.title')}</h2><p>{t('qa01.empty.description')}</p></div>:<p className="qa01-empty">{t(answered?'qa01.empty.completed':'qa01.empty.category')}</p>}
     {(page>0||current.data.hasNext)&&<div className="qna-pagination"><button type="button" disabled={page===0} onClick={()=>setPage(value=>value-1)}>{t('qnaRead.previous')}</button><span>{page+1}</span><button type="button" disabled={!current.data.hasNext} onClick={()=>setPage(value=>value+1)}>{t('qnaRead.next')}</button></div>}
    </>}
@@ -125,11 +158,17 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
  const [acceptOutcome,setAcceptOutcome]=useState<'confirmed'|'unknown'|'conflict'|null>(null);
  const [acceptError,setAcceptError]=useState<string|null>(null);
  const [acceptBusy,setAcceptBusy]=useState(false);
+ const [translationError,setTranslationError]=useState<LoadError|null>(null);
+ const [translationRefreshing,setTranslationRefreshing]=useState(false);
+ const retryDetail=useRef<()=>void>(()=>{});
+ const requests=useRef(new Map<string,ReturnType<typeof getQuestionDetail>>());
  const likeBusyRef=useRef(false);
  const likeEpoch=useRef(0);
  const likeContext=useRef(0);
  useEffect(()=>{
   let active=true;
+  let inFlight=false;
+  let hasData=false;
   let timer:ReturnType<typeof setTimeout>|undefined;
   likeContext.current+=1;
   likeEpoch.current+=1;
@@ -142,27 +181,42 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
   setAcceptOutcome(null);
   setAcceptError(null);
   setAcceptBusy(false);
+  setTranslationError(null);
+  setTranslationRefreshing(false);
   setState({status:'loading'});
   setQuestionOriginal(false);
   setAnswersOriginal(false);
-  if(!Number.isSafeInteger(questionId)||questionId<=0){setState({status:'error',notFound:true});return ()=>{active=false;likeContext.current+=1}}
+  if(!Number.isSafeInteger(questionId)||questionId<=0){setState({status:'error',reason:'notFound'});return ()=>{active=false;likeContext.current+=1}}
   const load=()=>{
+   if(!active||inFlight)return;
+   if(timer){clearTimeout(timer);timer=undefined}
+   if(likeBusyRef.current){timer=setTimeout(load,3000);return}
+   inFlight=true;
+   if(hasData)setTranslationRefreshing(true);
+   else setState({status:'loading'});
    const epoch=likeEpoch.current;
-   void getQuestionDetail(accessToken,language,questionId).then(data=>{
+   void inFlightRequest(requests.current,JSON.stringify([accessToken,language,questionId]),()=>getQuestionDetail(accessToken,language,questionId)).then(data=>{
     if(!active)return;
     if(likeBusyRef.current||epoch!==likeEpoch.current){timer=setTimeout(load,3000);return}
+    hasData=true;
     setState({status:'ready',data});
+    setTranslationError(null);
     if(data.question.translationStatus==='pending'||data.answers.some(answer=>answer.translationStatus==='pending'))timer=setTimeout(load,3000);
    }).catch((error:unknown)=>{
     if(!active)return;
-    if(likeBusyRef.current||epoch!==likeEpoch.current){timer=setTimeout(load,3000);return}
     if(error instanceof ApiError&&error.code==='unauthorized'){onUnauthorized('unauthorized');return}
+    if(likeBusyRef.current||epoch!==likeEpoch.current){timer=setTimeout(load,3000);return}
     console.error('Unable to load question detail.',error);
-    setState({status:'error',notFound:error instanceof ApiError&&error.status===404});
+    if(hasData)setTranslationError(loadError(error));
+    else setState({status:'error',reason:loadError(error)});
+   }).finally(()=>{
+    inFlight=false;
+    if(active)setTranslationRefreshing(false);
    });
   };
+  retryDetail.current=load;
   load();
-  return ()=>{active=false;likeContext.current+=1;if(timer)clearTimeout(timer)};
+  return ()=>{active=false;retryDetail.current=()=>{};likeContext.current+=1;if(timer)clearTimeout(timer)};
  },[accessToken,language,questionId,onUnauthorized]);
  const toggleLike=async(target:'question'|'answer',targetId:number,liked:boolean)=>{
   if(likeBusyRef.current||needsLikeSync)return;
@@ -287,13 +341,14 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
  return <main className={role==='local'?'qa02-student-page':'qa02-exchange-page'}>
   <div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div>
   <div className="qa02-student-scroll"><header className="qa02-topbar"><Link to="/qna" className="qa02-back" aria-label={t('qa02.back')}><img src={backIcon} alt=""/></Link><strong>{question?(category?t(category):question.category):t('qa02.detailTitle')}</strong>{question?.isMine&&question.acceptedAnswerId===null?<Qa02ActionMenu target="question" unavailable onEdit={()=>false} onConfirmDelete={()=>false}/>:<span className="qa02-share-space"/>}</header>
-   {state.status==='loading'?<p className="qa02-not-found" role="status">{t('qnaRead.loading')}</p>:state.status==='error'?<p className="qa02-not-found" role="alert">{t(state.notFound?'qa02.questionNotFound':'qnaRead.error')}</p>:question&&questionCopy&&<>
+   {state.status==='loading'?<p className="qa02-not-found" role="status">{t('qnaRead.loading')}</p>:state.status==='error'?<p className="qa02-not-found"><span className="qa02-like-error" role="alert">{t(`qnaRead.loadErrors.${state.reason??'generic'}`)} {Number.isSafeInteger(questionId)&&questionId>0&&<button type="button" onClick={()=>retryDetail.current()}>{t('qnaRead.retry')}</button>}</span></p>:question&&questionCopy&&<>
     <section className="qa02-question">
      <div className="qa02-question-tags"><TranslationBadge status={question.translationStatus}/>{question.translationStatus==='translated'&&question.translated&&<TranslationToggle original={questionOriginal} onChange={setQuestionOriginal}/>}</div>
      <AnnotatedText content={questionCopy.title} notes={questionCopy===question.translated?question.translated.notes:[]} kind="title"/><AnnotatedText content={questionCopy.body} notes={questionCopy===question.translated?question.translated.notes:[]} kind="question"/>
      <div className="qa02-reactions"><span className="qa02-question-meta">{question.author.name} · {t(relativeTime(question.createdAt).key,{count:relativeTime(question.createdAt).count})}</span><button type="button" className={`qa02-reaction qa02-reaction-button${question.likedByMe?' qa02-like-active':''}`} aria-pressed={question.likedByMe} aria-label={t('qnaRead.likes.question',{count:question.likeCount})} disabled={likeBusy||needsLikeSync} onClick={()=>void toggleLike('question',question.id,question.likedByMe)}><img src={thumbIcon} alt=""/>{t('qa01.card.likes',{count:question.likeCount})}</button></div>
      {renderLikeError('question',question.id)}
     </section>
+    {translationError&&<p className="qa02-not-found"><span className="qa02-like-error" role="alert">{t('qnaRead.translationRefreshError')} {t(`qnaRead.loadErrors.${translationError}`)} <button type="button" disabled={translationRefreshing||likeBusy} onClick={()=>retryDetail.current()}>{t('qnaRead.retry')}</button></span></p>}
     <div className="qa02-section-divider"/><section className="qa02-answers">
      <div className="qa02-answer-heading"><h2>{t('qa02.answerLabel')} <span>{state.data.answers.length}</span></h2>{state.data.answers.some(answer=>answer.translationStatus==='translated'&&answer.translated)&&<TranslationToggle original={answersOriginal} onChange={setAnswersOriginal}/>}</div>
      {state.data.answers.map(answer=>{const time=relativeTime(answer.createdAt);return <article className={`qa02-answer-card qa02-server-answer-card${role==='exchange'?' qa02-exchange-answer-card':''}${answer.isAccepted?' accepted':''}`} key={answer.id}>

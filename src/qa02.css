@@ -139,6 +139,7 @@
 
 .qa02-question h1 {
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.44px;
@@ -152,6 +153,7 @@
 
 .qa02-question-body {
   margin: 0;
+  overflow-wrap: anywhere;
   color: #5e5e68;
   font-size: 15px;
   font-weight: 400;
@@ -175,6 +177,7 @@
 .qa02-question-meta {
   min-width: 0;
   flex: 1;
+  overflow-wrap: anywhere;
 }
 
 .qa02-reaction {
@@ -516,12 +519,13 @@
 }
 
 .qa02-answer-author strong {
+  overflow-wrap: anywhere;
   color: #191919;
   font-size: 16px;
   font-weight: 500;
   letter-spacing: -0.32px;
   line-height: 24px;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .qa02-answer-author span:not(.qa02-answer-avatar) {
@@ -534,6 +538,7 @@
 
 .qa02-answer-text {
   margin: 0;
+  overflow-wrap: anywhere;
   color: #191919;
   font-size: 15px;
   font-weight: 400;

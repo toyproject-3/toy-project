@@ -107,6 +107,8 @@ import './bottomNav.css';
 type Session={language:Language;role:Role;name:string;email?:string;userId:string;authSource:'mock'|'dev'|'google'};
 type AuthState=StoredAuthSession&{user:ApiUser|null};
 type QuestionDraft=Pick<Question,'category'|'title'|'body'>;
+type OwnedQuestionDraft={owner:string;draft:QuestionDraft};
+const emptyQuestionDraft=():QuestionDraft=>({category:'학사',title:'',body:''});
 type AnswerNotification={id:string;questionId:number;answerId:number;recipientId:string;authorId:string;authorName:string;authorRole:Role;createdAt:string;isRead:boolean};
 const QUESTIONS_STORAGE_KEY='sungshin-guide-mock-questions';
 const NOTIFICATIONS_STORAGE_KEY='sungshin-guide-mock-notifications';
@@ -218,7 +220,9 @@ function App(){
  const languageSavingRef=useRef(false);
  const [questions,setQuestions]=useState<Question[]>(()=>readStoredArray(QUESTIONS_STORAGE_KEY,isStoredQuestion,initialQuestions));
  const [deleteNotice,setDeleteNotice]=useState<{target:'question'|'answer';id:number}|null>(null);
- const [newQuestionDraft,setNewQuestionDraft]=useState<QuestionDraft>({category:'학사',title:'',body:''});
+ const [ownedQuestionDraft,setOwnedQuestionDraft]=useState<OwnedQuestionDraft|null>(null);
+ const questionDraftOwner=authState?.user?JSON.stringify([authState.source,authState.user.id===undefined?`token:${authState.accessToken}`:`id:${authState.user.id}`]):null;
+ const newQuestionDraft=ownedQuestionDraft?.owner===questionDraftOwner?ownedQuestionDraft.draft:emptyQuestionDraft();
  const [questionSubmitting,setQuestionSubmitting]=useState(false);
  const questionSubmittingRef=useRef(false);
  const [answerDrafts,setAnswerDrafts]=useState<Record<string,string>>({});
@@ -243,6 +247,9 @@ function App(){
  useEffect(()=>{localStorage.setItem(QUESTIONS_STORAGE_KEY,JSON.stringify(questions))},[questions]);
  useEffect(()=>{localStorage.setItem(NOTIFICATIONS_STORAGE_KEY,JSON.stringify(notifications))},[notifications]);
  useEffect(()=>{
+  setOwnedQuestionDraft(current=>current&&current.owner!==questionDraftOwner?null:current);
+ },[questionDraftOwner]);
+ useEffect(()=>{
   if(!deleteNotice)return;
   const timer=window.setTimeout(()=>setDeleteNotice(null),2600);
   return ()=>window.clearTimeout(timer);
@@ -252,6 +259,7 @@ function App(){
   languageSavingRef.current=false;
   setLanguageSaving(false);
   setLanguageError(null);
+  setOwnedQuestionDraft(null);
   if(reason==='logout')setAnswerDrafts({});
   chatbotSessionRef.current++;
   chatbotSendingRef.current=false;
@@ -509,7 +517,7 @@ function App(){
   setQuestionSubmitting(true);
   try{
    const result=await createQuestion(authState.accessToken,input);
-   setNewQuestionDraft({category:'학사',title:'',body:''});
+   setOwnedQuestionDraft(current=>current?.owner===questionDraftOwner?null:current);
    return result;
   }finally{
    questionSubmittingRef.current=false;
@@ -634,8 +642,11 @@ function App(){
   await requestChatbotReply(failedMessage.requestText,session.language,authState.accessToken,failedMessage.requestMessageId,chatbotHistory(chatbotMessages.slice(0,questionIndex)),messageId);
  };
  const askQuestionInQna=(question:string)=>{
-  if(question.length<=80){
-   setNewQuestionDraft(previous=>!previous.title.trim()&&!previous.body.trim()?{...previous,title:question}:previous);
+  if(session?.role==='exchange'&&authState?.user?.role==='exchange'&&questionDraftOwner&&question.length<=80){
+   setOwnedQuestionDraft(previous=>{
+    const draft=previous?.owner===questionDraftOwner?previous.draft:emptyQuestionDraft();
+    return {owner:questionDraftOwner,draft:!draft.title.trim()&&!draft.body.trim()?{...draft,title:question}:draft};
+   });
   }
   navigate('/qna/new');
  };
@@ -661,7 +672,7 @@ function App(){
        <Route path="/qna/search" element={authState?<ServerQuestionList key="search" search accessToken={authState.accessToken} language={session.language} role={role} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
        <Route path="/qna/mock" element={<QnaPage questions={questions} role={role} notification={activeNotification} onNotificationRead={markNotificationRead}/>}/>
        <Route path="/qna/mock/search" element={<SearchPage questions={questions} role={role}/>}/>
-       <Route path="/qna/new" element={authState?<NewQuestion draft={newQuestionDraft} onDraftChange={setNewQuestionDraft} language={session.language} userName={identity(session)} accessToken={authState.accessToken} submitting={questionSubmitting} onUnauthorized={clearAuthAndRedirect} onCreate={submitQuestion}/>:<WelcomeRedirect to="/login"/>}/>
+       <Route path="/qna/new" element={authState?.user?.role==='exchange'&&session.role==='exchange'&&questionDraftOwner?<NewQuestion key={questionDraftOwner} draft={newQuestionDraft} onDraftChange={draft=>setOwnedQuestionDraft({owner:questionDraftOwner,draft})} language={session.language} userName={identity(session)} accessToken={authState.accessToken} submitting={questionSubmitting} onUnauthorized={clearAuthAndRedirect} onCreate={submitQuestion}/>:<Navigate to="/qna" replace/>}/>
        <Route path="/qna/mock/:id/answer" element={role==='local'?<StudentAnswerPage questions={questions} onAnswer={addAnswer} language={session.language}/>:<Navigate to="/qna" replace/>}/>
        <Route path="/qna/mock/:id" element={role==='local'
         ?<StudentQnaDetail questions={questions} isSameUser={(author,authorId)=>ownsCurrentRecord(author,authorId)} onDeleteQuestion={deleteQuestion} onDeleteAnswer={deleteAnswer}/>
@@ -2212,7 +2223,7 @@ function MyPage({session,accessToken,onProfile,onUnauthorized,onLogout,error}:{s
  const shortcuts:{label:string;icon:string;to?:string}[]=[
   {label:t('myPage.shortcuts.questions'),icon:my01ShortcutChatIcon,to:'/my/activity'},
   {label:t('myPage.shortcuts.language'),icon:my01GlobeIcon,to:'/my/language'},
-  {label:t('myPage.shortcuts.notifications'),icon:my01BellIcon}
+  {label:t('myPage.shortcuts.notifications'),icon:my01BellIcon,to:'/notifications'}
  ];
  return <main className="my-page">
   <div className="my-status-bar" aria-hidden="true">

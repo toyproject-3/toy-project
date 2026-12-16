@@ -546,6 +546,15 @@
     },
     "loading": "正在加载问题…",
     "error": "无法加载问题，请稍后重试。",
+    "retry": "重试",
+    "translationRefreshError": "无法更新翻译状态。",
+    "loadErrors": {
+      "network": "请检查网络连接。",
+      "forbidden": "您没有权限查看此信息。",
+      "notFound": "找不到请求的问题信息。",
+      "server": "服务器出错，请稍后重试。",
+      "generic": "无法加载信息，请稍后重试。"
+    },
     "likes": {
       "question": "问题点赞数：{{count}}",
       "answer": "回答点赞数：{{count}}",
