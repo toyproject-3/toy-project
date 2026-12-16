@@ -84,13 +84,35 @@
 
 .hm02-row {
   display: flex;
+  width: 100%;
   min-width: 0;
   align-items: flex-start;
   gap: 12px;
   padding: 14px 0;
+  border: 0;
   border-bottom: 1px solid #eeeef2;
+  background: transparent;
   color: inherit;
+  font: inherit;
+  text-align: left;
   text-decoration: none;
+  cursor: pointer;
+}
+
+.hm02-status {
+  margin: 18px 20px;
+  color: #5e5e68;
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.hm02-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }
 
 .hm02-avatar {

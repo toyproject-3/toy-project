@@ -16,6 +16,9 @@ export type TranslationNote={term:string;original:string;explanation:string;sour
 export type QuestionDetail=Omit<QuestionSummary,'original'|'translated'>&{original:{title:string;body:string};translated:{title:string;body:string;notes:TranslationNote[]}|null;isMine?:boolean;likedByMe:boolean};
 export type QuestionAnswer={id:number;questionId:number;author:QuestionAuthor;sourceLanguage:Language;original:{body:string};translated:{body:string;notes:TranslationNote[]}|null;translationStatus:TranslationStatus;likeCount:number;likedByMe:boolean;isAccepted:boolean;commentCount:number;createdAt:string};
 export type LikeState={likeCount:number;likedByMe:boolean};
+export type ServerNotification={id:number;questionId:number|null;answerId:number|null;questionTitle:string;authorName:string;authorRole:Role;isRead:boolean;createdAt:string};
+export type NotificationPage={content:ServerNotification[];page:number;size:number;totalElements:number;hasNext:boolean};
+export type UnreadNotifications={unreadCount:number;latest:ServerNotification|null};
 export type QuestionPage={content:QuestionSummary[];page:number;size:number;totalElements:number;hasNext:boolean};
 export type CreateQuestionInput={category:'학사'|'생활'|'수강신청';title:string;body:string};
 export type QuestionPreview={sourceLanguage:Language;status:'translated'|'same-language';translated:{title:string;body:string}|null};
@@ -179,6 +182,28 @@ function summary(value:unknown):QuestionSummary{
   translationStatus:translationStatus(q.translationStatus),likeCount:count(q.likeCount),viewCount:count(q.viewCount),
   answerCount:count(q.answerCount),acceptedAnswerId:q.acceptedAnswerId===null?null:identifier(q.acceptedAnswerId),createdAt:timestamp(q.createdAt)
  };
+}
+function parseNotification(value:unknown):ServerNotification{
+ const item=record(value);
+ if(!isRole(item.authorRole))throw new ApiError('invalid_response');
+ return {
+  id:identifier(item.id),questionId:item.questionId==null?null:identifier(item.questionId),
+  answerId:item.answerId==null?null:identifier(item.answerId),questionTitle:text(item.questionTitle),
+  authorName:text(item.authorName),authorRole:item.authorRole,isRead:boolean(item.isRead),createdAt:timestamp(item.createdAt)
+ };
+}
+export async function getNotifications(accessToken:string,page:number):Promise<NotificationPage>{
+ const data=await requestJson(`/api/notifications?${new URLSearchParams({page:String(page),size:'20'})}`,{method:'GET'},accessToken);
+ if(!Array.isArray(data.content)||typeof data.hasNext!=='boolean'||count(data.page)!==page)throw new ApiError('invalid_response');
+ return {content:data.content.map(parseNotification),page:count(data.page),size:count(data.size),totalElements:count(data.totalElements),hasNext:data.hasNext};
+}
+export async function getUnreadNotifications(accessToken:string):Promise<UnreadNotifications>{
+ const data=await requestJson('/api/notifications/unread-count',{method:'GET'},accessToken);
+ return {unreadCount:count(data.unreadCount),latest:data.latest===null?null:parseNotification(data.latest)};
+}
+export async function markServerNotificationRead(accessToken:string,id:number):Promise<void>{
+ const data=await requestJson(`/api/notifications/${id}/read`,{method:'PATCH'},accessToken);
+ if(identifier(data.id)!==id||data.isRead!==true)throw new ApiError('invalid_response');
 }
 export async function previewQuestionTranslation(accessToken:string,input:CreateQuestionInput):Promise<QuestionPreview>{
  const data=await requestJson('/api/translations/preview',{

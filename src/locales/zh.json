@@ -276,6 +276,12 @@
     "askQuestion": "去提问",
     "questionUnavailable": "找不到该问题。",
     "unread": "未读通知",
+    "unreadCount": "{{total}} 条未读通知",
+    "loading": "正在加载通知…",
+    "loadError": "无法加载通知。",
+    "countError": "无法加载未读通知数量。",
+    "readError": "无法确认已读状态，请重试。",
+    "retry": "重试",
     "unknownTime": "时间未知",
     "answerCount_one": "{{count}} 个回答",
     "answerCount_other": "{{count}} 个回答"

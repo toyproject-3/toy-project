@@ -4,7 +4,7 @@ import type {TFunction} from 'i18next';
 import {Link,NavLink,Navigate,Route,Routes,useLocation,useNavigate,useParams} from 'react-router-dom';
 import {ChevronLeft,MessageCircle,X} from 'lucide-react';
 import {initialQuestions,languageNames,sampleCourses,supportedLanguages,type Course,type Language,type Question,type Role} from './data';
-import {ApiError,clearStoredAuthSession,completeOnboarding,createQuestion,createQuestionAnswer,devLoginAndGetCurrentUser,getCurrentUser,getHomeQuestions,googleLoginAndGetCurrentUser,persistAuthSession,previewQuestionTranslation,readStoredAuthSession,sendChatbotMessage,type ApiErrorCode,type ApiUser,type AuthResult,type AuthSource,type ChatbotHistoryMessage,type CreateQuestionInput,type HomeQuestion,type StoredAuthSession,type TranslationStatus} from './api';
+import {ApiError,clearStoredAuthSession,completeOnboarding,createQuestion,createQuestionAnswer,devLoginAndGetCurrentUser,getCurrentUser,getHomeQuestions,getNotifications,getUnreadNotifications,googleLoginAndGetCurrentUser,markServerNotificationRead,persistAuthSession,previewQuestionTranslation,readStoredAuthSession,sendChatbotMessage,type ApiErrorCode,type ApiUser,type AuthResult,type AuthSource,type ChatbotHistoryMessage,type CreateQuestionInput,type HomeQuestion,type NotificationPage,type ServerNotification,type StoredAuthSession,type TranslationStatus} from './api';
 import ChatbotConversationPage from './ChatbotConversationPage';
 import ChatbotStartPage from './ChatbotStartPage';
 import {ServerAnswerPage,ServerQuestionDetail,ServerQuestionList} from './QnaServerPages';
@@ -617,7 +617,7 @@ function App(){
       <Route path="/library/seat-guide" element={session?<LibrarySeatGuidePage/>:<WelcomeRedirect to={forceLoginRedirect?'/login':'/welcome'}/>}/>
       <Route path="*" element={session?<><Routes>
        <Route path="/" element={<HomePage key={session.language} accessToken={authState?.accessToken} language={session.language} onUnauthorized={clearAuthAndRedirect}/>}/>
-       <Route path="/notifications" element={<Notifications notifications={userNotifications} questions={questions} onRead={markNotificationRead}/>}/>
+       <Route path="/notifications" element={authState?<Notifications accessToken={authState.accessToken} language={session.language} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
        <Route path="/search" element={<Navigate to="/qna/search" replace/>}/>
        <Route path="/qna" element={authState?<ServerQuestionList key="list" accessToken={authState.accessToken} language={session.language} role={role} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
        <Route path="/qna/search" element={authState?<ServerQuestionList key="search" search accessToken={authState.accessToken} language={session.language} role={role} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
@@ -1260,31 +1260,106 @@ function StudentQnaDetail({questions,isSameUser,onDeleteQuestion,onDeleteAnswer}
   <div className="qa02-home-indicator" aria-hidden="true"/>
  </main>;
 }
-function Notifications({notifications,questions,onRead}:{notifications:AnswerNotification[];questions:Question[];onRead:(id:string)=>void}){
+function Notifications({accessToken,language,onUnauthorized}:{accessToken:string;language:Language;onUnauthorized:(reason:'unauthorized')=>void}){
  const {t}=useTranslation();
- const questionById=new Map(questions.map(question=>[question.id,question] as const));
- const sorted=[...notifications].sort((first,second)=>Date.parse(second.createdAt)-Date.parse(first.createdAt));
+ const navigate=useNavigate();
+ const [page,setPage]=useState(0);
+ const [reload,setReload]=useState(0);
+ const [state,setState]=useState<{status:'loading'}|{status:'error'}|{status:'ready';data:NotificationPage}>({status:'loading'});
+ const [unreadCount,setUnreadCount]=useState<number|null>(null);
+ const [countError,setCountError]=useState(false);
+ const [readError,setReadError]=useState(false);
+ const [readBusy,setReadBusy]=useState(false);
+ const readBusyRef=useRef(false);
+ const countVersion=useRef(0);
+ const refreshCount=useRef<()=>void>(()=>{});
+ const mounted=useRef(false);
+ useEffect(()=>{mounted.current=true;return ()=>{mounted.current=false}},[]);
+ useEffect(()=>{
+  let active=true;
+  setState({status:'loading'});
+  void getNotifications(accessToken,page).then(data=>{
+   if(active)setState({status:'ready',data});
+  }).catch((error:unknown)=>{
+   if(!active)return;
+   if(error instanceof ApiError&&error.code==='unauthorized'){onUnauthorized('unauthorized');return}
+   console.error('Unable to load notifications.',error);
+   setState({status:'error'});
+  });
+  return ()=>{active=false};
+ },[accessToken,page,language,reload,onUnauthorized]);
+ useEffect(()=>{
+  let active=true;
+  let busy=false;
+  let queued=false;
+  const load=()=>{
+   if(busy){queued=true;return}
+   busy=true;
+   const version=countVersion.current;
+   void getUnreadNotifications(accessToken).then(data=>{
+    if(active&&version===countVersion.current){setUnreadCount(data.unreadCount);setCountError(false)}
+   }).catch((error:unknown)=>{
+    if(!active||version!==countVersion.current)return;
+    if(error instanceof ApiError&&error.code==='unauthorized'){onUnauthorized('unauthorized');return}
+    console.error('Unable to load unread notification count.',error);
+    setUnreadCount(null);
+    setCountError(true);
+   }).finally(()=>{
+    busy=false;
+    if(active&&queued){queued=false;load()}
+   });
+  };
+  refreshCount.current=load;
+  load();
+  const timer=setInterval(load,30000);
+  return ()=>{active=false;clearInterval(timer);refreshCount.current=()=>{}};
+ },[accessToken,onUnauthorized]);
+ const openNotification=async(notification:ServerNotification)=>{
+  if(readBusyRef.current)return;
+  setReadError(false);
+  if(notification.isRead){if(notification.questionId!==null)navigate(`/qna/${notification.questionId}`);return}
+  readBusyRef.current=true;
+  setReadBusy(true);
+  try{
+   await markServerNotificationRead(accessToken,notification.id);
+   if(!mounted.current)return;
+   countVersion.current+=1;
+   setState(current=>current.status!=='ready'?current:{status:'ready',data:{...current.data,content:current.data.content.map(item=>item.id===notification.id?{...item,isRead:true}:item)}});
+   refreshCount.current();
+   if(notification.questionId!==null)navigate(`/qna/${notification.questionId}`);
+  }catch(error){
+   if(!mounted.current)return;
+   if(error instanceof ApiError&&error.code==='unauthorized'){onUnauthorized('unauthorized');return}
+   console.error('Unable to mark notification as read.',error);
+   setReadError(true);
+  }finally{
+   readBusyRef.current=false;
+   if(mounted.current)setReadBusy(false);
+  }
+ };
+ const sorted=state.status==='ready'?[...state.data.content].sort((first,second)=>Date.parse(second.createdAt)-Date.parse(first.createdAt)):[];
  const groups=[{key:'today' as const,items:sorted.filter(item=>notificationDateGroup(item.createdAt)==='today')},{key:'previous' as const,items:sorted.filter(item=>notificationDateGroup(item.createdAt)==='previous')}].filter(group=>group.items.length>0);
  return <main className="hm02-page">
   <div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div>
   <div className="hm02-scroll">
    <header className="hm02-topbar"><Link to="/" className="hm02-back" aria-label={t('qa02.back')}><img src={on02BackIcon} alt=""/></Link><h1>{t('notifications.title')}</h1><span className="hm02-topbar-space" aria-hidden="true"/></header>
-   {groups.length>0?<div className="hm02-groups">{groups.map(group=><section className="hm02-group" key={group.key}>
+   {unreadCount!==null&&<span className="hm02-sr-only" role="status">{t('notifications.unreadCount',{total:unreadCount})}</span>}
+   {countError&&<p className="hm02-status" role="alert">{t('notifications.countError')} <button type="button" onClick={()=>refreshCount.current()}>{t('notifications.retry')}</button></p>}
+   {readError&&<p className="hm02-status" role="alert">{t('notifications.readError')}</p>}
+   {state.status==='loading'?<p className="hm02-status" role="status">{t('notifications.loading')}</p>:state.status==='error'?<p className="hm02-status" role="alert">{t('notifications.loadError')} <button type="button" onClick={()=>setReload(value=>value+1)}>{t('notifications.retry')}</button></p>:groups.length>0?<div className="hm02-groups">{groups.map(group=><section className="hm02-group" key={group.key}>
     <h2>{t(`notifications.${group.key}`)}</h2>
     <div>{group.items.map(notification=>{
-     const question=questionById.get(notification.questionId);
-     const initials=`${notification.authorName.trim().slice(0,1)}OO`;
-     const authorLabel=notification.authorRole==='local'?t('qa02.studentAuthor',{name:initials}):`${t('myPage.roles.exchange')} ${initials}`;
+     const authorLabel=notification.authorRole==='local'?t('qa02.studentAuthor',{name:notification.authorName}):`${t('myPage.roles.exchange')} ${notification.authorName}`;
      const time=getNotificationRelativeTime(notification.createdAt);
-     return <Link to={question?`/qna/mock/${question.id}`:'/qna'} className="hm02-row" key={notification.id} onClick={()=>onRead(notification.id)}>
+     return <button type="button" className="hm02-row" key={notification.id} disabled={readBusy} onClick={()=>void openNotification(notification)}>
       <span className="hm02-avatar" aria-hidden="true">{notification.authorName.trim().slice(0,1)||'?'}</span>
       <span className="hm02-row-copy">
        <strong>{t('notifications.answerReceived',{name:authorLabel})}</strong>
-       <span className="hm02-question-preview">{question?.title??t('notifications.questionUnavailable')}</span>
+       <span className="hm02-question-preview">{notification.questionTitle}</span>
        <time dateTime={notification.createdAt}>{time.count===undefined?t(time.key):t(time.key,{count:time.count})}</time>
       </span>
       {notification.isRead?<span className="hm02-unread-space" aria-hidden="true"/>:<span className="hm02-unread-dot" aria-label={t('notifications.unread')}/>}
-     </Link>;
+     </button>;
     })}</div>
    </section>)}</div>:<section className="hm02-empty">
     <img src={qa01MascotSad} alt=""/>
@@ -1292,6 +1367,7 @@ function Notifications({notifications,questions,onRead}:{notifications:AnswerNot
     <p>{t('notifications.emptyDescription')}</p>
     <Link to="/qna/new" className="hm02-ask-button">{t('notifications.askQuestion')}</Link>
    </section>}
+   {state.status==='ready'&&(page>0||state.data.hasNext)&&<div className="qna-pagination"><button type="button" disabled={readBusy||page===0} onClick={()=>setPage(value=>value-1)}>{t('qnaRead.previous')}</button><span>{page+1}</span><button type="button" disabled={readBusy||!state.data.hasNext} onClick={()=>setPage(value=>value+1)}>{t('qnaRead.next')}</button></div>}
   </div>
   <div className="hm02-home-indicator" aria-hidden="true"/>
  </main>;

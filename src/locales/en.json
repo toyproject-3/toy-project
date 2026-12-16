@@ -276,6 +276,12 @@
     "askQuestion": "Ask a question",
     "questionUnavailable": "This question is no longer available.",
     "unread": "Unread notification",
+    "unreadCount": "{{total}} unread notifications",
+    "loading": "Loading notifications…",
+    "loadError": "Could not load notifications.",
+    "countError": "Could not load the unread notification count.",
+    "readError": "Could not confirm the read status. Please try again.",
+    "retry": "Retry",
     "unknownTime": "Time unavailable",
     "answerCount_one": "{{count}} answer",
     "answerCount_other": "{{count}} answers"
