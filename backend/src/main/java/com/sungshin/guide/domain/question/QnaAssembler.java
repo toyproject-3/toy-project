@@ -12,6 +12,7 @@ import com.sungshin.guide.domain.question.dto.QuestionDetailResponse;
 import com.sungshin.guide.domain.question.dto.QuestionSummaryResponse;
 import com.sungshin.guide.domain.translation.ContentLocalizer;
 import com.sungshin.guide.domain.translation.Translation;
+import com.sungshin.guide.domain.translation.dto.ContentText;
 import com.sungshin.guide.domain.translation.dto.Localized;
 import com.sungshin.guide.domain.user.dto.AuthorResponse;
 import com.sungshin.guide.global.common.TimeUtil;
@@ -47,6 +48,7 @@ public class QnaAssembler {
         Map<Long, Translation> translations = contentLocalizer.load(Translation.QUESTION, ids, viewerLanguage);
         Map<Long, Long> likeCounts = toCountMap(likeRepository.countByTargets(Like.QUESTION, ids));
         Map<Long, Long> answerCounts = toCountMap(answerRepository.countByQuestionIds(ids));
+        Map<Long, QuestionSummaryResponse.AnswerPreview> previews = loadAnswerPreviews(questions, viewerLanguage);
 
         return questions.stream().map(q -> {
             Localized text = contentLocalizer.localize(q.getSourceLanguage(), q.getTranslationStatus(),
@@ -55,8 +57,50 @@ public class QnaAssembler {
                     text.sourceLanguage(), text.original(), text.translated(), text.translationStatus(),
                     likeCounts.getOrDefault(q.getId(), 0L), q.getViewCount(),
                     answerCounts.getOrDefault(q.getId(), 0L), q.getAcceptedAnswerId(),
-                    TimeUtil.toOffset(q.getCreatedAt()));
+                    previews.get(q.getId()), TimeUtil.toOffset(q.getCreatedAt()));
         }).toList();
+    }
+
+    private static final int PREVIEW_LENGTH = 100;
+
+    /**
+     * 질문마다 미리보기할 답변 하나를 고른다: 채택된 답변이 있으면 그것, 없으면 가장 최근 답변.
+     * 질문이 20개여도 쿼리는 3번(최신 답변 id / 답변 본문 / 번역)만 나간다.
+     */
+    private Map<Long, QuestionSummaryResponse.AnswerPreview> loadAnswerPreviews(List<Question> questions, String viewerLanguage) {
+        // 질문 id → 보여줄 답변 id
+        Map<Long, Long> pick = new HashMap<>();
+        for (Object[] row : answerRepository.findLatestAnswerIds(questions.stream().map(Question::getId).toList())) {
+            pick.put((Long) row[0], (Long) row[1]);
+        }
+        for (Question q : questions) {
+            if (q.getAcceptedAnswerId() != null) pick.put(q.getId(), q.getAcceptedAnswerId()); // 채택 답변이 우선
+        }
+        if (pick.isEmpty()) return Map.of();
+
+        Map<Long, Answer> answers = new HashMap<>();
+        for (Answer a : answerRepository.findAllById(pick.values())) answers.put(a.getId(), a);
+        Map<Long, Translation> translations = contentLocalizer.load(Translation.ANSWER, List.copyOf(answers.keySet()), viewerLanguage);
+
+        Map<Long, QuestionSummaryResponse.AnswerPreview> result = new HashMap<>();
+        for (Question q : questions) {
+            Answer a = answers.get(pick.get(q.getId()));
+            if (a == null) continue; // 답변 없음 → null
+            Localized text = contentLocalizer.localize(a.getSourceLanguage(), a.getTranslationStatus(),
+                    null, a.getBody(), translations.get(a.getId()), viewerLanguage, false, true);
+            result.put(q.getId(), new QuestionSummaryResponse.AnswerPreview(a.getId(),
+                    a.getId().equals(q.getAcceptedAnswerId()), text.sourceLanguage(),
+                    shorten(text.original()), shorten(text.translated()), text.translationStatus()));
+        }
+        return result;
+    }
+
+    /** 본문만 남기고 100자로 자른다 (번역 노트는 목록에 필요 없어서 뺀다) */
+    private static ContentText shorten(ContentText text) {
+        if (text == null || text.body() == null) return text;
+        String body = text.body().strip();
+        if (body.length() > PREVIEW_LENGTH) body = body.substring(0, PREVIEW_LENGTH).strip() + "…";
+        return new ContentText(null, body, null);
     }
 
     public QuestionDetailResponse toDetail(Question q, Long viewerId, String viewerLanguage, long answerCount) {

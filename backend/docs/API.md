@@ -176,9 +176,9 @@
 
 ### 22. 마이페이지 - 내 질문 목록 `GET /api/users/me/questions`
 
-**요청** (Query): `lang`(선택), `page`(기본 0), `size`(기본 20, 최대 50)
+**요청** (Query): `hasAnswer`(선택, true면 답변이 1개 이상 달린 질문만 = "답변 완료만 보기"), `lang`(선택), `page`(기본 0), `size`(기본 20, 최대 50)
 
-**응답** 200
+**응답** 200 — 항목 형식은 06 질문 목록과 같아요 (`answerPreview` 포함)
 ```json
 {
   "success": true,
@@ -256,7 +256,8 @@
 
 **요청** (Query, 모두 선택)
 - `category`: 학사 / 생활 / 수강신청 (생략 시 전체)
-- `answered`: true면 채택된 질문만
+- `answered`: true면 **채택된** 질문만
+- `hasAnswer`: true면 답변이 **1개 이상** 달린 질문만 (채택 여부 무관)
 - `q`: 검색어 (원문 + 번역문의 제목·본문)
 - `lang`: ko/en/zh/mn (생략 시 내 언어)
 - `page`(기본 0), `size`(기본 20, 최대 50)
@@ -280,6 +281,14 @@
         "viewCount": 12,
         "answerCount": 1,
         "acceptedAnswerId": null,
+        "answerPreview": {
+          "answerId": 11,
+          "accepted": false,
+          "sourceLanguage": "ko",
+          "original": { "body": "네, 수강정정 기간에 포털에서 바꿀 수 있어요." },
+          "translated": { "body": "Yes, you can change them on the portal during the course change period." },
+          "translationStatus": "translated"
+        },
         "createdAt": "2026-12-13T13:00:00+09:00"
       }
     ],
@@ -287,6 +296,10 @@
   }
 }
 ```
+
+- `answerPreview`: 목록 카드용 답변 미리보기. **채택된 답변이 있으면 그 답변, 없으면 가장 최근 답변**이에요. 본문은 앞 100자까지(넘으면 `…`). 답변이 없으면 `null`
+  - 번역 규칙은 답변과 같아요: 같은 언어면 `translated: null` + `same-language`, 번역 중이면 `pending`
+  - 질문 목록·홈·인기·내 질문·내 답변 목록에 모두 들어가요. 상세 API를 부르지 않으니 조회수가 안 올라가요
 
 **주요 실패**
 - 400 `INVALID_INPUT` — category·lang 값 오류

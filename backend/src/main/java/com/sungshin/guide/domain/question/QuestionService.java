@@ -44,15 +44,15 @@ public class QuestionService {
     // ================= 조회 =================
 
     @Transactional(readOnly = true)
-    public PageResponse<QuestionSummaryResponse> search(Long userId, String category, Boolean answered, String q,
-                                                        String lang, int page, int size) {
+    public PageResponse<QuestionSummaryResponse> search(Long userId, String category, Boolean answered, Boolean hasAnswer,
+                                                        String q, String lang, int page, int size) {
         if (category != null && !category.isBlank() && !category.matches(Codes.CATEGORY_REGEX)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "category 값이 올바르지 않습니다.");
         }
         String language = userService.resolveLanguage(userService.getUser(userId), lang);
         String keyword = q == null || q.isBlank() ? null : q.trim();
         Page<Question> result = questionRepository.search(blankToNull(category), Boolean.TRUE.equals(answered),
-                keyword, pageRequest(page, size));
+                Boolean.TRUE.equals(hasAnswer), keyword, pageRequest(page, size));
         return PageResponse.of(result, list -> assembler.toSummaries(list, language));
     }
 
@@ -95,9 +95,9 @@ public class QuestionService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<QuestionSummaryResponse> myQuestions(Long userId, String lang, int page, int size) {
+    public PageResponse<QuestionSummaryResponse> myQuestions(Long userId, Boolean hasAnswer, String lang, int page, int size) {
         String language = userService.resolveLanguage(userService.getUser(userId), lang);
-        Page<Question> result = questionRepository.findMyQuestions(userId, pageRequest(page, size));
+        Page<Question> result = questionRepository.findMyQuestions(userId, Boolean.TRUE.equals(hasAnswer), pageRequest(page, size));
         return PageResponse.of(result, list -> assembler.toSummaries(list, language));
     }
 

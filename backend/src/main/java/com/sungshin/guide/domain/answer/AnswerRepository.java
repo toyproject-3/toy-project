@@ -19,6 +19,13 @@ public interface AnswerRepository extends JpaRepository<Answer, Long> {
     @Query("select a.question.id, count(a) from Answer a where a.question.id in :questionIds group by a.question.id")
     List<Object[]> countByQuestionIds(@Param("questionIds") Collection<Long> questionIds);
 
+    /**
+     * 질문 여러 개의 "가장 최근 답변 id"를 한 번에 구한다 → [[questionId, answerId], ...]
+     * id는 저장 순서대로 커지므로 max(id) = 가장 최근 답변
+     */
+    @Query("select a.question.id, max(a.id) from Answer a where a.question.id in :questionIds group by a.question.id")
+    List<Object[]> findLatestAnswerIds(@Param("questionIds") Collection<Long> questionIds);
+
     /** 내 답변 목록 (질문도 함께 가져옴) */
     @Query(value = "select a from Answer a join fetch a.question q join fetch q.user where a.user.id = :userId order by a.createdAt desc, a.id desc",
             countQuery = "select count(a) from Answer a where a.user.id = :userId")

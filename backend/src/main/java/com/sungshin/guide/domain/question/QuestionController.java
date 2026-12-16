@@ -27,11 +27,12 @@ public class QuestionController {
             @LoginUser Long userId,
             @Parameter(description = "학사 / 생활 / 수강신청 (생략 시 전체)") @RequestParam(required = false) String category,
             @Parameter(description = "true면 채택된 질문만") @RequestParam(required = false) Boolean answered,
+            @Parameter(description = "true면 답변이 1개 이상 달린 질문만 (채택 여부 무관)") @RequestParam(required = false) Boolean hasAnswer,
             @Parameter(description = "검색어") @RequestParam(required = false) String q,
             @Parameter(description = "ko/en/zh/mn (생략 시 내 언어)") @RequestParam(required = false) String lang,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ApiResponse.ok("조회 성공", questionService.search(userId, category, answered, q, lang, page, size));
+        return ApiResponse.ok("조회 성공", questionService.search(userId, category, answered, hasAnswer, q, lang, page, size));
     }
 
     // 주의: "/unanswered", "/popular"는 "/{questionId}"보다 구체적인 경로라 스프링이 먼저 매칭한다
