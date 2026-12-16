@@ -314,6 +314,12 @@
     "chooseLanguage": "选择语言",
     "backToMy": "返回我的页面",
     "closeLanguageSelector": "关闭语言选择",
+    "loading": "正在加载信息…",
+    "profileError": "无法加载个人信息。",
+    "activityError": "无法加载个人活动。",
+    "retry": "重试",
+    "savingLanguage": "正在保存语言…",
+    "languageError": "无法确认语言更改，仍保留原语言。请重试或刷新。",
     "logout": "退出登录"
   },
   "myActivity": {
@@ -323,6 +329,9 @@
       "answers": "我的回答"
     },
     "answeredOnly": "只显示已回答的问题",
+    "currentPageOnly": "仅适用于当前页。",
+    "emptyFilteredPage": "当前页没有已回答的问题。",
+    "emptyPage": "当前页没有可显示的内容。",
     "accepted": "已采纳",
     "questionPrefix": "Q.",
     "answerCount_one": "回答 {{count}}",

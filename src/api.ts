@@ -20,6 +20,8 @@ export type ServerNotification={id:number;questionId:number|null;answerId:number
 export type NotificationPage={content:ServerNotification[];page:number;size:number;totalElements:number;hasNext:boolean};
 export type UnreadNotifications={unreadCount:number;latest:ServerNotification|null};
 export type QuestionPage={content:QuestionSummary[];page:number;size:number;totalElements:number;hasNext:boolean};
+export type MyActivityEntry={question:QuestionSummary;answerId:number|null;isAccepted:boolean};
+export type MyActivityPage={content:MyActivityEntry[];page:number;size:number;totalElements:number;hasNext:boolean};
 export type CreateQuestionInput={category:'학사'|'생활'|'수강신청';title:string;body:string};
 export type QuestionPreview={sourceLanguage:Language;status:'translated'|'same-language';translated:{title:string;body:string}|null};
 export type StoredAuthSession={
@@ -250,6 +252,22 @@ export async function getQuestions(accessToken:string,language:Language,options:
  if(!Array.isArray(data.content)||typeof data.hasNext!=='boolean')throw new ApiError('invalid_response');
  return {content:data.content.map(summary),page:count(data.page),size:count(data.size),totalElements:count(data.totalElements),hasNext:data.hasNext};
 }
+export async function getMyActivity(accessToken:string,language:Language,kind:'questions'|'answers',page:number):Promise<MyActivityPage>{
+ const params=new URLSearchParams({lang:language,page:String(page),size:'20'});
+ const data=await requestJson(`/api/users/me/${kind}?${params}`,{method:'GET'},accessToken);
+ if(!Array.isArray(data.content)||typeof data.hasNext!=='boolean'||count(data.page)!==page)throw new ApiError('invalid_response');
+ const content=data.content.map((value:unknown):MyActivityEntry=>{
+  if(kind==='questions'){
+   const question=summary(value);
+   return {question,answerId:null,isAccepted:question.acceptedAnswerId!==null};
+  }
+  const entry=record(value),answer=record(entry.myAnswer),original=record(answer.original);
+  text(original.body);
+  timestamp(answer.createdAt);
+  return {question:summary(entry.question),answerId:identifier(answer.id),isAccepted:boolean(answer.isAccepted)};
+ });
+ return {content,page:count(data.page),size:count(data.size),totalElements:count(data.totalElements),hasNext:data.hasNext};
+}
 export async function getQuestionDetail(accessToken:string,language:Language,id:number):Promise<{question:QuestionDetail;answers:QuestionAnswer[]}>{
  const data=await requestJson(`/api/questions/${id}?${new URLSearchParams({lang:language})}`,{method:'GET'},accessToken);
  const q=record(data.question),base=summary(q),original=record(q.original),translated=q.translated===null?null:record(q.translated);
@@ -300,6 +318,12 @@ function parseAuthData(data:JsonRecord):{accessToken:string;isNewUser:boolean}{
 export async function getCurrentUser(accessToken:string):Promise<ApiUser>{
  const data=await requestJson('/api/users/me',{method:'GET'},accessToken);
  return parseUser(data.user??data);
+}
+export async function updateUserLanguage(accessToken:string,language:Language):Promise<ApiUser>{
+ const data=await requestJson('/api/users/me/language',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({language})},accessToken);
+ const user=parseUser(data);
+ if(user.language!==language||user.role===null)throw new ApiError('invalid_response');
+ return user;
 }
 
 async function authenticate(path:string,body:JsonRecord):Promise<AuthResult>{

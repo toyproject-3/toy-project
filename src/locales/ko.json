@@ -314,7 +314,13 @@
     "translationNoticeSecond": "언제든 바꿀 수 있어요",
     "chooseLanguage": "언어 선택",
     "backToMy": "마이페이지로 돌아가기",
-    "closeLanguageSelector": "언어 선택 닫기"
+    "closeLanguageSelector": "언어 선택 닫기",
+    "loading": "정보를 불러오고 있어요…",
+    "profileError": "내 정보를 불러오지 못했어요.",
+    "activityError": "내 활동을 불러오지 못했어요.",
+    "retry": "다시 시도",
+    "savingLanguage": "언어를 저장하고 있어요…",
+    "languageError": "언어 변경 결과를 확인하지 못했어요. 이전 언어를 유지합니다. 다시 시도하거나 새로고침해 주세요."
   },
   "myActivity": {
     "title": "내 질문 · 답변",
@@ -323,6 +329,9 @@
       "answers": "내 답변"
     },
     "answeredOnly": "답변 완료만 보기",
+    "currentPageOnly": "현재 페이지에만 적용됩니다.",
+    "emptyFilteredPage": "현재 페이지에 답변이 달린 질문이 없어요.",
+    "emptyPage": "현재 페이지에 표시할 항목이 없어요.",
     "accepted": "채택 완료",
     "questionPrefix": "Q.",
     "answerCount_one": "답변 {{count}}",

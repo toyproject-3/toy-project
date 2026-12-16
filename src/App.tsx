@@ -4,7 +4,7 @@ import type {TFunction} from 'i18next';
 import {Link,NavLink,Navigate,Route,Routes,useLocation,useNavigate,useParams} from 'react-router-dom';
 import {ChevronLeft,MessageCircle,X} from 'lucide-react';
 import {initialQuestions,languageNames,sampleCourses,supportedLanguages,type Course,type Language,type Question,type Role} from './data';
-import {ApiError,clearStoredAuthSession,completeOnboarding,createQuestion,createQuestionAnswer,devLoginAndGetCurrentUser,getCurrentUser,getHomeQuestions,getNotifications,getUnreadNotifications,googleLoginAndGetCurrentUser,markServerNotificationRead,persistAuthSession,previewQuestionTranslation,readStoredAuthSession,sendChatbotMessage,type ApiErrorCode,type ApiUser,type AuthResult,type AuthSource,type ChatbotHistoryMessage,type CreateQuestionInput,type HomeQuestion,type NotificationPage,type ServerNotification,type StoredAuthSession,type TranslationStatus} from './api';
+import {ApiError,clearStoredAuthSession,completeOnboarding,createQuestion,createQuestionAnswer,devLoginAndGetCurrentUser,getCurrentUser,getHomeQuestions,getMyActivity,getNotifications,getUnreadNotifications,googleLoginAndGetCurrentUser,markServerNotificationRead,persistAuthSession,previewQuestionTranslation,readStoredAuthSession,sendChatbotMessage,updateUserLanguage,type ApiErrorCode,type ApiUser,type AuthResult,type AuthSource,type ChatbotHistoryMessage,type CreateQuestionInput,type HomeQuestion,type MyActivityEntry,type MyActivityPage as MyActivityResult,type NotificationPage,type ServerNotification,type StoredAuthSession,type TranslationStatus} from './api';
 import ChatbotConversationPage from './ChatbotConversationPage';
 import ChatbotStartPage from './ChatbotStartPage';
 import {ServerAnswerPage,ServerQuestionDetail,ServerQuestionList} from './QnaServerPages';
@@ -196,7 +196,6 @@ function getNotificationRelativeTime(createdAt:string):{key:string;count?:number
  if(hours<24)return {key:'qa01.time.hoursAgo',count:hours};
  return {key:'qa01.time.daysAgo',count:Math.floor(hours/24)};
 }
-const myProfileMock:Record<Role,{name:string;email:string}>={exchange:{name:'Nguyen An',email:'an.nguyen@gmail.com'},local:{name:'김성신',email:'sungshin.kim@gmail.com'}};
 function App(){
  const {t}=useTranslation();
  const authBootstrapRef=useRef<ReturnType<typeof readInitialAuth>|null>(null);
@@ -213,6 +212,10 @@ function App(){
  const [authPending,setAuthPending]=useState(false);
  const [onboardingPending,setOnboardingPending]=useState(false);
  const [onboardingError,setOnboardingError]=useState<ApiErrorCode|null>(null);
+ const [languageSaving,setLanguageSaving]=useState(false);
+ const [languageError,setLanguageError]=useState<string|null>(null);
+ const languageRequest=useRef(0);
+ const languageSavingRef=useRef(false);
  const [questions,setQuestions]=useState<Question[]>(()=>readStoredArray(QUESTIONS_STORAGE_KEY,isStoredQuestion,initialQuestions));
  const [deleteNotice,setDeleteNotice]=useState<{target:'question'|'answer';id:number}|null>(null);
  const [newQuestionDraft,setNewQuestionDraft]=useState<QuestionDraft>({category:'학사',title:'',body:''});
@@ -245,6 +248,10 @@ function App(){
   return ()=>window.clearTimeout(timer);
  },[deleteNotice]);
  const clearAuthAndRedirect=useCallback((reason:'unauthorized'|'logout')=>{
+  languageRequest.current++;
+  languageSavingRef.current=false;
+  setLanguageSaving(false);
+  setLanguageError(null);
   if(reason==='logout')setAnswerDrafts({});
   chatbotSessionRef.current++;
   chatbotSendingRef.current=false;
@@ -273,7 +280,7 @@ function App(){
   setAuthRestoreError(null);
   try{
    const user=await (restorePromiseRef.current??=getCurrentUser(stored.accessToken));
-   const nextState:AuthState={...stored,user};
+   const nextState:AuthState={...stored,user,languagePreference:undefined};
    persistAuthSession(storedAuthFromState(nextState));
    setAuthState(nextState);
    const needsOnboarding=requiresOnboarding(user,nextState.isNewUser);
@@ -287,7 +294,6 @@ function App(){
     if(location.pathname!=='/welcome'&&location.pathname!=='/role')navigate('/welcome',{replace:true});
    }else{
     const restoredSession=sessionFromApiUser(user,nextState.source);
-    restoredSession.language=nextState.languagePreference??restoredSession.language;
     setSession(restoredSession);
     setOnboardingRole(restoredSession.role);
     setOnboardingLang(restoredSession.language);
@@ -322,6 +328,38 @@ function App(){
    setAuthError(null);
   }catch(error){
    setAuthError(getApiErrorCode(error));
+  }
+ };
+ const applyServerProfile=useCallback((user:ApiUser)=>{
+  if(!hasOnboardingDetails(user))throw new ApiError('invalid_response');
+  const {name,email,role,language,id}=user;
+  setAuthState(current=>current?{...current,user,languagePreference:undefined}:current);
+  setSession(current=>current?{...current,name,email,role,language,userId:id===undefined?name.trim().toLowerCase():String(id)}:current);
+  setOnboardingLang(language);
+  void i18n.changeLanguage(language);
+ },[]);
+ const changeServerLanguage=async(language:Language):Promise<boolean>=>{
+  if(!authState||!session||languageSavingRef.current)return false;
+  if(language===session.language){setLanguageError(null);return true}
+  const requestId=++languageRequest.current;
+  languageSavingRef.current=true;
+  setLanguageSaving(true);
+  setLanguageError(null);
+  try{
+   const user=await updateUserLanguage(authState.accessToken,language);
+   if(requestId!==languageRequest.current)return false;
+   applyServerProfile(user);
+   try{persistAuthSession(storedAuthFromState({...authState,user,languagePreference:undefined}));setAuthError(null)}
+   catch(error){setAuthError(getApiErrorCode(error))}
+   return true;
+  }catch(error){
+   if(requestId!==languageRequest.current)return false;
+   if(error instanceof ApiError&&error.code==='unauthorized'){clearAuthAndRedirect('unauthorized');return false}
+   console.error('Unable to update language.',error);
+   setLanguageError('myPage.languageError');
+   return false;
+  }finally{
+   if(requestId===languageRequest.current){languageSavingRef.current=false;setLanguageSaving(false)}
   }
  };
  const changeRole=(nextRole:Role)=>{
@@ -633,9 +671,9 @@ function App(){
        <Route path="/course/*" element={<CoursePractice basket={basket} setBasket={setBasket}/>}/>
        <Route path="/library/rules" element={<LibraryRulesPage/>}/>
        <Route path="/library/*" element={<LibraryPage/>}/>
-       <Route path="/my/activity" element={<MyActivityPage session={session} questions={questions}/>}/>
-       <Route path="/my/language" element={<MyLanguageSettingsPage language={session.language} onLanguageChange={changeLanguage}/>}/>
-       <Route path="/my" element={<MyPage session={session} questions={questions} onLogout={logout} error={authError}/>}/>
+       <Route path="/my/activity" element={authState?<MyActivityPage session={session} accessToken={authState.accessToken} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
+       <Route path="/my/language" element={<MyLanguageSettingsPage language={session.language} onLanguageChange={changeServerLanguage} saving={languageSaving} error={languageError}/>}/>
+       <Route path="/my" element={authState?<MyPage session={session} accessToken={authState.accessToken} onProfile={applyServerProfile} onUnauthorized={clearAuthAndRedirect} onLogout={logout} error={authError}/>:<WelcomeRedirect to="/login"/>}/>
        <Route path="/chatbot" element={<ChatbotStartPage value={chatbotDraft} userName={identity(session)} sending={chatbotSending} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion}/>}/>
        <Route path="/chatbot/conversation" element={chatbotMessages.length?<ChatbotConversationPage messages={chatbotMessages} value={chatbotDraft} sending={chatbotSending} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion} onRetry={retryChatbotQuestion} onAskInQna={askQuestionInQna}/>:<Navigate to="/chatbot" replace/>}/>
       </Routes>{!(qa03Active||qa02StudentActive||qa02ExchangeActive||qa04StudentActive||myActivityActive||myLanguageActive||notificationsActive||libraryRulesActive||chatbotActive)&&<BottomNav/>}</>:<WelcomeRedirect to={forceLoginRedirect?'/login':'/welcome'}/>}/>
@@ -2128,30 +2166,49 @@ function LibrarySeatGuidePage(){
   <div className="lb03-home-indicator" aria-hidden="true"/>
  </main>;
 }
-type MyActivityData={questions:Question[];answers:Question[]};
-function getMyActivity(questions:Question[],session:Session):MyActivityData{
- const isCurrentAuthor=(author:string,authorId?:string)=>ownsMockRecord(author,authorId,session);
- return {
-  questions:questions.filter(question=>isCurrentAuthor(question.author,question.authorId)),
-  answers:questions.filter(question=>question.answers.some(answer=>isCurrentAuthor(answer.author,answer.authorId)))
- };
+type MyLoadState<T>={status:'loading';key:string}|{status:'error';key:string}|{status:'ready';key:string;data:T};
+function useMyActivity(accessToken:string,language:Language,kind:'questions'|'answers',page:number,onUnauthorized:(reason:'unauthorized')=>void){
+ const [revision,setRevision]=useState(0);
+ const key=JSON.stringify([accessToken,language,kind,page,revision]);
+ const [state,setState]=useState<MyLoadState<MyActivityResult>>({status:'loading',key});
+ useEffect(()=>{
+  let active=true;
+  setState({status:'loading',key});
+  void getMyActivity(accessToken,language,kind,page).then(data=>{
+   if(active)setState({status:'ready',key,data});
+  }).catch((error:unknown)=>{
+   if(!active)return;
+   if(error instanceof ApiError&&error.code==='unauthorized'){onUnauthorized('unauthorized');return}
+   console.error('Unable to load my activity.',error);
+   setState({status:'error',key});
+  });
+  return ()=>{active=false};
+ },[accessToken,language,kind,page,key,onUnauthorized]);
+ return {state:state.key===key?state:{status:'loading',key} as const,retry:()=>setRevision(value=>value+1)};
 }
-function MyPage({session,questions,onLogout,error}:{session:Session;questions:Question[];onLogout:()=>void;error:ApiErrorCode|null}){
+function MyPage({session,accessToken,onProfile,onUnauthorized,onLogout,error}:{session:Session;accessToken:string;onProfile:(user:ApiUser)=>void;onUnauthorized:(reason:'unauthorized')=>void;onLogout:()=>void;error:ApiErrorCode|null}){
  const {t}=useTranslation();
- const userName=identity(session);
- const profile=session.authSource==='mock'
-  ?session.role==='local'?{name:userName,email:myProfileMock.local.email}:{name:session.name==='An'?myProfileMock.exchange.name:session.name,email:myProfileMock.exchange.email}
-  :{name:session.name,email:session.email??''};
- const activity=getMyActivity(questions,session);
+ const [profile,setProfile]=useState<'loading'|'ready'|'error'>('loading');
+ const [profileRetry,setProfileRetry]=useState(0);
+ useEffect(()=>{
+  let active=true;
+  setProfile('loading');
+  void getCurrentUser(accessToken).then(user=>{
+   if(!active)return;
+   if(!hasOnboardingDetails(user))throw new ApiError('invalid_response');
+   onProfile(user);
+   setProfile('ready');
+  }).catch((error:unknown)=>{
+   if(!active)return;
+   if(error instanceof ApiError&&error.code==='unauthorized'){onUnauthorized('unauthorized');return}
+   console.error('Unable to load profile.',error);
+   setProfile('error');
+  });
+  return ()=>{active=false};
+ },[accessToken,onProfile,onUnauthorized,profileRetry]);
  const isLocal=session.role==='local';
- const primaryActivity=isLocal?activity.answers:activity.questions;
- const activityRows=primaryActivity.slice(0,2).map(question=>({
-  id:String(question.id),
-  text:isLocal&&!question.translationStale&&question.translationStatus!=='pending'?question.translation:question.title,
-  accepted:isLocal
-   ?question.answers.some(answer=>answer.id===question.acceptedId&&ownsMockRecord(answer.author,answer.authorId,session))
-   :question.acceptedId!==undefined
- }));
+ const activity=useMyActivity(accessToken,session.language,isLocal?'answers':'questions',0,onUnauthorized);
+ const activityRows=activity.state.status==='ready'?activity.state.data.content.slice(0,2):[];
  const shortcuts:{label:string;icon:string;to?:string}[]=[
   {label:t('myPage.shortcuts.questions'),icon:my01ShortcutChatIcon,to:'/my/activity'},
   {label:t('myPage.shortcuts.language'),icon:my01GlobeIcon,to:'/my/language'},
@@ -2166,8 +2223,8 @@ function MyPage({session,questions,onLogout,error}:{session:Session;questions:Qu
   <img className="my-mascot" src={qa01MascotStudy} alt=""/>
   <div className="my-page-content">
    <section className="my-profile">
-    <h1 className="my-greeting"><span><strong>{profile.name}</strong>{session.language==='ko'?t('myPage.nameSuffix'):''}</span><span>{t('myPage.greetingLine')}</span></h1>
-    <div className="my-profile-meta"><span className="my-role-badge">{t(`myPage.roles.${session.role}`)}</span><span className="my-email">{profile.email}</span></div>
+    {profile==='ready'?<><h1 className="my-greeting"><span><strong>{session.name}</strong>{session.language==='ko'?t('myPage.nameSuffix'):''}</span><span>{t('myPage.greetingLine')}</span></h1>
+    <div className="my-profile-meta"><span className="my-role-badge">{t(`myPage.roles.${session.role}`)}</span><span className="my-email">{session.email??''}</span></div></>:<p className="my-activity-empty" role={profile==='error'?'alert':'status'}>{t(profile==='error'?'myPage.profileError':'myPage.loading')}{profile==='error'&&<> <button type="button" onClick={()=>setProfileRetry(value=>value+1)}>{t('myPage.retry')}</button></>}</p>}
    </section>
    <div className="my-shortcuts">
     {shortcuts.map(shortcut=>{
@@ -2178,10 +2235,10 @@ function MyPage({session,questions,onLogout,error}:{session:Session;questions:Qu
     })}
    </div>
    <section className="my-activity-card">
-    <div className="my-activity-heading"><h2><span>{t(isLocal?'myPage.activity.answers':'myPage.activity.questions')}</span><strong>{primaryActivity.length}</strong></h2><Link to="/my/activity" className="my-view-all">{t('myPage.viewAll')}</Link></div>
+    <div className="my-activity-heading"><h2><span>{t(isLocal?'myPage.activity.answers':'myPage.activity.questions')}</span>{activity.state.status==='ready'&&<strong>{activity.state.data.totalElements}</strong>}</h2><Link to="/my/activity" className="my-view-all">{t('myPage.viewAll')}</Link></div>
     <p className="my-activity-recent">{t('myPage.recentItems')}</p>
     <div className="my-activity-list">
-     {activityRows.length?activityRows.map(row=><article className="my-activity-row" key={row.id}><p>{row.text}</p>{row.accepted&&<span className="my-accepted-badge">{t(isLocal?'myPage.acceptedAnswer':'myPage.acceptedQuestion')}</span>}</article>):<p className="my-activity-empty">{t('myPage.emptyActivity')}</p>}
+     {activity.state.status==='loading'?<p className="my-activity-empty" role="status">{t('myPage.loading')}</p>:activity.state.status==='error'?<p className="my-activity-empty" role="alert">{t('myPage.activityError')} <button type="button" onClick={activity.retry}>{t('myPage.retry')}</button></p>:activityRows.length?activityRows.map(row=><Link className="my-activity-row" key={row.answerId??row.question.id} to={`/qna/${row.question.id}`}><p>{activityTitle(row)}</p>{row.isAccepted&&<span className="my-accepted-badge">{t(isLocal?'myPage.acceptedAnswer':'myPage.acceptedQuestion')}</span>}</Link>):<p className="my-activity-empty">{t('myPage.emptyActivity')}</p>}
     </div>
    </section>
     <Link to="/my/language" className="my-language-card"><strong>{t('myPage.translationLanguage')}</strong><span>{languageNames[session.language]}<img src={my01ChevronRightIcon} alt=""/></span></Link>
@@ -2190,15 +2247,15 @@ function MyPage({session,questions,onLogout,error}:{session:Session;questions:Qu
   </div>
  </main>;
 }
-function MyLanguageSettingsPage({language,onLanguageChange}:{language:Language;onLanguageChange:(language:Language)=>void}){
+function MyLanguageSettingsPage({language,onLanguageChange,saving,error}:{language:Language;onLanguageChange:(language:Language)=>Promise<boolean>;saving:boolean;error:string|null}){
   const {t}=useTranslation();
   const [pickerOpen,setPickerOpen]=useState(false);
   useEffect(()=>{
    if(!pickerOpen)return;
-   const closeOnEscape=(event:KeyboardEvent)=>{if(event.key==='Escape')setPickerOpen(false)};
+   const closeOnEscape=(event:KeyboardEvent)=>{if(event.key==='Escape'&&!saving)setPickerOpen(false)};
    window.addEventListener('keydown',closeOnEscape);
    return()=>window.removeEventListener('keydown',closeOnEscape);
-  },[pickerOpen]);
+  },[pickerOpen,saving]);
   return <main className="my03-page">
    <div className="my-status-bar" aria-hidden="true">
     <strong>9:41</strong>
@@ -2222,30 +2279,42 @@ function MyLanguageSettingsPage({language,onLanguageChange}:{language:Language;o
     <div className="my03-divider" aria-hidden="true"/>
    </div>
    <div className="my03-home-indicator" aria-hidden="true"/>
-   {pickerOpen&&<div className="my03-picker-shade" onClick={()=>setPickerOpen(false)}>
+   {pickerOpen&&<div className="my03-picker-shade" onClick={()=>{if(!saving)setPickerOpen(false)}}>
     <section className="my03-picker" role="dialog" aria-modal="true" aria-labelledby="my03-picker-title" onClick={event=>event.stopPropagation()}>
      <header className="my03-picker-header">
       <h2 id="my03-picker-title">{t('myPage.chooseLanguage')}</h2>
-      <button type="button" className="my03-picker-close" aria-label={t('myPage.closeLanguageSelector')} onClick={()=>setPickerOpen(false)}><X size={20}/></button>
+      <button type="button" className="my03-picker-close" disabled={saving} aria-label={t('myPage.closeLanguageSelector')} onClick={()=>setPickerOpen(false)}><X size={20}/></button>
      </header>
      <div className="my03-language-options" role="radiogroup" aria-label={t('myPage.translationLanguage')}>
-      {myLanguageOptions.map(option=><button type="button" role="radio" aria-checked={language===option} className={`my03-language-option${language===option?' selected':''}`} key={option} onClick={()=>{onLanguageChange(option);setPickerOpen(false)}}>
+      {myLanguageOptions.map(option=><button type="button" role="radio" disabled={saving} aria-checked={language===option} className={`my03-language-option${language===option?' selected':''}`} key={option} onClick={()=>{void onLanguageChange(option).then(success=>{if(success)setPickerOpen(false)})}}>
        <span>{languageNames[option]}</span><span className="my03-radio" aria-hidden="true"/>
       </button>)}
      </div>
+     {saving&&<p className="my03-save-status" role="status">{t('myPage.savingLanguage')}</p>}
+     {error&&<p className="my03-save-status" role="alert">{t(error)}</p>}
     </section>
    </div>}
   </main>;
 }
-function MyActivityPage({session,questions}:{session:Session;questions:Question[]}){
+function activityTitle(entry:MyActivityEntry):string{
+ const question=entry.question;
+ return question.translationStatus==='translated'&&question.translated?question.translated.title:question.original.title;
+}
+function MyActivityPage({session,accessToken,onUnauthorized}:{session:Session;accessToken:string;onUnauthorized:(reason:'unauthorized')=>void}){
  const {t}=useTranslation();
- const activity=getMyActivity(questions,session);
  const [activeTab,setActiveTab]=useState<'questions'|'answers'>(session.role==='local'?'answers':'questions');
  const [answeredOnly,setAnsweredOnly]=useState(false);
- const activeItems=activity[activeTab];
- const visibleItems=activeTab==='questions'&&answeredOnly?activeItems.filter(question=>question.answers.length>0):activeItems;
- const showFilter=activeTab==='questions'&&activeItems.length>0;
- const filterEmpty=activeItems.length>0&&visibleItems.length===0;
+ const [questionPage,setQuestionPage]=useState(0);
+ const [answerPage,setAnswerPage]=useState(0);
+ const questions=useMyActivity(accessToken,session.language,'questions',questionPage,onUnauthorized);
+ const answers=useMyActivity(accessToken,session.language,'answers',answerPage,onUnauthorized);
+ const active=activeTab==='questions'?questions:answers;
+ const activePage=activeTab==='questions'?questionPage:answerPage;
+ const setPage=activeTab==='questions'?setQuestionPage:setAnswerPage;
+ const data=active.state.status==='ready'?active.state.data:null;
+ const visibleItems=data?(activeTab==='questions'&&answeredOnly?data.content.filter(entry=>entry.question.answerCount>0):data.content):[];
+ const showFilter=activeTab==='questions'&&data!==null&&data.totalElements>0;
+ const filterEmpty=answeredOnly&&data!==null&&data.content.length>0&&visibleItems.length===0;
 
  return <main className="my02-page">
   <Qa03StatusBar/>
@@ -2256,29 +2325,32 @@ function MyActivityPage({session,questions}:{session:Session;questions:Question[
     <span className="my02-header-placeholder" aria-hidden="true"/>
    </header>
    <div className="my02-tabs" role="tablist" aria-label={t('myActivity.title')}>
-    {(['questions','answers'] as const).map(tab=><button type="button" role="tab" aria-selected={activeTab===tab} className={`my02-tab${activeTab===tab?' active':''}`} key={tab} onClick={()=>{setActiveTab(tab);setAnsweredOnly(false)}}><span>{t(`myActivity.tabs.${tab}`)}</span><strong>{activity[tab].length}</strong></button>)}
+    {(['questions','answers'] as const).map(tab=>{const state=tab==='questions'?questions.state:answers.state;return <button type="button" role="tab" aria-selected={activeTab===tab} className={`my02-tab${activeTab===tab?' active':''}`} key={tab} onClick={()=>{setActiveTab(tab);setAnsweredOnly(false)}}><span>{t(`myActivity.tabs.${tab}`)}</span>{state.status==='ready'&&<strong>{state.data.totalElements}</strong>}</button>})}
    </div>
    {showFilter&&<div className="my02-filter"><button type="button" className="qa01-completed-filter" aria-pressed={answeredOnly} onClick={()=>setAnsweredOnly(value=>!value)}><span className={`qa01-checkbox${answeredOnly?' selected':''}`}><img src={qa01CheckIcon} alt=""/></span><span>{t('myActivity.answeredOnly')}</span></button></div>}
-   {visibleItems.length>0
-    ?<section className="my02-list">{visibleItems.map(question=><MyActivityQuestionCard key={question.id} question={question} role={session.role} accepted={activeTab==='answers'?question.answers.some(answer=>answer.id===question.acceptedId&&ownsMockRecord(answer.author,answer.authorId,session)):question.acceptedId!==undefined}/>)}</section>
+   {showFilter&&answeredOnly&&<p className="my02-filter-note">{t('myActivity.currentPageOnly')}</p>}
+   {active.state.status==='loading'?<p className="my02-filter-empty" role="status">{t('myPage.loading')}</p>:active.state.status==='error'?<p className="my02-filter-empty" role="alert">{t('myPage.activityError')} <button type="button" onClick={active.retry}>{t('myPage.retry')}</button></p>:visibleItems.length>0
+    ?<section className="my02-list">{visibleItems.map(entry=><MyActivityQuestionCard key={entry.answerId??entry.question.id} entry={entry}/>)}</section>
     :filterEmpty
-     ?<p className="my02-filter-empty">{t('qa01.empty.completed')}</p>
-     :<MyActivityEmpty tab={activeTab}/>}
+     ?<p className="my02-filter-empty">{t('myActivity.emptyFilteredPage')}</p>
+     :data&&data.totalElements>0?<p className="my02-filter-empty">{t('myActivity.emptyPage')}</p>:<MyActivityEmpty tab={activeTab}/>}
+   {data&&(activePage>0||data.hasNext)&&<div className="qna-pagination"><button type="button" disabled={activePage===0} onClick={()=>setPage(value=>value-1)}>{t('qnaRead.previous')}</button><span>{activePage+1}</span><button type="button" disabled={!data.hasNext} onClick={()=>setPage(value=>value+1)}>{t('qnaRead.next')}</button></div>}
   </div>
   <Qa03HomeIndicator/>
  </main>;
 }
-function MyActivityQuestionCard({question,role,accepted}:{question:Question;role:Role;accepted:boolean}){
+function MyActivityQuestionCard({entry}:{entry:MyActivityEntry}){
  const {t}=useTranslation();
+ const question=entry.question;
  const categoryKeys:Record<string,string>={'학사':'qa01.categories.academic','생활':'qa01.categories.life','수강신청':'qa01.categories.courseRegistration'};
  const category=categoryKeys[question.category]?t(categoryKeys[question.category]):question.category;
- const timeParts=question.createdAt.match(/^(\d+)(분|시간|일) 전$/);
- const createdAt=timeParts?t(`qa01.time.${timeParts[2]==='분'?'minutesAgo':timeParts[2]==='시간'?'hoursAgo':'daysAgo'}`,{count:Number(timeParts[1])}):question.createdAt==='어제'?t('qa01.time.yesterday'):question.createdAt==='방금 전'?t('qa01.time.justNow'):question.createdAt;
+ const time=getNotificationRelativeTime(question.createdAt);
+ const createdAt=time.count===undefined?t(time.key):t(time.key,{count:time.count});
 
- return <Link to={`/qna/mock/${question.id}`} className="qa01-card my02-card">
-  <div className="qa01-card-tags"><span className="qa01-tag">{category}</span>{!question.translationStale&&question.translationStatus!=='pending'&&<span className="qa01-translation-tag"><img src={qa01SparkIcon} alt=""/><span>{t('qa01.card.aiTranslation')}</span></span>}<span className="my02-tag-spacer"/>{accepted&&<span className="my02-accepted-tag">{t('myActivity.accepted')}</span>}</div>
-  <h2 className="qa01-question-title"><span>{t('myActivity.questionPrefix')}</span> {role==='local'&&!question.translationStale&&question.translationStatus!=='pending'?question.translation:question.title}</h2>
-  <div className="qa01-card-info my02-card-info"><span>{category} · {createdAt} · {t('myActivity.answerCount',{count:question.answers.length})}</span></div>
+ return <Link to={`/qna/${question.id}`} className="qa01-card my02-card">
+  <div className="qa01-card-tags"><span className="qa01-tag">{category}</span>{question.translationStatus==='translated'&&<span className="qa01-translation-tag"><img src={qa01SparkIcon} alt=""/><span>{t('qa01.card.aiTranslation')}</span></span>}{(question.translationStatus==='pending'||question.translationStatus==='failed')&&<span className="translation-pending-tag">{t(question.translationStatus==='pending'?'qa01.card.translationPending':'qnaRead.translationFailed')}</span>}<span className="my02-tag-spacer"/>{entry.isAccepted&&<span className="my02-accepted-tag">{t('myActivity.accepted')}</span>}</div>
+  <h2 className="qa01-question-title"><span>{t('myActivity.questionPrefix')}</span> {activityTitle(entry)}</h2>
+  <div className="qa01-card-info my02-card-info"><span>{category} · {createdAt} · {t('myActivity.answerCount',{count:question.answerCount})}</span></div>
  </Link>;
 }
 function MyActivityEmpty({tab}:{tab:'questions'|'answers'}){

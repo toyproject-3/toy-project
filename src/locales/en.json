@@ -314,6 +314,12 @@
     "chooseLanguage": "Choose a language",
     "backToMy": "Back to My page",
     "closeLanguageSelector": "Close language selector",
+    "loading": "Loading your information…",
+    "profileError": "Could not load your profile.",
+    "activityError": "Could not load your activity.",
+    "retry": "Retry",
+    "savingLanguage": "Saving language…",
+    "languageError": "Could not confirm the language change. Your previous language remains selected. Try again or refresh.",
     "logout": "Sign out"
   },
   "myActivity": {
@@ -323,6 +329,9 @@
       "answers": "My answers"
     },
     "answeredOnly": "Show answered only",
+    "currentPageOnly": "Applies to this page only.",
+    "emptyFilteredPage": "There are no answered questions on this page.",
+    "emptyPage": "There are no items on this page.",
     "accepted": "Accepted",
     "questionPrefix": "Q.",
     "answerCount_one": "{{count}} reply",

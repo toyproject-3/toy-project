@@ -197,6 +197,13 @@
   margin-top: 18px;
 }
 
+.my03-save-status {
+  margin: 12px 0 0;
+  color: #5e5e68;
+  font-size: 13px;
+  line-height: 19px;
+}
+
 .my03-language-option {
   display: flex;
   width: 100%;
