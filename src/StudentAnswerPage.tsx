@@ -30,7 +30,7 @@ export default function StudentAnswerPage({questions,onAnswer,onUpdateAnswer,use
  },[id,answerId]);
 
  if(isEditing&&(!question||!editingAnswer||!user||!isSameUser?.(editingAnswer.author,user,editingAnswer.authorId)||question.acceptedId===editingAnswer.id)){
-  return <Navigate to={question?`/qna/${question.id}`:'/qna'} replace/>;
+  return <Navigate to={question?`/qna/mock/${question.id}`:'/qna'} replace/>;
  }
 
  if(!question)return <main className="qa04-student-page">
@@ -47,14 +47,14 @@ export default function StudentAnswerPage({questions,onAnswer,onUpdateAnswer,use
   if(isEditing){
    if(!editingAnswer||!onUpdateAnswer?.(question.id,editingAnswer.id,answer.trim())){setEditError(true);return}
   }else onAnswer(question.id,answer.trim());
-  navigate(`/qna/${question.id}`);
+  navigate(`/qna/mock/${question.id}`);
  };
 
  return <main className="qa04-student-page">
   <div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div>
   <div className="qa04-student-scroll">
    <header className="qa04-topbar">
-    <Link to={`/qna/${question.id}`} className="qa04-back" aria-label={t('qa02.back')}><img src={on02BackIcon} alt=""/></Link>
+    <Link to={`/qna/mock/${question.id}`} className="qa04-back" aria-label={t('qa02.back')}><img src={on02BackIcon} alt=""/></Link>
     <strong>{t(isEditing?'qa04.editTitle':'qa04.title')}</strong>
     <span className="qa04-topbar-space"/>
    </header>

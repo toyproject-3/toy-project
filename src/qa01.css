@@ -706,3 +706,23 @@
     line-height: 28px;
   }
 }
+.qna-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin: 20px 0;
+}
+
+.qna-pagination button {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 12px;
+  color: #6b36e8;
+  background: #f6f3fe;
+  font: inherit;
+}
+
+.qna-pagination button:disabled {
+  opacity: 0.5;
+}

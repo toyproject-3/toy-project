@@ -89,10 +89,13 @@
       },
       "waitingTitle": "Questions waiting for answers",
       "recentQuestions": "Recently posted",
-      "noQuestions": "There are no questions yet.",
+      "noQuestions": "There are no questions waiting for answers.",
       "popularTitle": "Popular Sungshin Guide questions",
       "popularDescription": "Questions students read most",
-      "noPopularQuestions": "Popular questions aren't available because view counts aren't tracked yet.",
+      "noPopularQuestions": "There are no popular questions yet.",
+      "loadingQuestions": "Loading questions…",
+      "questionsError": "Couldn't load questions. Please try again later.",
+      "detailUnavailable": "Details for server questions are not available yet.",
       "categoryFilterLabel": "Popular question categories",
       "categories": {
         "all": "All",
@@ -517,6 +520,13 @@
     "registrationDescription": "View or register wishlist and offered courses; view or cancel registration",
     "confirm": "OK"
   },
+  "qnaRead": {
+    "loading": "Loading questions…",
+    "error": "Couldn't load questions. Please try again later.",
+    "translationFailed": "Translation unavailable",
+    "previous": "Previous",
+    "next": "Next"
+  },
   "qa01": {
     "brand": "Sungshin Q&A",
     "bottomNavLabel": "Bottom navigation",
@@ -651,11 +661,20 @@
     "bodyPlaceholder": "Write your question (at least {{min}} characters)",
     "titleCount": "{{count}} / {{max}} characters max",
     "bodyCount": "{{count}} / {{min}} characters minimum",
+    "bodyCountWithMax": "{{count}} / {{min}} minimum, {{max}} maximum",
     "languageNotice": "Write in your native language; we'll translate it into Korean.",
     "editTranslationNotice": "The edited original will be saved and shown instead of the previous translation.",
     "previewButton": "Preview translation",
     "saveChanges": "Save",
     "editUnavailable": "This question can't be edited or has already changed.",
+    "errors": {
+      "blocked": "This content cannot be posted. Please review your question.",
+      "invalid": "Please check your input and its length.",
+      "forbidden": "This account cannot post questions. Check your role and onboarding status.",
+      "rateLimit": "Too many requests. Please try again later.",
+      "preview": "Couldn't load the translation preview. Please try again later.",
+      "createUnknown": "Couldn't confirm whether your question was posted. Check the list before retrying to avoid duplicates."
+    },
     "preview": {
       "title": "Translation preview",
       "confirmTitle": "Review the translation",
@@ -672,12 +691,13 @@
       "titleFirst": "Translating {{name}}'s question",
       "titleSecond": "into Korean",
       "progress": "Translation in progress",
+      "submitting": "Posting your question",
       "cancel": "Cancel"
     },
     "failure": {
       "title": "Couldn't translate",
       "description": "Try again in a moment, or post the original question.",
-      "notice": "Translation failed. You can post the original now; the translation will appear automatically once it's ready.",
+      "notice": "Translation failed. If you post the original, the server will retry the translation.",
       "retry": "Try again",
       "registerOriginal": "Post original"
     },

@@ -8,6 +8,16 @@ export type AuthResult={accessToken:string;isNewUser:boolean;user:ApiUser};
 export type ChatbotHistoryMessage={role:'user'|'assistant';content:string};
 export type ChatbotSource={type:string;page:string};
 export type ChatbotResponse={status:'answered'|'not_found';answer:string;sources:ChatbotSource[]};
+export type HomeQuestion={id:number;category:string;title:string;answerCount:number;createdAt:string};
+export type TranslationStatus='translated'|'same-language'|'pending'|'failed';
+export type QuestionAuthor={id:number;name:string;role:Role};
+export type QuestionSummary={id:number;category:string;author:QuestionAuthor;sourceLanguage:Language;original:{title:string};translated:{title:string}|null;translationStatus:TranslationStatus;likeCount:number;viewCount:number;answerCount:number;acceptedAnswerId:number|null;createdAt:string};
+export type TranslationNote={term:string;original:string;explanation:string;source:string};
+export type QuestionDetail=Omit<QuestionSummary,'original'|'translated'>&{original:{title:string;body:string};translated:{title:string;body:string;notes:TranslationNote[]}|null};
+export type QuestionAnswer={id:number;questionId:number;author:QuestionAuthor;sourceLanguage:Language;original:{body:string};translated:{body:string;notes:TranslationNote[]}|null;translationStatus:TranslationStatus;likeCount:number;isAccepted:boolean;commentCount:number;createdAt:string};
+export type QuestionPage={content:QuestionSummary[];page:number;size:number;totalElements:number;hasNext:boolean};
+export type CreateQuestionInput={category:'학사'|'생활'|'수강신청';title:string;body:string};
+export type QuestionPreview={sourceLanguage:Language;status:'translated'|'same-language';translated:{title:string;body:string}|null};
 export type StoredAuthSession={
  accessToken:string;
  source:AuthSource;
@@ -21,7 +31,7 @@ export type ApiErrorCode='configuration'|'network'|'http'|'rejected'|'invalid_re
 const authStorageKey='sungshin-guide-auth';
 
 export class ApiError extends Error{
- constructor(readonly code:ApiErrorCode){
+ constructor(readonly code:ApiErrorCode,readonly status?:number,readonly serverCode?:string){
   super(code);
   this.name='ApiError';
  }
@@ -62,7 +72,7 @@ function getKnownApiError(payload:JsonRecord):ApiErrorCode|null{
  return null;
 }
 
-async function requestJson(path:string,init:RequestInit,accessToken?:string):Promise<JsonRecord>{
+async function requestData(path:string,init:RequestInit,accessToken?:string):Promise<unknown>{
  const baseUrl=getApiBaseUrl();
  const headers=new Headers(init.headers);
  if(accessToken)headers.set('Authorization',`Bearer ${accessToken}`);
@@ -78,20 +88,131 @@ async function requestJson(path:string,init:RequestInit,accessToken?:string):Pro
   payload=await response.json();
  }catch{
   if(response.status===401)throw new ApiError('unauthorized');
-  if(!response.ok)throw new ApiError('http');
+  if(!response.ok)throw new ApiError('http',response.status);
   throw new ApiError('invalid_response');
  }
  if(response.status===401)throw new ApiError('unauthorized');
  if(!isRecord(payload)){
-  if(!response.ok)throw new ApiError('http');
+  if(!response.ok)throw new ApiError('http',response.status);
   throw new ApiError('invalid_response');
  }
  const knownError=getKnownApiError(payload);
- if(knownError)throw new ApiError(knownError);
- if(!response.ok)throw new ApiError('http');
+ const serverCode=typeof payload.code==='string'?payload.code:undefined;
+ if(knownError)throw new ApiError(knownError,response.status,serverCode);
+ if(!response.ok)throw new ApiError('http',response.status,serverCode);
  if(payload.success!==true)throw new ApiError('rejected');
- if(!isRecord(payload.data))throw new ApiError('invalid_response');
+ if(!Object.hasOwn(payload,'data'))throw new ApiError('invalid_response');
  return payload.data;
+}
+
+async function requestJson(path:string,init:RequestInit,accessToken?:string):Promise<JsonRecord>{
+ const data=await requestData(path,init,accessToken);
+ if(!isRecord(data)||Array.isArray(data))throw new ApiError('invalid_response');
+ return data;
+}
+
+export async function getHomeQuestions(accessToken:string,language:Language,kind:'unanswered'|'popular'):Promise<HomeQuestion[]>{
+ const params=new URLSearchParams({limit:'3',lang:language});
+ const data=await requestData(`/api/questions/${kind}?${params}`,{method:'GET'},accessToken);
+ if(!Array.isArray(data))throw new ApiError('invalid_response');
+ return data.map((item:unknown):HomeQuestion=>{
+  if(!isRecord(item)||!Number.isSafeInteger(item.id)||typeof item.id!=='number'||item.id<=0
+   ||typeof item.category!=='string'||!isRecord(item.original)||typeof item.original.title!=='string'||!item.original.title.trim()
+   ||!(item.translated===null||(isRecord(item.translated)&&typeof item.translated.title==='string'&&Boolean(item.translated.title.trim())))
+   ||typeof item.answerCount!=='number'||!Number.isSafeInteger(item.answerCount)||item.answerCount<0
+   ||typeof item.createdAt!=='string'||!Number.isFinite(Date.parse(item.createdAt))){
+   throw new ApiError('invalid_response');
+  }
+  return {id:item.id,category:item.category,title:isRecord(item.translated)?String(item.translated.title):item.original.title,answerCount:item.answerCount,createdAt:item.createdAt};
+ });
+}
+
+function record(value:unknown):JsonRecord{
+ if(!isRecord(value)||Array.isArray(value))throw new ApiError('invalid_response');
+ return value;
+}
+function text(value:unknown):string{
+ if(typeof value!=='string')throw new ApiError('invalid_response');
+ return value;
+}
+function count(value:unknown):number{
+ if(typeof value!=='number'||!Number.isSafeInteger(value)||value<0)throw new ApiError('invalid_response');
+ return value;
+}
+function identifier(value:unknown):number{
+ const id=count(value);
+ if(id===0)throw new ApiError('invalid_response');
+ return id;
+}
+function timestamp(value:unknown):string{
+ const result=text(value);
+ if(!Number.isFinite(Date.parse(result)))throw new ApiError('invalid_response');
+ return result;
+}
+function parseNotes(value:unknown):TranslationNote[]{
+ if(!Array.isArray(value))throw new ApiError('invalid_response');
+ return value.map((value:unknown)=>{
+  const note=record(value);
+  return {term:text(note.term),original:text(note.original),explanation:text(note.explanation),source:text(note.source)};
+ });
+}
+function translationStatus(value:unknown):TranslationStatus{
+ if(value!=='translated'&&value!=='same-language'&&value!=='pending'&&value!=='failed')throw new ApiError('invalid_response');
+ return value;
+}
+function author(value:unknown):QuestionAuthor{
+ const result=record(value);
+ if(!isRole(result.role))throw new ApiError('invalid_response');
+ return {id:identifier(result.id),name:text(result.name),role:result.role};
+}
+function summary(value:unknown):QuestionSummary{
+ const q=record(value),original=record(q.original),translated=q.translated===null?null:record(q.translated);
+ if(!isLanguage(q.sourceLanguage))throw new ApiError('invalid_response');
+ return {
+  id:identifier(q.id),category:text(q.category),author:author(q.author),sourceLanguage:q.sourceLanguage,
+  original:{title:text(original.title)},translated:translated?{title:text(translated.title)}:null,
+  translationStatus:translationStatus(q.translationStatus),likeCount:count(q.likeCount),viewCount:count(q.viewCount),
+  answerCount:count(q.answerCount),acceptedAnswerId:q.acceptedAnswerId===null?null:identifier(q.acceptedAnswerId),createdAt:timestamp(q.createdAt)
+ };
+}
+export async function previewQuestionTranslation(accessToken:string,input:CreateQuestionInput):Promise<QuestionPreview>{
+ const data=await requestJson('/api/translations/preview',{
+  method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...input,targetLanguage:'ko'})
+ },accessToken);
+ if(!isLanguage(data.sourceLanguage)||(data.status!=='translated'&&data.status!=='same-language'))throw new ApiError('invalid_response');
+ const translated=data.translated===null?null:record(data.translated);
+ if((data.status==='translated')!==Boolean(translated))throw new ApiError('invalid_response');
+ return {sourceLanguage:data.sourceLanguage,status:data.status,translated:translated?{title:text(translated.title),body:text(translated.body)}:null};
+}
+export async function createQuestion(accessToken:string,input:CreateQuestionInput):Promise<{id:number;translationStatus:TranslationStatus}>{
+ const data=await requestJson('/api/questions',{
+  method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)
+ },accessToken);
+ return {id:identifier(data.id),translationStatus:translationStatus(data.translationStatus)};
+}
+export async function getQuestions(accessToken:string,language:Language,options:{page:number;category?:string;answered?:boolean;q?:string}):Promise<QuestionPage>{
+ const params=new URLSearchParams({lang:language,page:String(options.page),size:'20'});
+ if(options.category)params.set('category',options.category);
+ if(options.answered)params.set('answered','true');
+ if(options.q)params.set('q',options.q);
+ const data=await requestJson(`/api/questions?${params}`,{method:'GET'},accessToken);
+ if(!Array.isArray(data.content)||typeof data.hasNext!=='boolean')throw new ApiError('invalid_response');
+ return {content:data.content.map(summary),page:count(data.page),size:count(data.size),totalElements:count(data.totalElements),hasNext:data.hasNext};
+}
+export async function getQuestionDetail(accessToken:string,language:Language,id:number):Promise<{question:QuestionDetail;answers:QuestionAnswer[]}>{
+ const data=await requestJson(`/api/questions/${id}?${new URLSearchParams({lang:language})}`,{method:'GET'},accessToken);
+ const q=record(data.question),base=summary(q),original=record(q.original),translated=q.translated===null?null:record(q.translated);
+ if(base.id!==id||!Array.isArray(data.answers))throw new ApiError('invalid_response');
+ const question:QuestionDetail={...base,original:{title:base.original.title,body:text(original.body)},translated:translated?{title:text(translated.title),body:text(translated.body),notes:parseNotes(translated.notes)}:null};
+ const answers=data.answers.map((value:unknown):QuestionAnswer=>{
+  const a=record(value),originalAnswer=record(a.original),translatedAnswer=a.translated===null?null:record(a.translated);
+  if(!isLanguage(a.sourceLanguage)||typeof a.isAccepted!=='boolean')throw new ApiError('invalid_response');
+  const questionId=identifier(a.questionId);
+  if(questionId!==id)throw new ApiError('invalid_response');
+  const notes=translatedAnswer?parseNotes(translatedAnswer.notes):[];
+  return {id:identifier(a.id),questionId,author:author(a.author),sourceLanguage:a.sourceLanguage,original:{body:text(originalAnswer.body)},translated:translatedAnswer?{body:text(translatedAnswer.body),notes}:null,translationStatus:translationStatus(a.translationStatus),likeCount:count(a.likeCount),isAccepted:a.isAccepted,commentCount:count(a.commentCount),createdAt:timestamp(a.createdAt)};
+ });
+ return {question,answers};
 }
 
 function parseUser(value:unknown):ApiUser{

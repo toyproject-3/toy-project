@@ -4,9 +4,10 @@ import type {TFunction} from 'i18next';
 import {Link,NavLink,Navigate,Route,Routes,useLocation,useNavigate,useParams} from 'react-router-dom';
 import {ChevronLeft,MessageCircle,X} from 'lucide-react';
 import {initialQuestions,languageNames,sampleCourses,supportedLanguages,type Course,type Language,type Question,type Role} from './data';
-import {ApiError,clearStoredAuthSession,completeOnboarding,devLoginAndGetCurrentUser,getCurrentUser,googleLoginAndGetCurrentUser,persistAuthSession,readStoredAuthSession,sendChatbotMessage,type ApiErrorCode,type ApiUser,type AuthResult,type AuthSource,type ChatbotHistoryMessage,type StoredAuthSession} from './api';
+import {ApiError,clearStoredAuthSession,completeOnboarding,createQuestion,devLoginAndGetCurrentUser,getCurrentUser,getHomeQuestions,googleLoginAndGetCurrentUser,persistAuthSession,previewQuestionTranslation,readStoredAuthSession,sendChatbotMessage,type ApiErrorCode,type ApiUser,type AuthResult,type AuthSource,type ChatbotHistoryMessage,type CreateQuestionInput,type HomeQuestion,type StoredAuthSession,type TranslationStatus} from './api';
 import ChatbotConversationPage from './ChatbotConversationPage';
 import ChatbotStartPage from './ChatbotStartPage';
+import {ServerQuestionDetail,ServerQuestionList} from './QnaServerPages';
 import GoogleIdentityButton from './GoogleIdentityButton';
 import {chatbotHistory,type ChatbotMessage} from './chatbot';
 import {libraryInformationVerification} from './libraryVerification';
@@ -195,24 +196,6 @@ function getNotificationRelativeTime(createdAt:string):{key:string;count?:number
  if(hours<24)return {key:'qa01.time.hoursAgo',count:hours};
  return {key:'qa01.time.daysAgo',count:Math.floor(hours/24)};
 }
-function questionTimestamp(createdAt:string,now:number):number{
- const timestamp=Date.parse(createdAt);
- if(Number.isFinite(timestamp))return timestamp;
- if(createdAt==='방금 전')return now;
- if(createdAt==='어제')return now-86_400_000;
- const relative=createdAt.match(/^(\d+)\s*(분|시간|일) 전$/);
- if(!relative)return Number.NEGATIVE_INFINITY;
- const [,amount,unit]=relative;
- const unitMilliseconds=unit==='분'?60_000:unit==='시간'?3_600_000:86_400_000;
- return now-Number(amount)*unitMilliseconds;
-}
-function localizedQuestionTime(createdAt:string,t:TFunction):string{
- const relative=createdAt.match(/^(\d+)\s*(분|시간|일) 전$/);
- if(relative)return t(`qa01.time.${relative[2]==='분'?'minutesAgo':relative[2]==='시간'?'hoursAgo':'daysAgo'}`,{count:Number(relative[1])});
- if(createdAt==='어제')return t('qa01.time.yesterday');
- if(createdAt==='방금 전')return t('qa01.time.justNow');
- return createdAt;
-}
 const myProfileMock:Record<Role,{name:string;email:string}>={exchange:{name:'Nguyen An',email:'an.nguyen@gmail.com'},local:{name:'김성신',email:'sungshin.kim@gmail.com'}};
 function App(){
  const {t}=useTranslation();
@@ -233,6 +216,8 @@ function App(){
  const [questions,setQuestions]=useState<Question[]>(()=>readStoredArray(QUESTIONS_STORAGE_KEY,isStoredQuestion,initialQuestions));
  const [deleteNotice,setDeleteNotice]=useState<{target:'question'|'answer';id:number}|null>(null);
  const [newQuestionDraft,setNewQuestionDraft]=useState<QuestionDraft>({category:'학사',title:'',body:''});
+ const [questionSubmitting,setQuestionSubmitting]=useState(false);
+ const questionSubmittingRef=useRef(false);
  const [chatbotDraft,setChatbotDraft]=useState('');
  const [chatbotMessages,setChatbotMessages]=useState<ChatbotMessage[]>([]);
  const [chatbotSending,setChatbotSending]=useState(false);
@@ -466,16 +451,29 @@ function App(){
  const on02Active=Boolean(!session&&location.pathname==='/role');
  const on03Active=Boolean(!session&&location.pathname==='/login');
  const qa01Active=Boolean(session&&(location.pathname==='/qna'||location.pathname==='/qna/search'));
- const qa03Active=Boolean(session&&(location.pathname==='/qna/new'||/^\/qna\/\d+\/edit$/.test(location.pathname)));
- const qa02StudentActive=Boolean(session?.role==='local'&&/^\/qna\/\d+$/.test(location.pathname));
- const qa02ExchangeActive=Boolean(session?.role==='exchange'&&/^\/qna\/\d+$/.test(location.pathname));
- const qa04StudentActive=Boolean(session&&/^\/qna\/\d+\/answer(?:\/\d+\/edit)?$/.test(location.pathname));
+ const qa03Active=Boolean(session&&(location.pathname==='/qna/new'||/^\/qna\/mock\/\d+\/edit$/.test(location.pathname)));
+ const qa02StudentActive=Boolean(session?.role==='local'&&/^\/qna\/(?:mock\/)?\d+$/.test(location.pathname));
+ const qa02ExchangeActive=Boolean(session?.role==='exchange'&&/^\/qna\/(?:mock\/)?\d+$/.test(location.pathname));
+ const qa04StudentActive=Boolean(session&&/^\/qna\/mock\/\d+\/answer(?:\/\d+\/edit)?$/.test(location.pathname));
  const chatbotActive=Boolean(session&&location.pathname.startsWith('/chatbot'));
  const role=session?.role??'exchange';
  const userNotifications=session?notifications.filter(notification=>notification.recipientId===sessionUserId(session)):[];
  const activeNotification=userNotifications.find(notification=>!notification.isRead&&questions.some(question=>question.id===notification.questionId));
  const ownsCurrentRecord=(author:string,authorId:string|undefined)=>session?ownsMockRecord(author,authorId,session):false;
- const addQuestion=(q:QuestionDraft,translation:QuestionTranslationResult)=>{const id=Math.max(Date.now(),...questions.map(question=>question.id+1));const pending=translation.status==='pending'||translation.status==='unsupported';setQuestions(prev=>[{...q,id,author:identity(session!),authorId:sessionUserId(session!),sourceLanguage:session!.language,translation:pending?q.title:translation.title,bodyTranslation:pending?q.body:translation.body,translationStatus:pending?'pending':'ready',likes:0,answers:[],createdAt:'방금 전'},...prev]);return id};
+ const submitQuestion=async(input:CreateQuestionInput)=>{
+  if(questionSubmittingRef.current)throw new Error('Question submission already in progress.');
+  if(!authState)throw new ApiError('unauthorized');
+  questionSubmittingRef.current=true;
+  setQuestionSubmitting(true);
+  try{
+   const result=await createQuestion(authState.accessToken,input);
+   setNewQuestionDraft({category:'학사',title:'',body:''});
+   return result;
+  }finally{
+   questionSubmittingRef.current=false;
+   setQuestionSubmitting(false);
+  }
+ };
  const addAnswer=(qid:number,text:string)=>{
   const question=questions.find(item=>item.id===qid);
   if(!question){console.error(`Cannot add an answer to missing question ${qid}.`);return}
@@ -596,20 +594,23 @@ function App(){
       <Route path="/role" element={session?<Navigate to="/" replace/>:<RoleSelectionPage role={onboardingRole} onRoleChange={changeRole} onNext={authState?.user&&requiresOnboarding(authState.user,authState.isNewUser)?finishOnboarding:()=>navigate('/login')} locked={Boolean(authState?.user?.role)} pending={onboardingPending} error={onboardingError}/>}/>
       <Route path="/login" element={session?<Navigate to="/" replace/>:<GoogleLoginPage language={onboardingLang} pending={authPending} error={authError} onCredential={loginWithGoogle} onError={setAuthError}/>}/>
       <Route path="/dev/login" element={import.meta.env.DEV?<DevLoginPage role={onboardingRole} language={onboardingLang} onRoleChange={changeRole} onLanguageChange={changeLanguage} onLogin={loginWithDevApi} pending={authPending} error={authError}/>:<Navigate to={session?'/':'/welcome'} replace/>}/>
-      <Route path="/qna/:id/edit" element={session?<QuestionEditPage questions={questions} canEditQuestion={question=>ownsCurrentRecord(question.author,question.authorId)} language={session.language} userName={identity(session)} onUpdateQuestion={updateQuestionContent}/>:<WelcomeRedirect to={forceLoginRedirect?'/login':'/welcome'}/>}/>
-      <Route path="/qna/:id/answer/:answerId/edit" element={session?<StudentAnswerPage questions={questions} onAnswer={addAnswer} onUpdateAnswer={updateAnswerContent} user={identity(session)} isSameUser={(author,_user,authorId)=>ownsCurrentRecord(author,authorId)} language={session.language}/>:<WelcomeRedirect to={forceLoginRedirect?'/login':'/welcome'}/>}/>
+      <Route path="/qna/mock/:id/edit" element={session?<QuestionEditPage questions={questions} canEditQuestion={question=>ownsCurrentRecord(question.author,question.authorId)} language={session.language} userName={identity(session)} onUpdateQuestion={updateQuestionContent}/>:<WelcomeRedirect to={forceLoginRedirect?'/login':'/welcome'}/>}/>
+      <Route path="/qna/mock/:id/answer/:answerId/edit" element={session?<StudentAnswerPage questions={questions} onAnswer={addAnswer} onUpdateAnswer={updateAnswerContent} user={identity(session)} isSameUser={(author,_user,authorId)=>ownsCurrentRecord(author,authorId)} language={session.language}/>:<WelcomeRedirect to={forceLoginRedirect?'/login':'/welcome'}/>}/>
       <Route path="/library/seat-guide" element={session?<LibrarySeatGuidePage/>:<WelcomeRedirect to={forceLoginRedirect?'/login':'/welcome'}/>}/>
       <Route path="*" element={session?<><Routes>
-       <Route path="/" element={<HomePage questions={questions}/>}/>
+       <Route path="/" element={<HomePage key={session.language} accessToken={authState?.accessToken} language={session.language} onUnauthorized={clearAuthAndRedirect}/>}/>
        <Route path="/notifications" element={<Notifications notifications={userNotifications} questions={questions} onRead={markNotificationRead}/>}/>
        <Route path="/search" element={<Navigate to="/qna/search" replace/>}/>
-       <Route path="/qna" element={<QnaPage questions={questions} role={role} notification={activeNotification} onNotificationRead={markNotificationRead}/>}/>
-       <Route path="/qna/search" element={<SearchPage questions={questions} role={role}/>}/>
-       <Route path="/qna/new" element={<NewQuestion draft={newQuestionDraft} onDraftChange={setNewQuestionDraft} language={session.language} userName={identity(session)} onCreate={(question,translation)=>{const id=addQuestion(question,translation);setNewQuestionDraft({category:'학사',title:'',body:''});return id}}/>}/>
-       <Route path="/qna/:id/answer" element={role==='local'?<StudentAnswerPage questions={questions} onAnswer={addAnswer} language={session.language}/>:<Navigate to="/qna" replace/>}/>
-       <Route path="/qna/:id" element={role==='local'
+       <Route path="/qna" element={authState?<ServerQuestionList key="list" accessToken={authState.accessToken} language={session.language} role={role} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
+       <Route path="/qna/search" element={authState?<ServerQuestionList key="search" search accessToken={authState.accessToken} language={session.language} role={role} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
+       <Route path="/qna/mock" element={<QnaPage questions={questions} role={role} notification={activeNotification} onNotificationRead={markNotificationRead}/>}/>
+       <Route path="/qna/mock/search" element={<SearchPage questions={questions} role={role}/>}/>
+       <Route path="/qna/new" element={authState?<NewQuestion draft={newQuestionDraft} onDraftChange={setNewQuestionDraft} language={session.language} userName={identity(session)} accessToken={authState.accessToken} submitting={questionSubmitting} onUnauthorized={clearAuthAndRedirect} onCreate={submitQuestion}/>:<WelcomeRedirect to="/login"/>}/>
+       <Route path="/qna/mock/:id/answer" element={role==='local'?<StudentAnswerPage questions={questions} onAnswer={addAnswer} language={session.language}/>:<Navigate to="/qna" replace/>}/>
+       <Route path="/qna/mock/:id" element={role==='local'
         ?<StudentQnaDetail questions={questions} isSameUser={(author,authorId)=>ownsCurrentRecord(author,authorId)} onDeleteQuestion={deleteQuestion} onDeleteAnswer={deleteAnswer}/>
         :<ForeignQnaDetail questions={questions} language={session.language} onAdopt={adopt} onLike={like} user={identity(session)} isSameUser={(author,_user,authorId)=>ownsCurrentRecord(author,authorId)} onDeleteQuestion={deleteQuestion} onDeleteAnswer={deleteAnswer}/>}/>
+       <Route path="/qna/:id" element={authState?<ServerQuestionDetail key={`${location.pathname}:${session.language}`} accessToken={authState.accessToken} language={session.language} role={role} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
        <Route path="/course/*" element={<CoursePractice basket={basket} setBasket={setBasket}/>}/>
        <Route path="/library/rules" element={<LibraryRulesPage/>}/>
        <Route path="/library/*" element={<LibraryPage/>}/>
@@ -707,12 +708,36 @@ function BottomNav({inCoursePractice=false}:{inCoursePractice?:boolean}){
  return <nav className="bottom-nav" aria-label={t('qa01.bottomNavLabel')}>{tabs.map(tab=>{const active=isBottomTabActive(location.pathname,tab.to);return <NavLink end={tab.to==='/'} key={tab.to} to={tab.to} className={active?'active':''} aria-current={active?'page':undefined}><span className="bottom-nav-icon" aria-hidden="true" style={{maskImage:`url("${tab.icon}")`,WebkitMaskImage:`url("${tab.icon}")`}}/><span className="bottom-nav-label">{tab.label}</span></NavLink>})}</nav>;
 }
 function isBottomTabActive(pathname:string,to:string):boolean{return to==='/'?pathname==='/':pathname===to||pathname.startsWith(`${to}/`)}
-function HomePage({questions}:{questions:Question[]}){
- const {t,i18n}=useTranslation();
- const language=supportedLanguages.find(option=>option===i18n.language)??'ko';
- const now=Date.now();
- const waiting=[...questions].filter(q=>q.answers.length===0).sort((a,b)=>questionTimestamp(b.createdAt,now)-questionTimestamp(a.createdAt,now)).slice(0,3);
- const popular=[...questions].filter((q):q is Question&{views:number}=>typeof q.views==='number'&&Number.isInteger(q.views)&&q.views>=0).sort((a,b)=>b.views-a.views||questionTimestamp(b.createdAt,now)-questionTimestamp(a.createdAt,now)).slice(0,3);
+type HomeListState={status:'loading'}|{status:'error'}|{status:'ready';questions:HomeQuestion[]};
+function HomePage({accessToken,language,onUnauthorized}:{accessToken?:string;language:Language;onUnauthorized:(reason:'unauthorized')=>void}){
+ const {t}=useTranslation();
+ const [waiting,setWaiting]=useState<HomeListState>({status:'loading'});
+ const [popular,setPopular]=useState<HomeListState>({status:'loading'});
+ useEffect(()=>{
+  let active=true;
+  if(!accessToken){
+   onUnauthorized('unauthorized');
+   return ()=>{active=false};
+  }
+  const load=(kind:'unanswered'|'popular',setState:(state:HomeListState)=>void)=>{
+   setState({status:'loading'});
+   void getHomeQuestions(accessToken,language,kind).then(questions=>{
+    if(active)setState({status:'ready',questions:questions.slice(0,3)});
+   }).catch((error:unknown)=>{
+    if(!active)return;
+    if(error instanceof ApiError&&error.code==='unauthorized'){
+     active=false;
+     onUnauthorized('unauthorized');
+     return;
+    }
+    console.error(`Unable to load home ${kind} questions.`,error);
+    setState({status:'error'});
+   });
+  };
+  load('unanswered',setWaiting);
+  load('popular',setPopular);
+  return ()=>{active=false};
+ },[accessToken,language,onUnauthorized]);
  return <main className="home-page">
   <header className="home-header">
    <div className="home-status-bar" aria-hidden="true"><strong>9:41</strong><span className="home-status-icons"><span className="home-signal"><i/><i/><i/><i/></span><span className="home-battery"><i/></span></span></div>
@@ -725,21 +750,28 @@ function HomePage({questions}:{questions:Question[]}){
    </Link>
    <section className="home-section">
     <Link to="/qna" className="home-section-title"><h2>{t('home.waitingTitle')}</h2><img src={chevronSectionIcon} alt=""/></Link>
-    <div className="home-waiting-panel"><span className="home-panel-label">{t('home.recentQuestions')}</span>{waiting.length?waiting.map(q=><HomeQuestionCard key={q.id} q={q} language={language}/>):<p className="home-empty">{t('home.noQuestions')}</p>}</div>
+    <div className="home-waiting-panel"><span className="home-panel-label">{t('home.recentQuestions')}</span><HomeQuestionList state={waiting} emptyKey="home.noQuestions"/></div>
    </section>
    <section className="home-section home-popular">
     <div className="home-popular-heading"><h2>{t('home.popularTitle')}</h2><p>{t('home.popularDescription')}</p></div>
-    <div className="home-popular-list">{popular.length?popular.map(q=><HomeQuestionCard key={q.id} q={q} language={language}/>):<p className="home-empty">{t('home.noPopularQuestions')}</p>}</div>
+    <div className="home-popular-list"><HomeQuestionList state={popular} emptyKey="home.noPopularQuestions"/></div>
    </section>
   </div>
   <Link to="/chatbot" className="home-ai-button"><img src={chatbotIcon} alt=""/>{t('home.aiAsk')}</Link>
  </main>;
 }
-function HomeQuestionCard({q,language}:{q:Question;language:Language}){
+function HomeQuestionList({state,emptyKey}:{state:HomeListState;emptyKey:string}){
+ const {t}=useTranslation();
+ if(state.status==='loading')return <p className="home-empty" role="status">{t('home.loadingQuestions')}</p>;
+ if(state.status==='error')return <p className="home-empty" role="alert">{t('home.questionsError')}</p>;
+ return state.questions.length?state.questions.map(q=><HomeQuestionCard key={q.id} q={q}/>):<p className="home-empty">{t(emptyKey)}</p>;
+}
+function HomeQuestionCard({q}:{q:HomeQuestion}){
  const {t}=useTranslation();
  const categoryKeys:Record<string,string>={'학사':'qa01.categories.academic','생활':'qa01.categories.life','수강신청':'qa01.categories.courseRegistration'};
  const category=categoryKeys[q.category]?t(categoryKeys[q.category]):q.category;
- return <Link to={`/qna/${q.id}`} className="home-question-card"><strong>{questionCopyForLanguage(q,language).title}</strong><span>{category} · {localizedQuestionTime(q.createdAt,t)} · {t('home.repliesCount',{count:q.answers.length})}</span></Link>;
+ const time=getNotificationRelativeTime(q.createdAt);
+ return <Link to={`/qna/${q.id}`} className="home-question-card"><strong>{q.title}</strong><span>{category} · {t(time.key,{count:time.count})} · {t('home.repliesCount',{count:q.answerCount})}</span></Link>;
 }
 function SearchPage({questions,role}:{questions:Question[];role:Role}){
  const {t}=useTranslation();
@@ -808,7 +840,7 @@ function Qa01AnswerAlertBanner({notification,question,onRead}:{notification?:Ans
  if(!notification||!question)return null;
  const time=getNotificationRelativeTime(notification.createdAt);
  const answerCount=t('notifications.answerCount',{count:question.answers.length});
- return <Link to={`/qna/${question.id}`} className="qa01-answer-alert" onClick={()=>onRead(notification.id)}>
+ return <Link to={`/qna/mock/${question.id}`} className="qa01-answer-alert" onClick={()=>onRead(notification.id)}>
   <span className="qa01-answer-alert-icon" aria-hidden="true"><MessageCircle size={22} strokeWidth={2}/></span>
   <span className="qa01-answer-alert-copy">
    <span className="qa01-answer-alert-heading"><span>{t('home.brand')}</span><time>{time.count===undefined?t(time.key):t(time.key,{count:time.count})}</time></span>
@@ -854,7 +886,7 @@ function Qa01QuestionCard({question,role}:{question:Question;role:Role}) {
  const category=categoryKeys[question.category]?t(categoryKeys[question.category]):question.category;
  const timeParts=question.createdAt.match(/^(\d+)(분|시간|일) 전$/);
  const createdAt=timeParts?t(`qa01.time.${timeParts[2]==='분'?'minutesAgo':timeParts[2]==='시간'?'hoursAgo':'daysAgo'}`,{count:Number(timeParts[1])}):question.createdAt==='어제'?t('qa01.time.yesterday'):question.createdAt==='방금 전'?t('qa01.time.justNow'):question.createdAt;
- return <Link to={`/qna/${question.id}`} className={`qa01-card${role==='local'?' qa01-card-student':''}`}>
+ return <Link to={`/qna/mock/${question.id}`} className={`qa01-card${role==='local'?' qa01-card-student':''}`}>
    <div className="qa01-card-tags"><span className="qa01-tag">{category}</span>{translationPending?<span className="translation-pending-tag">{t('qa01.card.translationPending')}</span>:showAiTranslation&&<span className="qa01-translation-tag"><img src={qa01SparkIcon} alt=""/><span>{t('qa01.card.aiTranslation')}</span></span>}</div>
   <h2 className="qa01-question-title"><span>Q.</span> {role==='local'?questionCopy.title:question.title}</h2>
    <div className={`qa01-answer-preview${answer?'':' unanswered'}`}>{answer?<><span className="qa01-answer-avatar">{answer.author.slice(0,1)}</span><p>{role==='local'?answer.text:answerCopyForLanguage(answer,language)}</p></>:<p>{t('qa01.card.noAnswer')}</p>}</div>
@@ -874,7 +906,7 @@ function QuestionEditPage({questions,canEditQuestion,language,userName,onUpdateQ
  },[question?.id]);
 
  if(!question)return <Navigate to="/qna" replace/>;
- if(!canEditQuestion(question)||question.acceptedId!==undefined)return <Navigate to={`/qna/${question.id}`} replace/>;
+ if(!canEditQuestion(question)||question.acceptedId!==undefined)return <Navigate to={`/qna/mock/${question.id}`} replace/>;
  if(!editDraft||editDraft.questionId!==question.id)return null;
 
  return <NewQuestion
@@ -887,39 +919,76 @@ function QuestionEditPage({questions,canEditQuestion,language,userName,onUpdateQ
   onUpdateQuestion={onUpdateQuestion}
  />;
 }
-function NewQuestion({draft,onDraftChange,language,userName,onCreate,editQuestion,onUpdateQuestion}:{draft:QuestionDraft;onDraftChange:(draft:QuestionDraft)=>void;language:Language;userName:string;onCreate?:(draft:QuestionDraft,translation:QuestionTranslationResult)=>number;editQuestion?:Question;onUpdateQuestion?:(questionId:number,draft:QuestionDraft,translation:QuestionTranslationResult)=>boolean}){
+function NewQuestion({draft,onDraftChange,language,userName,accessToken,submitting=false,onUnauthorized,onCreate,editQuestion,onUpdateQuestion}:{draft:QuestionDraft;onDraftChange:(draft:QuestionDraft)=>void;language:Language;userName:string;accessToken?:string;submitting?:boolean;onUnauthorized?:(reason:'unauthorized')=>void;onCreate?:(input:CreateQuestionInput)=>Promise<{id:number;translationStatus:TranslationStatus}>;editQuestion?:Question;onUpdateQuestion?:(questionId:number,draft:QuestionDraft,translation:QuestionTranslationResult)=>boolean}){
  const {t}=useTranslation();
  const nav=useNavigate();
- const [stage,setStage]=useState<'form'|'loading'|'preview'|'failure'|'complete'>('form');
+ const [stage,setStage]=useState<'form'|'loading'|'submitting'|'preview'|'failure'|'complete'>('form');
  const [translation,setTranslation]=useState<QuestionTranslationResult|null>(null);
  const [createdQuestionId,setCreatedQuestionId]=useState<number|null>(null);
+ const [createdTranslationStatus,setCreatedTranslationStatus]=useState<TranslationStatus|null>(null);
+ const [detectedLanguage,setDetectedLanguage]=useState<Language|null>(null);
+ const [requestError,setRequestError]=useState<string|null>(null);
  const [editError,setEditError]=useState(false);
  const requestVersion=useRef(0);
+ const previewStarted=useRef(false);
  const registrationStarted=useRef(false);
- const sourceLanguage=editQuestion?.sourceLanguage??language;
- const canPreview=Boolean(draft.title.trim())&&draft.body.trim().length>=30;
+ const sourceLanguage=detectedLanguage??editQuestion?.sourceLanguage??language;
+ const category=draft.category;
+ const input:CreateQuestionInput|null=category==='학사'||category==='생활'||category==='수강신청'?{category,title:draft.title,body:draft.body}:null;
+ const canPreview=Boolean(draft.title.trim())&&draft.body.trim().length>=30&&(Boolean(editQuestion)||(input!==null&&draft.body.length<=1000));
 
  useEffect(()=>()=>{requestVersion.current+=1},[]);
  useEffect(()=>{
   requestVersion.current+=1;
+  previewStarted.current=false;
   setTranslation(null);
   setCreatedQuestionId(null);
+  setCreatedTranslationStatus(null);
+  setDetectedLanguage(null);
+  setRequestError(null);
   setStage('form');
  },[language]);
 
+ const handleRequestError=(error:unknown,operation:'preview'|'create')=>{
+  if(error instanceof ApiError&&error.code==='unauthorized'&&onUnauthorized){onUnauthorized('unauthorized');return}
+  console.error(`Unable to ${operation==='preview'?'preview translation':'create question'}.`,error);
+  if(error instanceof ApiError&&error.serverCode==='CONTENT_BLOCKED')setRequestError('qa03.errors.blocked');
+  else if(error instanceof ApiError&&error.status===400)setRequestError('qa03.errors.invalid');
+  else if(error instanceof ApiError&&error.status===403)setRequestError('qa03.errors.forbidden');
+  else if(error instanceof ApiError&&error.status===429)setRequestError('qa03.errors.rateLimit');
+  else setRequestError(operation==='create'?'qa03.errors.createUnknown':'qa03.errors.preview');
+ };
  const startTranslation=async()=>{
-  if(!canPreview)return;
+  if(!canPreview||submitting||previewStarted.current)return;
+  previewStarted.current=true;
   const requestId=++requestVersion.current;
   setTranslation(null);
+  setDetectedLanguage(null);
+  setRequestError(null);
   setStage('loading');
   let result:QuestionTranslationResult;
   try{
-   result=await translateQuestionToKorean(draft.title,draft.body,sourceLanguage);
+   if(editQuestion){
+    result=await translateQuestionToKorean(draft.title,draft.body,sourceLanguage);
+   }else{
+    if(!accessToken||!input)throw new ApiError('invalid_response');
+    const preview=await previewQuestionTranslation(accessToken,input);
+    if(requestId!==requestVersion.current)return;
+    setDetectedLanguage(preview.sourceLanguage);
+    result={title:preview.translated?.title??draft.title,body:preview.translated?.body??draft.body,status:preview.status};
+   }
   }catch(error){
    if(requestId!==requestVersion.current)return;
-   console.error('Question translation failed.',error);
-   setStage('failure');
+   if(editQuestion||(error instanceof ApiError&&error.status===502&&error.serverCode==='TRANSLATION_FAILED')){
+    console.error('Question translation failed.',error);
+    setStage('failure');
+   }else{
+    handleRequestError(error,'preview');
+    setStage('form');
+   }
    return;
+  }finally{
+   if(requestId===requestVersion.current)previewStarted.current=false;
   }
   if(requestId!==requestVersion.current)return;
   if(editQuestion){
@@ -931,43 +1000,56 @@ function NewQuestion({draft,onDraftChange,language,userName,onCreate,editQuestio
  };
  const cancelTranslation=()=>{
   requestVersion.current+=1;
+  previewStarted.current=false;
   setStage('form');
  };
- const saveQuestion=(questionDraft:QuestionDraft,result:QuestionTranslationResult)=>{
-  if(registrationStarted.current)return;
+ const saveQuestion=async(questionDraft:QuestionDraft,result:QuestionTranslationResult)=>{
+  if(registrationStarted.current||submitting)return;
   registrationStarted.current=true;
   if(editQuestion){
-   if(onUpdateQuestion?.(editQuestion.id,questionDraft,result)){nav(`/qna/${editQuestion.id}`);return}
+   if(onUpdateQuestion?.(editQuestion.id,questionDraft,result)){nav(`/qna/mock/${editQuestion.id}`);return}
    registrationStarted.current=false;
    setEditError(true);
    setStage('form');
    return;
   }
-  if(!onCreate){
+  if(!onCreate||!input){
    registrationStarted.current=false;
    console.error('Question creation handler is unavailable.');
+   setRequestError('qa03.errors.invalid');
    return;
   }
-  const questionId=onCreate(questionDraft,result);
-  setCreatedQuestionId(questionId);
-  setStage('complete');
+  const previousStage=stage==='failure'?'failure':'preview';
+  setRequestError(null);
+  setStage('submitting');
+  try{
+   const created=await onCreate(input);
+   setCreatedQuestionId(created.id);
+   setCreatedTranslationStatus(created.translationStatus);
+   setStage('complete');
+  }catch(error){
+   handleRequestError(error,'create');
+   setStage(previousStage);
+   registrationStarted.current=false;
+  }
  };
- const registerOriginalQuestion=()=>saveQuestion(draft,{title:draft.title,body:draft.body,status:'pending'});
+ const registerOriginalQuestion=()=>void saveQuestion(draft,{title:draft.title,body:draft.body,status:'pending'});
 
- if(stage==='loading')return <main className="qa03-page qa03-loading-page">
+ const posting=stage==='submitting'||(!editQuestion&&submitting);
+ if(stage==='loading'||posting)return <main className="qa03-page qa03-loading-page" role="status">
   <Qa03StatusBar/>
   <div className="qa03-loading-content">
    <div className="qa03-loading-title">
-    <h1>{t('qa03.loading.titleFirst',{name:userName})}<br/>{t('qa03.loading.titleSecond')}</h1>
-    <span className="qa03-translation-chip"><img src={qa03SparkIcon} alt=""/>{t('qa01.card.aiTranslation')}</span>
+    <h1>{posting?t('qa03.loading.submitting'):<>{t('qa03.loading.titleFirst',{name:userName})}<br/>{t('qa03.loading.titleSecond')}</>}</h1>
+    {!posting&&<span className="qa03-translation-chip"><img src={qa03SparkIcon} alt=""/>{t('qa01.card.aiTranslation')}</span>}
     <div className="qa03-loading-mascot-space" aria-hidden="true"/>
     <img className="qa03-loading-mascot" src={qa01MascotStudy} alt=""/>
-    <div className="qa03-loading-dots" aria-label={t('qa03.loading.progress')}>
+    <div className="qa03-loading-dots" aria-label={t(posting?'qa03.loading.submitting':'qa03.loading.progress')}>
      <span className="active"/><span/><span/>
     </div>
    </div>
   </div>
-  <button type="button" className="qa03-loading-cancel" onClick={cancelTranslation}>{t('qa03.loading.cancel')}</button>
+  {stage==='loading'&&!submitting&&<button type="button" className="qa03-loading-cancel" onClick={cancelTranslation}>{t('qa03.loading.cancel')}</button>}
   <Qa03HomeIndicator/>
  </main>;
 
@@ -990,6 +1072,7 @@ function NewQuestion({draft,onDraftChange,language,userName,onCreate,editQuestio
    </article>
    <div className="qa03-failure-notice" role="status"><p>{t('qa03.failure.notice')}</p></div>
   </div>
+  {requestError&&<p className="qa03-edit-error" role="alert">{t(requestError)}</p>}
   <div className="qa03-flow-actions qa03-failure-actions">
    <button type="button" className="qa03-flow-button secondary qa03-failure-button" onClick={()=>void startTranslation()}>{t('qa03.failure.retry')}</button>
    <button type="button" className="qa03-flow-button primary qa03-failure-button" onClick={registerOriginalQuestion}>{t('qa03.failure.registerOriginal')}</button>
@@ -1027,9 +1110,10 @@ function NewQuestion({draft,onDraftChange,language,userName,onCreate,editQuestio
     </article>
    </div>
   </div>
+  {requestError&&<p className="qa03-edit-error" role="alert">{t(requestError)}</p>}
   <div className="qa03-flow-actions">
    <button type="button" className="qa03-flow-button secondary" onClick={()=>setStage('form')}>{t('qa03.preview.edit')}</button>
-   <button type="button" className="qa03-flow-button primary" onClick={()=>saveQuestion(draft,translation)}>{t('qa03.preview.submit')}</button>
+   <button type="button" className="qa03-flow-button primary" onClick={()=>void saveQuestion(draft,translation)}>{t('qa03.preview.submit')}</button>
   </div>
   <Qa03HomeIndicator/>
  </main>;
@@ -1042,6 +1126,7 @@ function NewQuestion({draft,onDraftChange,language,userName,onCreate,editQuestio
    <div className="qa03-complete-copy">
     <h1>{t('qa03.complete.title')}</h1>
     <p>{t('qa03.complete.description')}</p>
+    {(createdTranslationStatus==='pending'||createdTranslationStatus==='failed')&&<p role="status">{t(createdTranslationStatus==='pending'?'qa01.card.translationPending':'qnaRead.translationFailed')}</p>}
    </div>
   </div>
   <div className="qa03-flow-actions">
@@ -1055,7 +1140,7 @@ function NewQuestion({draft,onDraftChange,language,userName,onCreate,editQuestio
   <Qa03StatusBar/>
   <div className="qa03-content">
    <header className="qa03-topbar">
-    <Link to={editQuestion?`/qna/${editQuestion.id}`:'/qna'} className="qa03-back" aria-label={editQuestion?t('qa02.back'):t('qa03.backToQuestions')}><img src={on02BackIcon} alt=""/></Link>
+    <Link to={editQuestion?`/qna/mock/${editQuestion.id}`:'/qna'} className="qa03-back" aria-label={editQuestion?t('qa02.back'):t('qa03.backToQuestions')}><img src={on02BackIcon} alt=""/></Link>
     <strong>{editQuestion?t('qa03.editTitle'):t('qa03.title')}</strong>
     <span className="qa03-topbar-space" aria-hidden="true"/>
    </header>
@@ -1075,14 +1160,15 @@ function NewQuestion({draft,onDraftChange,language,userName,onCreate,editQuestio
     </section>
     <section className="qa03-field-group qa03-body-group">
      <label htmlFor="qa03-body">{t('qa03.bodyLabel')}</label>
-     <textarea id="qa03-body" className="qa03-body-input" value={draft.body} rows={2} placeholder={t('qa03.bodyPlaceholder',{min:30})} onChange={event=>onDraftChange({...draft,body:event.target.value})}/>
+     <textarea id="qa03-body" className="qa03-body-input" value={draft.body} rows={2} maxLength={editQuestion?undefined:1000} placeholder={t('qa03.bodyPlaceholder',{min:30})} onChange={event=>onDraftChange({...draft,body:event.target.value})}/>
      <div className="qa03-body-rule" aria-hidden="true"/>
-     <p className="qa03-character-count">{t('qa03.bodyCount',{count:draft.body.length,min:30})}</p>
+     <p className="qa03-character-count">{t(editQuestion?'qa03.bodyCount':'qa03.bodyCountWithMax',{count:draft.body.length,min:30,max:1000})}</p>
     </section>
     <div className="qa03-language-notice"><img src={qa03SparkIcon} alt=""/><p>{t(editQuestion?'qa03.editTranslationNotice':'qa03.languageNotice')}</p></div>
    </div>
   </div>
   {editError&&<p className="qa03-edit-error" role="alert">{t('qa03.editUnavailable')}</p>}
+  {requestError&&<p className="qa03-edit-error" role="alert">{t(requestError)}</p>}
   <button type="button" className="qa03-preview-button" disabled={!canPreview} onClick={()=>void startTranslation()}>{t(editQuestion?'qa03.saveChanges':'qa03.previewButton')}</button>
   <Qa03HomeIndicator/>
  </main>;
@@ -1113,7 +1199,7 @@ function StudentQnaDetail({questions,isSameUser,onDeleteQuestion,onDeleteAnswer}
     <strong>{category}</strong>
     <div className="qa02-topbar-actions">
      <span className="qa02-share" aria-label={t('qa02.share')}><img src={qa02ShareIcon} alt=""/></span>
-     {canEditQuestion&&<Qa02ActionMenu target="question" onEdit={()=>{navigate(`/qna/${question.id}/edit`);return true}} onConfirmDelete={()=>onDeleteQuestion(question.id)}/>}
+     {canEditQuestion&&<Qa02ActionMenu target="question" onEdit={()=>{navigate(`/qna/mock/${question.id}/edit`);return true}} onConfirmDelete={()=>onDeleteQuestion(question.id)}/>}
     </div>
    </header>
    <section className="qa02-question">
@@ -1146,7 +1232,7 @@ function StudentQnaDetail({questions,isSameUser,onDeleteQuestion,onDeleteAnswer}
       <div className="qa02-answer-author">
        <span className="qa02-answer-avatar">{answer.author.slice(0,1)}</span>
        <div><strong>{t('qa02.studentAuthor',{name:`${answer.author.slice(0,1)}OO`})}</strong><span>{answerTimes[index]?t(answerTimes[index].key,{count:answerTimes[index].count}):t('qa01.time.justNow')}</span></div>
-       {canEditAnswer&&<Qa02ActionMenu target="answer" onEdit={()=>{navigate(`/qna/${question.id}/answer/${answer.id}/edit`);return true}} onConfirmDelete={()=>onDeleteAnswer(question.id,answer.id)}/>}
+       {canEditAnswer&&<Qa02ActionMenu target="answer" onEdit={()=>{navigate(`/qna/mock/${question.id}/answer/${answer.id}/edit`);return true}} onConfirmDelete={()=>onDeleteAnswer(question.id,answer.id)}/>}
       </div>
       <p className="qa02-answer-text">{answer.text}</p>
       <div className="qa02-answer-reaction" aria-label={t('qa01.card.likes',{count:answer.likes})}><img src={qa01HeartIcon} alt=""/><span>{answer.likes}</span></div>
@@ -1155,7 +1241,7 @@ function StudentQnaDetail({questions,isSameUser,onDeleteQuestion,onDeleteAnswer}
    </section>
   </div>
   <div className="qa02-answer-dock">
-   <Link to={`/qna/${question.id}/answer`} className="qa02-answer-placeholder">{t('qa02.answerInput')}</Link>
+   <Link to={`/qna/mock/${question.id}/answer`} className="qa02-answer-placeholder">{t('qa02.answerInput')}</Link>
   </div>
   <div className="qa02-home-indicator" aria-hidden="true"/>
  </main>;
@@ -1176,7 +1262,7 @@ function Notifications({notifications,questions,onRead}:{notifications:AnswerNot
      const initials=`${notification.authorName.trim().slice(0,1)}OO`;
      const authorLabel=notification.authorRole==='local'?t('qa02.studentAuthor',{name:initials}):`${t('myPage.roles.exchange')} ${initials}`;
      const time=getNotificationRelativeTime(notification.createdAt);
-     return <Link to={question?`/qna/${question.id}`:'/qna'} className="hm02-row" key={notification.id} onClick={()=>onRead(notification.id)}>
+     return <Link to={question?`/qna/mock/${question.id}`:'/qna'} className="hm02-row" key={notification.id} onClick={()=>onRead(notification.id)}>
       <span className="hm02-avatar" aria-hidden="true">{notification.authorName.trim().slice(0,1)||'?'}</span>
       <span className="hm02-row-copy">
        <strong>{t('notifications.answerReceived',{name:authorLabel})}</strong>
@@ -2099,7 +2185,7 @@ function MyActivityQuestionCard({question,role,accepted}:{question:Question;role
  const timeParts=question.createdAt.match(/^(\d+)(분|시간|일) 전$/);
  const createdAt=timeParts?t(`qa01.time.${timeParts[2]==='분'?'minutesAgo':timeParts[2]==='시간'?'hoursAgo':'daysAgo'}`,{count:Number(timeParts[1])}):question.createdAt==='어제'?t('qa01.time.yesterday'):question.createdAt==='방금 전'?t('qa01.time.justNow'):question.createdAt;
 
- return <Link to={`/qna/${question.id}`} className="qa01-card my02-card">
+ return <Link to={`/qna/mock/${question.id}`} className="qa01-card my02-card">
   <div className="qa01-card-tags"><span className="qa01-tag">{category}</span>{!question.translationStale&&question.translationStatus!=='pending'&&<span className="qa01-translation-tag"><img src={qa01SparkIcon} alt=""/><span>{t('qa01.card.aiTranslation')}</span></span>}<span className="my02-tag-spacer"/>{accepted&&<span className="my02-accepted-tag">{t('myActivity.accepted')}</span>}</div>
   <h2 className="qa01-question-title"><span>{t('myActivity.questionPrefix')}</span> {role==='local'&&!question.translationStale&&question.translationStatus!=='pending'?question.translation:question.title}</h2>
   <div className="qa01-card-info my02-card-info"><span>{category} · {createdAt} · {t('myActivity.answerCount',{count:question.answers.length})}</span></div>

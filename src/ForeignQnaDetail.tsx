@@ -110,7 +110,7 @@ export default function ForeignQnaDetail({questions,language,onAdopt,onLike,user
     <strong>{category}</strong>
     <div className="qa02-topbar-actions">
      <span className="qa02-share" aria-label={t('qa02.share')}><img src={qa02ShareIcon} alt=""/></span>
-     {canEditQuestion&&<Qa02ActionMenu target="question" onEdit={()=>{navigate(`/qna/${question.id}/edit`);return true}} onConfirmDelete={()=>onDeleteQuestion(question.id)}/>}
+     {canEditQuestion&&<Qa02ActionMenu target="question" onEdit={()=>{navigate(`/qna/mock/${question.id}/edit`);return true}} onConfirmDelete={()=>onDeleteQuestion(question.id)}/>}
     </div>
    </header>
    <section className="qa02-question">
@@ -157,7 +157,7 @@ export default function ForeignQnaDetail({questions,language,onAdopt,onLike,user
        <span className="qa02-answer-avatar">{answer.author.slice(0,1)}</span>
        <div><strong>{t('qa02.studentAuthor',{name:`${answer.author.slice(0,1)}OO`})}</strong><span>{answerTimes[answer.id]?t(`qa01.time.${answerTimes[answer.id].unit}`,{count:answerTimes[answer.id].count}):t('qa01.time.justNow')}</span></div>
        {canAdopt&&question.acceptedId===undefined&&!accepted&&<button type="button" className="qa02-adopt-button" onClick={()=>setConfirm(answer.id)}>{t('qa02.adopt')}</button>}
-       {canEditAnswer&&<Qa02ActionMenu target="answer" onEdit={()=>{navigate(`/qna/${question.id}/answer/${answer.id}/edit`);return true}} onConfirmDelete={()=>onDeleteAnswer(question.id,answer.id)}/>}
+       {canEditAnswer&&<Qa02ActionMenu target="answer" onEdit={()=>{navigate(`/qna/mock/${question.id}/answer/${answer.id}/edit`);return true}} onConfirmDelete={()=>onDeleteAnswer(question.id,answer.id)}/>}
       </div>
       <p className="qa02-answer-text">{translatedText}</p>
       {cultureTipExpanded&&!showRepliesOriginal&&question.id===1&&answer.id===11&&<div className="qa02-cultural-tip">

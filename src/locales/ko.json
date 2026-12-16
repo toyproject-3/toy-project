@@ -89,10 +89,13 @@
       },
       "waitingTitle": "답변을 기다리는 질문",
       "recentQuestions": "방금 올라온 질문",
-      "noQuestions": "현재 등록된 질문이 없어요.",
+      "noQuestions": "답변을 기다리는 질문이 없어요.",
       "popularTitle": "성신 가이드 인기 질문",
       "popularDescription": "유학생들이 가장 많이 본 질문이에요",
-      "noPopularQuestions": "조회수 데이터가 없어 인기 질문을 표시할 수 없어요.",
+      "noPopularQuestions": "인기 질문이 아직 없어요.",
+      "loadingQuestions": "질문을 불러오고 있어요…",
+      "questionsError": "질문을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+      "detailUnavailable": "서버 질문의 상세 화면은 아직 준비 중이에요.",
       "categoryFilterLabel": "인기 질문 카테고리",
       "categories": {
         "all": "전체",
@@ -513,6 +516,13 @@
     "registrationDescription": "관심강좌조회/신청,개설과목 조회/신청,수강신청 조회/삭제",
     "confirm": "확인"
   },
+  "qnaRead": {
+    "loading": "질문을 불러오고 있어요…",
+    "error": "질문을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+    "translationFailed": "번역을 불러오지 못했어요",
+    "previous": "이전",
+    "next": "다음"
+  },
   "qa01": {
     "brand": "성신 QnA",
     "bottomNavLabel": "하단 메뉴",
@@ -647,11 +657,20 @@
     "bodyPlaceholder": "궁금한 내용을 {{min}}자 이상 입력해 주세요",
     "titleCount": "{{count}} / 최대 {{max}}자",
     "bodyCount": "{{count}} / 최소 {{min}}자",
+    "bodyCountWithMax": "{{count}} / 최소 {{min}}자, 최대 {{max}}자",
     "languageNotice": "모국어로 편하게 쓰면 한국어로 번역돼요",
     "editTranslationNotice": "수정한 원문이 저장되며 기존 번역 대신 표시돼요.",
     "previewButton": "번역 미리보기",
     "saveChanges": "저장",
     "editUnavailable": "질문을 수정할 수 없거나 이미 변경된 항목이에요.",
+    "errors": {
+      "blocked": "등록할 수 없는 내용이 포함되어 있어요. 내용을 확인해 주세요.",
+      "invalid": "입력 내용과 글자 수를 확인해 주세요.",
+      "forbidden": "이 계정은 질문을 등록할 수 없어요. 역할과 온보딩 상태를 확인해 주세요.",
+      "rateLimit": "요청이 너무 많아요. 잠시 후 다시 시도해 주세요.",
+      "preview": "번역 미리보기를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+      "createUnknown": "등록 결과를 확인하지 못했어요. 중복 등록을 막기 위해 목록을 확인한 후 다시 시도해 주세요."
+    },
     "preview": {
       "title": "번역 미리보기",
       "confirmTitle": "번역을 확인해주세요",
@@ -668,12 +687,13 @@
       "titleFirst": "{{name}}님의 질문을",
       "titleSecond": "한국어로 번역하고 있어요",
       "progress": "번역 진행 중",
+      "submitting": "질문을 등록하고 있어요",
       "cancel": "취소"
     },
     "failure": {
       "title": "번역하지 못했어요",
       "description": "잠시 후 다시 시도하거나 원문으로 등록할 수 있어요",
-      "notice": "번역에 실패했어요. 원문 그대로 등록하고, 번역은 준비되면 자동으로 보여드려요",
+      "notice": "번역에 실패했어요. 원문으로 등록하면 서버에서 번역을 다시 시도해요.",
       "retry": "다시 시도",
       "registerOriginal": "원문으로 등록"
     },
