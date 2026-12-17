@@ -660,6 +660,17 @@
     "answerInput": "填写回答",
     "commentInput": "写下评论",
     "commentSubmit": "发布评论",
+    "comments": {
+      "loading": "正在加载评论…",
+      "empty": "暂无评论。",
+      "network": "请检查网络连接。",
+      "invalid": "请检查评论内容和长度。",
+      "forbidden": "您没有查看或发表评论的权限。",
+      "notFound": "找不到此回答。",
+      "generic": "无法处理评论，请重试。",
+      "refresh": "无法确认已发布的评论，请刷新列表。",
+      "unknown": "无法确认评论是否已发布，请先检查列表再重试。"
+    },
     "adopt": "采纳",
     "adoptedBadge": "已采纳回答",
     "cancel": "取消",

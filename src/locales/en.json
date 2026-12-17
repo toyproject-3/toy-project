@@ -664,6 +664,17 @@
     "answerInput": "Write an answer",
     "commentInput": "Write a comment",
     "commentSubmit": "Post comment",
+    "comments": {
+      "loading": "Loading comments…",
+      "empty": "No comments yet.",
+      "network": "Check your network connection.",
+      "invalid": "Check your comment and its length.",
+      "forbidden": "You cannot view or post comments.",
+      "notFound": "This answer could not be found.",
+      "generic": "Could not process comments. Please try again.",
+      "refresh": "Could not confirm the posted comment. Refresh the list.",
+      "unknown": "Could not confirm whether your comment was posted. Check the list before trying again."
+    },
     "adopt": "Accept",
     "adoptedBadge": "Accepted answer",
     "cancel": "Cancel",

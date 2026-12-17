@@ -6,6 +6,7 @@ import type {Language,Role} from './data';
 import {AnswerEditor} from './StudentAnswerPage';
 import Qa01QuestionCard from './Qa01QuestionCard';
 import Qa02ActionMenu from './Qa02ActionMenu';
+import AnswerComments from './AnswerComments';
 import backIcon from './assets/figma/on02-back.svg';
 import bellIcon from './assets/figma/qa01-bell.svg';
 import checkIcon from './assets/figma/qa01-check.svg';
@@ -144,7 +145,7 @@ function AnnotatedText({content,notes,kind}:{content:string;notes:TranslationNot
  const selectedNote:TranslationNote|undefined=selected===null?undefined:notes[Number(selected)];
  return <>{kind==='title'?<h1><span>Q.</span> {parts}</h1>:<p className={kind==='question'?'qa02-question-body':'qa02-answer-text'}>{parts}</p>}{selectedNote&&<div className="qa02-cultural-tip"><strong>{selectedNote.original}</strong><p>{selectedNote.explanation}</p></div>}</>;
 }
-export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,userId}:Props&{userId?:string|number}){
+export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,userId,commentDrafts,draftScope,onCommentDraftChange}:Props&{userId?:string|number;commentDrafts:Record<string,string>;draftScope:string;onCommentDraftChange:(answerId:number,value:string)=>void}){
  const {t}=useTranslation();
  const {id}=useParams();
  const questionId=Number(id);
@@ -384,7 +385,7 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
      {state.data.answers.map(answer=>{const time=relativeTime(answer.createdAt);return <article className={`qa02-answer-card qa02-server-answer-card${role==='exchange'?' qa02-exchange-answer-card':''}${answer.isAccepted?' accepted':''}`} key={answer.id}>
       {answer.isAccepted&&<span className="qa02-accepted-label"><img src={checkIcon} alt=""/>{t('qa02.adoptedBadge')}</span>}
       <div className="qa02-answer-author qa02-server-answer-author"><span className="qa02-answer-avatar">{answer.author.name.slice(0,1)}</span><div><strong>{t(answer.author.role==='local'?'qa02.studentAuthor':'qa02.exchangeAuthor',{name:answer.author.name})}</strong><span>{t(time.key,{count:time.count})}</span></div>{canAccept&&question.acceptedAnswerId===null&&!answer.isAccepted&&<button type="button" className="qa02-adopt-button" disabled={likeBusy||Boolean(acceptOutcome&&acceptPendingId!==answer.id)} onClick={()=>{setSelectedAnswerId(answer.id);if(!acceptOutcome)setAcceptError(null)}}>{t(acceptOutcome&&acceptPendingId===answer.id?'qnaRead.accept.refresh':'qa02.adopt')}</button>}{userId!==undefined&&String(userId)===String(answer.author.id)&&!answer.isAccepted&&<Qa02ActionMenu target="answer" unavailable onEdit={()=>false} onConfirmDelete={()=>false}/>}</div>
-      <AnnotatedText content={!answersOriginal&&answer.translationStatus==='translated'&&answer.translated?answer.translated.body:answer.original.body} notes={!answersOriginal&&answer.translationStatus==='translated'&&answer.translated?answer.translated.notes:[]} kind="answer"/><div className="qa02-answer-bottom"><TranslationBadge status={answer.translationStatus}/><button type="button" className={`qa02-answer-reaction qa02-server-answer-reaction qa02-reaction-button${answer.likedByMe?' qa02-like-active':''}`} aria-pressed={answer.likedByMe} aria-label={t('qnaRead.likes.answer',{count:answer.likeCount})} disabled={likeBusy||needsLikeSync} onClick={()=>void toggleLike('answer',answer.id,answer.likedByMe)}><img src={heartIcon} alt=""/>{answer.likeCount}</button></div>
+      <AnnotatedText content={!answersOriginal&&answer.translationStatus==='translated'&&answer.translated?answer.translated.body:answer.original.body} notes={!answersOriginal&&answer.translationStatus==='translated'&&answer.translated?answer.translated.notes:[]} kind="answer"/><AnswerComments key={`${questionId}-${answer.id}-${language}`} answerId={answer.id} count={answer.commentCount} language={language} showOriginal={answersOriginal} allowLocalToggle={!state.data.answers.some(item=>item.translationStatus==='translated'&&item.translated)} source={{kind:'server',accessToken,onUnauthorized,draft:commentDrafts[`${draftScope}:${answer.id}`]??'',onDraftChange:value=>onCommentDraftChange(answer.id,value)}}><TranslationBadge status={answer.translationStatus}/><button type="button" className={`qa02-answer-reaction qa02-server-answer-reaction qa02-reaction-button${answer.likedByMe?' qa02-like-active':''}`} aria-pressed={answer.likedByMe} aria-label={t('qnaRead.likes.answer',{count:answer.likeCount})} disabled={likeBusy||needsLikeSync} onClick={()=>void toggleLike('answer',answer.id,answer.likedByMe)}><img src={heartIcon} alt=""/>{answer.likeCount}</button></AnswerComments>
       {renderLikeError('answer',answer.id)}
      </article>})}
     </section>

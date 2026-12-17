@@ -17,6 +17,7 @@ export type QuestionSummary={id:number;category:string;author:QuestionAuthor;sou
 export type TranslationNote={term:string;original:string;explanation:string;source:string};
 export type QuestionDetail=Omit<QuestionSummary,'original'|'translated'>&{original:{title:string;body:string};translated:{title:string;body:string;notes:TranslationNote[]}|null;isMine?:boolean;likedByMe:boolean};
 export type QuestionAnswer={id:number;questionId:number;author:QuestionAuthor;sourceLanguage:Language;original:{body:string};translated:{body:string;notes:TranslationNote[]}|null;translationStatus:TranslationStatus;likeCount:number;likedByMe:boolean;isAccepted:boolean;commentCount:number;createdAt:string};
+export type AnswerComment={id:number;answerId:number;author:QuestionAuthor;sourceLanguage:Language;original:{body:string};translated:{body:string}|null;translationStatus:TranslationStatus;createdAt:string};
 export type LikeState={likeCount:number;likedByMe:boolean};
 export type ServerNotification={id:number;questionId:number|null;answerId:number|null;questionTitle:string;authorName:string;authorRole:Role;isRead:boolean;createdAt:string};
 export type NotificationPage={content:ServerNotification[];page:number;size:number;totalElements:number;hasNext:boolean};
@@ -176,6 +177,20 @@ function author(value:unknown):QuestionAuthor{
  const result=record(value);
  if(!isRole(result.role))throw new ApiError('invalid_response');
  return {id:identifier(result.id),name:text(result.name),role:result.role};
+}
+function parseComment(value:unknown,answerId:number):AnswerComment{
+ const comment=record(value),original=record(comment.original),translated=comment.translated===null?null:record(comment.translated);
+ if(!isLanguage(comment.sourceLanguage)||identifier(comment.answerId)!==answerId)throw new ApiError('invalid_response');
+ return {id:identifier(comment.id),answerId,author:author(comment.author),sourceLanguage:comment.sourceLanguage,original:{body:text(original.body)},translated:translated?{body:text(translated.body)}:null,translationStatus:translationStatus(comment.translationStatus),createdAt:timestamp(comment.createdAt)};
+}
+export async function getAnswerComments(accessToken:string,answerId:number,language:Language):Promise<AnswerComment[]>{
+ const data=await requestData(`/api/answers/${answerId}/comments?${new URLSearchParams({lang:language})}`,{method:'GET'},accessToken);
+ if(!Array.isArray(data))throw new ApiError('invalid_response');
+ return data.map(value=>parseComment(value,answerId));
+}
+export async function createAnswerComment(accessToken:string,answerId:number,body:string):Promise<AnswerComment>{
+ const data=await requestJson(`/api/answers/${answerId}/comments`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({body})},accessToken);
+ return parseComment(data,answerId);
 }
 function parseAnswerPreview(value:unknown):AnswerPreview|null{
  if(value==null)return null;

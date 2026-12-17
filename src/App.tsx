@@ -10,6 +10,7 @@ import ChatbotStartPage from './ChatbotStartPage';
 import {ServerAnswerPage,ServerQuestionDetail,ServerQuestionList} from './QnaServerPages';
 import Qa01Card from './Qa01QuestionCard';
 import AnswerPreview from './AnswerPreview';
+import AnswerComments,{mockAnswerComments} from './AnswerComments';
 import GoogleIdentityButton from './GoogleIdentityButton';
 import {chatbotHistory,type ChatbotMessage} from './chatbot';
 import {libraryInformationVerification} from './libraryVerification';
@@ -42,7 +43,6 @@ import on02CheckIcon from './assets/figma/on02-check.svg';
 import on02GlobeIcon from './assets/figma/on02-globe.svg';
 import on03BackIcon from './assets/figma/on03-back.svg';
 import on03MascotWalk from './assets/figma/on03-mascot-walk.png';
-import qa02CommentIcon from './assets/figma/qa02-comment.svg';
 import qa02ShareIcon from './assets/figma/qa02-share.svg';
 import qa02ThumbIcon from './assets/figma/qa02-thumb.svg';
 import qa03SparkIcon from './assets/figma/qa03-spark.svg';
@@ -227,6 +227,7 @@ function App(){
  const [questionSubmitting,setQuestionSubmitting]=useState(false);
  const questionSubmittingRef=useRef(false);
  const [answerDrafts,setAnswerDrafts]=useState<Record<string,string>>({});
+ const [commentDrafts,setCommentDrafts]=useState<Record<string,string>>({});
  const [answerSubmitting,setAnswerSubmitting]=useState(false);
  const answerSubmittingRef=useRef(false);
  const [chatbotDraft,setChatbotDraft]=useState('');
@@ -680,10 +681,10 @@ function App(){
        <Route path="/qna/new" element={authState?.user?.role==='exchange'&&session.role==='exchange'&&questionDraftOwner?<NewQuestion key={questionDraftOwner} draft={newQuestionDraft} onDraftChange={draft=>setOwnedQuestionDraft({owner:questionDraftOwner,draft})} language={session.language} userName={identity(session)} accessToken={authState.accessToken} submitting={questionSubmitting} onUnauthorized={clearAuthAndRedirect} onCreate={submitQuestion}/>:<Navigate to="/qna" replace/>}/>
        <Route path="/qna/mock/:id/answer" element={role==='local'?<StudentAnswerPage questions={questions} onAnswer={addAnswer} language={session.language}/>:<Navigate to="/qna" replace/>}/>
        <Route path="/qna/mock/:id" element={role==='local'
-        ?<StudentQnaDetail questions={questions} isSameUser={(author,authorId)=>ownsCurrentRecord(author,authorId)} onDeleteQuestion={deleteQuestion} onDeleteAnswer={deleteAnswer}/>
+        ?<StudentQnaDetail questions={questions} language={session.language} user={identity(session)} isSameUser={(author,authorId)=>ownsCurrentRecord(author,authorId)} onDeleteQuestion={deleteQuestion} onDeleteAnswer={deleteAnswer}/>
         :<ForeignQnaDetail questions={questions} language={session.language} onAdopt={adopt} onLike={like} user={identity(session)} isSameUser={(author,_user,authorId)=>ownsCurrentRecord(author,authorId)} onDeleteQuestion={deleteQuestion} onDeleteAnswer={deleteAnswer}/>}/>
        <Route path="/qna/:id/answer" element={role==='local'&&authState?<ServerAnswerPage key={`${location.pathname}:${session.language}`} accessToken={authState.accessToken} language={session.language} onUnauthorized={clearAuthAndRedirect} drafts={answerDrafts} draftScope={sessionUserId(session)} onDraftChange={(questionId,value)=>setAnswerDrafts(previous=>({...previous,[`${sessionUserId(session)}:${questionId}`]:value}))} onSubmit={submitServerAnswer} submitting={answerSubmitting}/>:<Navigate to="/qna" replace/>}/>
-       <Route path="/qna/:id" element={authState?<ServerQuestionDetail key={`${location.pathname}:${session.language}`} accessToken={authState.accessToken} language={session.language} role={role} userId={authState.user?.id} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
+       <Route path="/qna/:id" element={authState?<ServerQuestionDetail key={`${location.pathname}:${session.language}`} accessToken={authState.accessToken} language={session.language} role={role} userId={authState.user?.id} commentDrafts={commentDrafts} draftScope={sessionUserId(session)} onCommentDraftChange={(answerId,value)=>setCommentDrafts(previous=>({...previous,[`${sessionUserId(session)}:${answerId}`]:value}))} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
        <Route path="/course/*" element={<CoursePractice basket={basket} setBasket={setBasket}/>}/>
        <Route path="/library/rules" element={<LibraryRulesPage/>}/>
        <Route path="/library/*" element={<LibraryPage/>}/>
@@ -1283,7 +1284,7 @@ function NewQuestion({draft,onDraftChange,language,userName,accessToken,submitti
   <Qa03HomeIndicator/>
  </main>;
 }
-function StudentQnaDetail({questions,isSameUser,onDeleteQuestion,onDeleteAnswer}:{questions:Question[];isSameUser:(author:string,authorId?:string)=>boolean;onDeleteQuestion:(questionId:number)=>boolean;onDeleteAnswer:(questionId:number,answerId:number)=>boolean}){
+function StudentQnaDetail({questions,language,user,isSameUser,onDeleteQuestion,onDeleteAnswer}:{questions:Question[];language:Language;user:string;isSameUser:(author:string,authorId?:string)=>boolean;onDeleteQuestion:(questionId:number)=>boolean;onDeleteAnswer:(questionId:number,answerId:number)=>boolean}){
  const {t}=useTranslation();
  const {id}=useParams();
  const navigate=useNavigate();
@@ -1291,7 +1292,6 @@ function StudentQnaDetail({questions,isSameUser,onDeleteQuestion,onDeleteAnswer}
 
  if(!question)return <main className="qa02-student-page"><div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div><div className="qa02-student-scroll"><header className="qa02-topbar"><Link to="/qna" className="qa02-back" aria-label={t('qa02.back')}><img src={on02BackIcon} alt=""/></Link><strong>{t('qa02.detailTitle')}</strong><span className="qa02-share-space"/></header><p className="qa02-not-found">{t('qa02.questionNotFound')}</p></div><div className="qa02-home-indicator" aria-hidden="true"/></main>;
 
- const comments=question.id===1?[{author:'박',name:t('qa02.studentAuthor',{name:'박OO'}),text:'저도 궁금했어요!'}]:[];
  const answers=[...question.answers].sort((a,b)=>Number(b.id===question.acceptedId)-Number(a.id===question.acceptedId));
  const hasAcceptedAnswer=question.acceptedId!==undefined;
  const canEditQuestion=isSameUser(question.author,question.authorId)&&!hasAcceptedAnswer;
@@ -1324,13 +1324,7 @@ function StudentQnaDetail({questions,isSameUser,onDeleteQuestion,onDeleteAnswer}
     <div className="qa02-reactions">
      <span className="qa02-question-meta">{question.author} · {createdAt}</span>
      <span className="qa02-reaction"><img src={qa02ThumbIcon} alt=""/>{t('qa01.card.likes',{count:question.likes})}</span>
-     <span className="qa02-reaction-gap"/>
-     <span className="qa02-reaction"><img src={qa02CommentIcon} alt=""/>{t('qa02.commentCount',{count:comments.length})}</span>
     </div>
-    {comments.map(comment=><div className="qa02-comment-card" key={comment.name}>
-     <span className="qa02-comment-avatar">{comment.author}</span>
-     <div className="qa02-comment-copy"><strong>{comment.name}</strong><p>{comment.text}</p></div>
-    </div>)}
    </section>
    <div className="qa02-section-divider"/>
    <section className="qa02-answers">
@@ -1345,7 +1339,7 @@ function StudentQnaDetail({questions,isSameUser,onDeleteQuestion,onDeleteAnswer}
        {canEditAnswer&&<Qa02ActionMenu target="answer" onEdit={()=>{navigate(`/qna/mock/${question.id}/answer/${answer.id}/edit`);return true}} onConfirmDelete={()=>onDeleteAnswer(question.id,answer.id)}/>}
       </div>
       <p className="qa02-answer-text">{answer.text}</p>
-      <div className="qa02-answer-reaction" aria-label={t('qa01.card.likes',{count:answer.likes})}><img src={qa01HeartIcon} alt=""/><span>{answer.likes}</span></div>
+      <AnswerComments key={`${question.id}-${answer.id}-${language}`} answerId={answer.id} count={0} language={language} showOriginal={false} source={{kind:'mock',user,role:'local',initial:mockAnswerComments(question.id,answer.id,language)}}><div className="qa02-answer-reaction" aria-label={t('qa01.card.likes',{count:answer.likes})}><img src={qa01HeartIcon} alt=""/><span>{answer.likes}</span></div></AnswerComments>
      </article>;
     })}
    </section>

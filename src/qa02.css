@@ -215,9 +215,7 @@ button.qa02-share:focus-visible {
   width: 100%;
   align-items: flex-start;
   gap: 10px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: #f7f7fa;
+  padding: 0;
 }
 
 .qa02-comment-avatar {
@@ -258,6 +256,101 @@ button.qa02-share:focus-visible {
   font-weight: 400;
   letter-spacing: -0.28px;
   line-height: 21px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.qa02-answer-bottom > .qa02-answer-reaction {
+  margin-left: auto;
+}
+
+.qa02-comments-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #868692;
+  font: inherit;
+  font-size: 13px;
+  line-height: 19px;
+  white-space: nowrap;
+}
+
+.qa02-comments-toggle img {
+  width: 14px;
+  height: 14px;
+}
+
+.qa02-comments-toggle.active {
+  color: #6b36e8;
+}
+
+.qa02-comments-toggle.active img {
+  filter: brightness(0) saturate(100%) invert(27%) sepia(92%) saturate(3413%) hue-rotate(252deg) brightness(94%) contrast(96%);
+}
+
+.qa02-comments {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #eeeef2;
+}
+
+.qa02-comment-status {
+  margin: 0;
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.qa02-comment-language-toggle {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #6b36e8;
+  font: inherit;
+  font-size: 12px;
+}
+
+.qa02-comment-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.qa02-comment-form input {
+  min-width: 0;
+  height: 36px;
+  flex: 1;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 100px;
+  background: #f1f1f5;
+  color: #191919;
+  font: inherit;
+  font-size: 13px;
+}
+
+.qa02-comment-form button {
+  display: flex;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #6b36e8;
+  color: #fff;
+}
+
+.qa02-comment-form button:disabled {
+  background: #d4d4dc;
 }
 
 .qa02-section-divider {
