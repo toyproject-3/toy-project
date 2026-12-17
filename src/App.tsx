@@ -17,6 +17,7 @@ import {libraryInformationVerification} from './libraryVerification';
 import {translateQuestionToKorean,type QuestionTranslationResult} from './questionTranslationService';
 import i18n from './i18n';
 import {answerCopyForLanguage,hasAnswerTranslationForLanguage,hasQuestionTranslationForLanguage,questionCopyForLanguage} from './qnaTranslations';
+import {publicAuthorName} from './qnaAuthors';
 import chatbotIcon from './assets/figma/chatbot.svg';
 import Qa02ActionMenu from './Qa02ActionMenu';
 import chevronRightIcon from './assets/figma/chevron-right.svg';
@@ -1444,7 +1445,8 @@ function Notifications({accessToken,language,role,onUnauthorized}:{accessToken:s
    {state.status==='loading'?<p className="hm02-status" role="status">{t('notifications.loading')}</p>:state.status==='error'?<p className="hm02-status" role="alert">{t('notifications.loadError')} <button type="button" onClick={()=>setReload(value=>value+1)}>{t('notifications.retry')}</button></p>:groups.length>0?<div className="hm02-groups">{groups.map(group=><section className="hm02-group" key={group.key}>
     <h2>{t(`notifications.${group.key}`)}</h2>
     <div>{group.items.map(notification=>{
-     const authorLabel=notification.authorRole==='local'?t('qa02.studentAuthor',{name:notification.authorName}):`${t('myPage.roles.exchange')} ${notification.authorName}`;
+     const authorName=publicAuthorName({name:notification.authorName,role:notification.authorRole});
+     const authorLabel=notification.authorRole==='local'?t('qa02.studentAuthor',{name:authorName}):`${t('myPage.roles.exchange')} ${authorName}`;
      const time=getNotificationRelativeTime(notification.createdAt);
      return <button type="button" className="hm02-row" key={notification.id} disabled={readBusy} onClick={()=>void openNotification(notification)}>
       <span className="hm02-avatar" aria-hidden="true">{notification.authorName.trim().slice(0,1)||'?'}</span>
