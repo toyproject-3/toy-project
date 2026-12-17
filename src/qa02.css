@@ -242,6 +242,7 @@ button.qa02-share:focus-visible {
 }
 
 .qa02-comment-copy strong {
+  overflow-wrap: anywhere;
   color: #5e5e68;
   font-size: 12px;
   font-weight: 500;

@@ -138,6 +138,11 @@
     "viewLibraryRules": "도서관 이용 규칙 보기",
     "unanswerable": "이 질문은 아직 답하기 어려워요. QnA에 물어보면 재학생이 답해줘요",
     "askInQna": "QnA에 질문하기",
+    "unanswerableLocal": "이 질문은 아직 답하기 어려워요. QnA에서 관련 질문을 찾아보세요.",
+    "browseQna": "QnA에서 질문 찾아보기",
+    "draftConflict": "작성 중인 질문이 있어요. 기존 초안을 유지할까요, 챗봇 질문으로 교체할까요?",
+    "keepDraft": "기존 초안 유지",
+    "replaceDraft": "챗봇 질문으로 교체",
     "responseError": "답변을 불러오지 못했어요. 잠시 후 다시 시도해주세요",
     "retry": "다시 시도"
   },
@@ -669,7 +674,9 @@
       "notFound": "답변을 찾을 수 없어요.",
       "generic": "댓글을 처리하지 못했어요. 다시 시도해 주세요.",
       "refresh": "등록된 댓글을 확인하지 못했어요. 다시 조회해 주세요.",
-      "unknown": "등록 여부를 확인하지 못했어요. 댓글 목록을 확인한 후 다시 시도해 주세요."
+      "postedRefresh": "댓글은 등록됐지만 목록을 확인하지 못했어요. 목록을 다시 조회해 주세요.",
+      "unknown": "등록 여부를 확인하지 못했어요. 목록을 확인한 후 새 댓글을 작성하면 기존 입력 내용은 지워집니다.",
+      "startNew": "목록 확인 후 새 댓글 작성"
     },
     "adopt": "채택",
     "adoptedBadge": "채택된 답변",
@@ -736,6 +743,7 @@
     "titleCount": "{{count}} / 최대 {{max}}자",
     "bodyCount": "{{count}} / 최소 {{min}}자",
     "bodyCountWithMax": "{{count}} / 최소 {{min}}자, 최대 {{max}}자",
+    "bodyTooLong": "본문이 {{max}}자를 초과해요. 등록하려면 내용을 줄여 주세요.",
     "languageNotice": "모국어로 편하게 쓰면 한국어로 번역돼요",
     "editTranslationNotice": "수정한 원문이 저장되며 기존 번역 대신 표시돼요.",
     "previewButton": "번역 미리보기",

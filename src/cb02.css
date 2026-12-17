@@ -99,6 +99,21 @@
   flex: 0 0 14px;
 }
 
+.cb02-draft-choice,
+.cb02-draft-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.cb02-draft-choice {
+  width: 100%;
+  flex-direction: column;
+}
+
+.cb02-draft-actions {
+  flex-wrap: wrap;
+}
+
 .cb01-input:disabled,
 .cb01-send:disabled {
   cursor: wait;

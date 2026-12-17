@@ -138,6 +138,11 @@
     "viewLibraryRules": "查看图书馆使用规则",
     "unanswerable": "这个问题暂时还难以回答。在问答区提问后，会有在校生为你解答。",
     "askInQna": "在问答区提问",
+    "unanswerableLocal": "这个问题暂时还难以回答，请在问答区查找相关问题。",
+    "browseQna": "在问答区查找问题",
+    "draftConflict": "你已有问题草稿。要保留现有草稿，还是替换为聊天问题？",
+    "keepDraft": "保留现有草稿",
+    "replaceDraft": "使用聊天问题",
     "responseError": "无法加载回答。请稍后重试。",
     "retry": "重试"
   },
@@ -669,7 +674,9 @@
       "notFound": "找不到此回答。",
       "generic": "无法处理评论，请重试。",
       "refresh": "无法确认已发布的评论，请刷新列表。",
-      "unknown": "无法确认评论是否已发布，请先检查列表再重试。"
+      "postedRefresh": "评论已发布，但无法确认列表。请重新加载列表。",
+      "unknown": "无法确认评论是否已发布。请检查列表；开始新评论将清除当前草稿。",
+      "startNew": "已检查列表，撰写新评论"
     },
     "adopt": "采纳",
     "adoptedBadge": "已采纳回答",
@@ -736,6 +743,7 @@
     "titleCount": "{{count}} / 最多 {{max}} 字",
     "bodyCount": "{{count}} / 至少 {{min}} 字",
     "bodyCountWithMax": "{{count}} / 最少 {{min}} 字，最多 {{max}} 字",
+    "bodyTooLong": "正文超过 {{max}} 字。发布前请缩短内容。",
     "languageNotice": "请用母语轻松提问，我们会翻译成韩语。",
     "editTranslationNotice": "保存修改后的原文，并以原文替代旧译文显示。",
     "previewButton": "预览翻译",

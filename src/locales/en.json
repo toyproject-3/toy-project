@@ -138,6 +138,11 @@
     "viewLibraryRules": "View library rules",
     "unanswerable": "I can't answer this question yet. Ask on Q&A and a current student will help.",
     "askInQna": "Ask on Q&A",
+    "unanswerableLocal": "I can't answer this question yet. Browse Q&A for related questions.",
+    "browseQna": "Browse questions on Q&A",
+    "draftConflict": "You already have a question draft. Keep it or replace it with your chatbot question?",
+    "keepDraft": "Keep existing draft",
+    "replaceDraft": "Use chatbot question",
     "responseError": "Couldn't load the answer. Please try again in a moment.",
     "retry": "Try again"
   },
@@ -673,7 +678,9 @@
       "notFound": "This answer could not be found.",
       "generic": "Could not process comments. Please try again.",
       "refresh": "Could not confirm the posted comment. Refresh the list.",
-      "unknown": "Could not confirm whether your comment was posted. Check the list before trying again."
+      "postedRefresh": "Your comment was posted, but the list could not be confirmed. Refresh the list.",
+      "unknown": "Could not confirm whether your comment was posted. Check the list; starting a new comment clears this draft.",
+      "startNew": "I checked the list; write a new comment"
     },
     "adopt": "Accept",
     "adoptedBadge": "Accepted answer",
@@ -740,6 +747,7 @@
     "titleCount": "{{count}} / {{max}} characters max",
     "bodyCount": "{{count}} / {{min}} characters minimum",
     "bodyCountWithMax": "{{count}} / {{min}} minimum, {{max}} maximum",
+    "bodyTooLong": "The body exceeds {{max}} characters. Shorten it before posting.",
     "languageNotice": "Write in your native language; we'll translate it into Korean.",
     "editTranslationNotice": "The edited original will be saved and shown instead of the previous translation.",
     "previewButton": "Preview translation",

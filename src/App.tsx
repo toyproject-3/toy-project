@@ -10,7 +10,7 @@ import ChatbotStartPage from './ChatbotStartPage';
 import {ServerAnswerPage,ServerQuestionDetail,ServerQuestionList} from './QnaServerPages';
 import Qa01Card from './Qa01QuestionCard';
 import AnswerPreview from './AnswerPreview';
-import AnswerComments,{mockAnswerComments} from './AnswerComments';
+import AnswerComments,{mockAnswerComments,type ServerCommentState} from './AnswerComments';
 import GoogleIdentityButton from './GoogleIdentityButton';
 import {chatbotHistory,type ChatbotMessage} from './chatbot';
 import {libraryInformationVerification} from './libraryVerification';
@@ -108,7 +108,7 @@ import './bottomNav.css';
 type Session={language:Language;role:Role;name:string;email?:string;userId:string;authSource:'mock'|'dev'|'google'};
 type AuthState=StoredAuthSession&{user:ApiUser|null};
 type QuestionDraft=Pick<Question,'category'|'title'|'body'>;
-type OwnedQuestionDraft={owner:string;draft:QuestionDraft};
+type OwnedQuestionDraft={owner:string;recoverable:boolean;draft:QuestionDraft};
 const emptyQuestionDraft=():QuestionDraft=>({category:'학사',title:'',body:''});
 type AnswerNotification={id:string;questionId:number;answerId:number;recipientId:string;authorId:string;authorName:string;authorRole:Role;createdAt:string;isRead:boolean};
 const QUESTIONS_STORAGE_KEY='sungshin-guide-mock-questions';
@@ -223,11 +223,13 @@ function App(){
  const [deleteNotice,setDeleteNotice]=useState<{target:'question'|'answer';id:number}|null>(null);
  const [ownedQuestionDraft,setOwnedQuestionDraft]=useState<OwnedQuestionDraft|null>(null);
  const questionDraftOwner=authState?.user?JSON.stringify([authState.source,authState.user.id===undefined?`token:${authState.accessToken}`:`id:${authState.user.id}`]):null;
+ const questionDraftUserId=authState?.user?.id;
+ const questionDraftRecoverable=typeof questionDraftUserId==='string'?Boolean(questionDraftUserId.trim()):typeof questionDraftUserId==='number'&&Number.isSafeInteger(questionDraftUserId)&&questionDraftUserId>0;
  const newQuestionDraft=ownedQuestionDraft?.owner===questionDraftOwner?ownedQuestionDraft.draft:emptyQuestionDraft();
  const [questionSubmitting,setQuestionSubmitting]=useState(false);
  const questionSubmittingRef=useRef(false);
  const [answerDrafts,setAnswerDrafts]=useState<Record<string,string>>({});
- const [commentDrafts,setCommentDrafts]=useState<Record<string,string>>({});
+ const [commentDrafts,setCommentDrafts]=useState<Record<string,ServerCommentState>>({});
  const [answerSubmitting,setAnswerSubmitting]=useState(false);
  const answerSubmittingRef=useRef(false);
  const [chatbotDraft,setChatbotDraft]=useState('');
@@ -250,7 +252,7 @@ function App(){
  useEffect(()=>{localStorage.setItem(QUESTIONS_STORAGE_KEY,JSON.stringify(questions))},[questions]);
  useEffect(()=>{localStorage.setItem(NOTIFICATIONS_STORAGE_KEY,JSON.stringify(notifications))},[notifications]);
  useEffect(()=>{
-  setOwnedQuestionDraft(current=>current&&current.owner!==questionDraftOwner?null:current);
+  if(questionDraftOwner!==null)setOwnedQuestionDraft(current=>current&&current.owner!==questionDraftOwner?null:current);
  },[questionDraftOwner]);
  useEffect(()=>{
   if(!deleteNotice)return;
@@ -262,7 +264,7 @@ function App(){
   languageSavingRef.current=false;
   setLanguageSaving(false);
   setLanguageError(null);
-  setOwnedQuestionDraft(null);
+  setOwnedQuestionDraft(current=>reason==='unauthorized'&&current?.recoverable?current:null);
   if(reason==='logout')setAnswerDrafts({});
   chatbotSessionRef.current++;
   chatbotSendingRef.current=false;
@@ -647,14 +649,16 @@ function App(){
   if(questionIndex<0)return;
   await requestChatbotReply(failedMessage.requestText,chatbotLanguage,authState.accessToken,failedMessage.requestMessageId,chatbotHistory(chatbotMessages.slice(0,questionIndex)),messageId);
  };
- const askQuestionInQna=(question:string)=>{
-  if(session?.role==='exchange'&&authState?.user?.role==='exchange'&&questionDraftOwner&&question.length<=80){
-   setOwnedQuestionDraft(previous=>{
-    const draft=previous?.owner===questionDraftOwner?previous.draft:emptyQuestionDraft();
-    return {owner:questionDraftOwner,draft:!draft.title.trim()&&!draft.body.trim()?{...draft,title:question}:draft};
-   });
+ const askQuestionInQna=(question:string,choice?:'keep'|'replace'):boolean=>{
+  if(session?.role!=='exchange'||authState?.user?.role!=='exchange'||!questionDraftOwner){
+   navigate('/qna');
+   return false;
   }
+  const draft=ownedQuestionDraft?.owner===questionDraftOwner?ownedQuestionDraft.draft:emptyQuestionDraft();
+  if(!choice&&(draft.title.length>0||draft.body.length>0))return true;
+  if(choice!=='keep')setOwnedQuestionDraft({owner:questionDraftOwner,recoverable:questionDraftRecoverable,draft:{...draft,title:question.length<=80?question:'',body:question}});
   navigate('/qna/new');
+  return false;
  };
  return <div className={`app-shell${homeActive?' home-shell':''}${myActive?' my-shell':''}${myActivityActive?' my02-shell':''}${myLanguageActive?' my03-shell':''}${notificationsActive?' hm02-shell':''}${libraryActive&&!libraryRulesActive&&!librarySeatGuideActive?' lb01-shell':''}${libraryRulesActive?' lb02-shell':''}${librarySeatGuideActive?' lb03-shell':''}${on01Active?' on01-shell':''}${on02Active?' on02-shell':''}${on03Active?' on03-shell':''}${qa01Active?' qa01-shell':''}${qa03Active?' qa03-shell':''}${qa02StudentActive?' qa02-student-shell':''}${qa02ExchangeActive?' qa02-exchange-shell':''}${qa04StudentActive?' qa04-student-shell':''}${chatbotActive?' cb01-shell':''}`}>
   {authRestoring
@@ -678,13 +682,13 @@ function App(){
        <Route path="/qna/search" element={authState?<ServerQuestionList key="search" search accessToken={authState.accessToken} language={session.language} role={role} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
        <Route path="/qna/mock" element={<QnaPage questions={questions} role={role} notification={activeNotification} onNotificationRead={markNotificationRead}/>}/>
        <Route path="/qna/mock/search" element={<SearchPage questions={questions} role={role}/>}/>
-       <Route path="/qna/new" element={authState?.user?.role==='exchange'&&session.role==='exchange'&&questionDraftOwner?<NewQuestion key={questionDraftOwner} draft={newQuestionDraft} onDraftChange={draft=>setOwnedQuestionDraft({owner:questionDraftOwner,draft})} language={session.language} userName={identity(session)} accessToken={authState.accessToken} submitting={questionSubmitting} onUnauthorized={clearAuthAndRedirect} onCreate={submitQuestion}/>:<Navigate to="/qna" replace/>}/>
+       <Route path="/qna/new" element={authState?.user?.role==='exchange'&&session.role==='exchange'&&questionDraftOwner?<NewQuestion key={questionDraftOwner} draft={newQuestionDraft} onDraftChange={draft=>setOwnedQuestionDraft({owner:questionDraftOwner,recoverable:questionDraftRecoverable,draft})} language={session.language} userName={identity(session)} accessToken={authState.accessToken} submitting={questionSubmitting} onUnauthorized={clearAuthAndRedirect} onCreate={submitQuestion}/>:<Navigate to="/qna" replace/>}/>
        <Route path="/qna/mock/:id/answer" element={role==='local'?<StudentAnswerPage questions={questions} onAnswer={addAnswer} language={session.language}/>:<Navigate to="/qna" replace/>}/>
        <Route path="/qna/mock/:id" element={role==='local'
         ?<StudentQnaDetail questions={questions} language={session.language} user={identity(session)} isSameUser={(author,authorId)=>ownsCurrentRecord(author,authorId)} onDeleteQuestion={deleteQuestion} onDeleteAnswer={deleteAnswer}/>
         :<ForeignQnaDetail questions={questions} language={session.language} onAdopt={adopt} onLike={like} user={identity(session)} isSameUser={(author,_user,authorId)=>ownsCurrentRecord(author,authorId)} onDeleteQuestion={deleteQuestion} onDeleteAnswer={deleteAnswer}/>}/>
        <Route path="/qna/:id/answer" element={role==='local'&&authState?<ServerAnswerPage key={`${location.pathname}:${session.language}`} accessToken={authState.accessToken} language={session.language} onUnauthorized={clearAuthAndRedirect} drafts={answerDrafts} draftScope={sessionUserId(session)} onDraftChange={(questionId,value)=>setAnswerDrafts(previous=>({...previous,[`${sessionUserId(session)}:${questionId}`]:value}))} onSubmit={submitServerAnswer} submitting={answerSubmitting}/>:<Navigate to="/qna" replace/>}/>
-       <Route path="/qna/:id" element={authState?<ServerQuestionDetail key={`${location.pathname}:${session.language}`} accessToken={authState.accessToken} language={session.language} role={role} userId={authState.user?.id} commentDrafts={commentDrafts} draftScope={sessionUserId(session)} onCommentDraftChange={(answerId,value)=>setCommentDrafts(previous=>({...previous,[`${sessionUserId(session)}:${answerId}`]:value}))} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
+       <Route path="/qna/:id" element={authState?<ServerQuestionDetail key={`${location.pathname}:${session.language}`} accessToken={authState.accessToken} language={session.language} role={role} userId={authState.user?.id} commentDrafts={commentDrafts} draftScope={sessionUserId(session)} onCommentDraftChange={(answerId,update)=>setCommentDrafts(previous=>{const key=`${sessionUserId(session)}:${answerId}`;return {...previous,[key]:update(previous[key]??{draft:'',submission:null})}})} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
        <Route path="/course/*" element={<CoursePractice basket={basket} setBasket={setBasket}/>}/>
        <Route path="/library/rules" element={<LibraryRulesPage/>}/>
        <Route path="/library/*" element={<LibraryPage/>}/>
@@ -692,7 +696,7 @@ function App(){
        <Route path="/my/language" element={<MyLanguageSettingsPage language={session.language} onLanguageChange={changeServerLanguage} saving={languageSaving} error={languageError}/>}/>
        <Route path="/my" element={authState?<MyPage session={session} accessToken={authState.accessToken} onProfile={applyServerProfile} onUnauthorized={clearAuthAndRedirect} onLogout={logout} error={authError}/>:<WelcomeRedirect to="/login"/>}/>
        <Route path="/chatbot" element={<ChatbotStartPage value={chatbotDraft} userName={identity(session)} language={chatbotLanguage} sending={chatbotSending} onSelectLanguage={setSelectedChatbotLanguage} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion}/>}/>
-       <Route path="/chatbot/conversation" element={chatbotMessages.length&&chatbotLanguage?<ChatbotConversationPage messages={chatbotMessages} value={chatbotDraft} sending={chatbotSending} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion} onRetry={retryChatbotQuestion} onAskInQna={askQuestionInQna}/>:<Navigate to="/chatbot" replace/>}/>
+       <Route path="/chatbot/conversation" element={chatbotMessages.length&&chatbotLanguage?<ChatbotConversationPage messages={chatbotMessages} role={role} value={chatbotDraft} sending={chatbotSending} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion} onRetry={retryChatbotQuestion} onAskInQna={askQuestionInQna}/>:<Navigate to="/chatbot" replace/>}/>
       </Routes>{!(qa03Active||qa02StudentActive||qa02ExchangeActive||qa04StudentActive||myActivityActive||myLanguageActive||notificationsActive||libraryRulesActive||chatbotActive)&&<BottomNav/>}</>:<WelcomeRedirect to={forceLoginRedirect?'/login':'/welcome'}/>}/>
      </Routes>
      {deleteNotice&&<p key={deleteNotice.id} className="qa02-delete-success" role="status">{t(`qa02.actions.${deleteNotice.target}DeleteSuccess`)}</p>}
@@ -1271,9 +1275,10 @@ function NewQuestion({draft,onDraftChange,language,userName,accessToken,submitti
     </section>
     <section className="qa03-field-group qa03-body-group">
      <label htmlFor="qa03-body">{t('qa03.bodyLabel')}</label>
-     <textarea id="qa03-body" className="qa03-body-input" value={draft.body} rows={2} maxLength={editQuestion?undefined:1000} placeholder={t('qa03.bodyPlaceholder',{min:30})} onChange={event=>onDraftChange({...draft,body:event.target.value})}/>
+     <textarea id="qa03-body" className="qa03-body-input" value={draft.body} rows={2} maxLength={editQuestion?undefined:Math.max(1000,draft.body.length)} aria-invalid={!editQuestion&&draft.body.length>1000} aria-describedby={!editQuestion&&draft.body.length>1000?'qa03-body-too-long':undefined} placeholder={t('qa03.bodyPlaceholder',{min:30})} onChange={event=>onDraftChange({...draft,body:event.target.value})}/>
      <div className="qa03-body-rule" aria-hidden="true"/>
      <p className="qa03-character-count">{t(editQuestion?'qa03.bodyCount':'qa03.bodyCountWithMax',{count:draft.body.length,min:30,max:1000})}</p>
+     {!editQuestion&&draft.body.length>1000&&<p id="qa03-body-too-long" className="qa03-body-error" role="alert">{t('qa03.bodyTooLong',{max:1000})}</p>}
     </section>
     <div className="qa03-language-notice"><img src={qa03SparkIcon} alt=""/><p>{t(editQuestion?'qa03.editTranslationNotice':'qa03.languageNotice')}</p></div>
    </div>

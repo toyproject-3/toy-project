@@ -205,6 +205,13 @@
   line-height: 19px;
 }
 
+.qa03-body-error {
+  margin: 0;
+  color: #d34a3d;
+  font-size: 13px;
+  line-height: 19px;
+}
+
 .qa03-language-notice {
   display: flex;
   width: 100%;

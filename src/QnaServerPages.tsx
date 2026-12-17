@@ -6,7 +6,7 @@ import type {Language,Role} from './data';
 import {AnswerEditor} from './StudentAnswerPage';
 import Qa01QuestionCard from './Qa01QuestionCard';
 import Qa02ActionMenu from './Qa02ActionMenu';
-import AnswerComments from './AnswerComments';
+import AnswerComments,{type ServerCommentState} from './AnswerComments';
 import backIcon from './assets/figma/on02-back.svg';
 import bellIcon from './assets/figma/qa01-bell.svg';
 import checkIcon from './assets/figma/qa01-check.svg';
@@ -69,7 +69,7 @@ export function ServerQuestionList({accessToken,language,role,onUnauthorized,sea
  const {t}=useTranslation();
  const navigate=useNavigate();
  const [category,setCategory]=useState('전체');
- const [answered,setAnswered]=useState(false);
+ const [hasAnswer,setHasAnswer]=useState(false);
  const [draft,setDraft]=useState('');
  const [query,setQuery]=useState('');
  const [page,setPage]=useState(0);
@@ -78,7 +78,7 @@ export function ServerQuestionList({accessToken,language,role,onUnauthorized,sea
  const retryPending=useRef(false);
  const requests=useRef(new Map<string,Promise<QuestionPage>>());
  const requestKeyRef=useRef('');
- const key=JSON.stringify([language,category,answered,query,page,search]);
+ const key=JSON.stringify([language,category,hasAnswer,query,page,search]);
  const [loadedKey,setLoadedKey]=useState('');
  useEffect(()=>{
   let active=true;
@@ -87,7 +87,7 @@ export function ServerQuestionList({accessToken,language,role,onUnauthorized,sea
   setLoadedKey(key);
   const requestKey=JSON.stringify([accessToken,key]);
   if(requestKeyRef.current!==requestKey){requests.current.clear();requestKeyRef.current=requestKey}
-  void inFlightRequest(requests.current,requestKey,()=>getQuestions(accessToken,language,{page,category:category==='전체'?undefined:category,answered,q:query||undefined})).then(data=>{
+  void inFlightRequest(requests.current,requestKey,()=>getQuestions(accessToken,language,{page,category:category==='전체'?undefined:category,hasAnswer,q:query||undefined})).then(data=>{
    if(active){retryPending.current=false;setState({status:'ready',data})}
   }).catch((error:unknown)=>{
    if(!active)return;
@@ -97,7 +97,7 @@ export function ServerQuestionList({accessToken,language,role,onUnauthorized,sea
    setState({status:'error',reason:loadError(error)});
   });
   return ()=>{active=false};
- },[accessToken,language,category,answered,query,page,search,key,onUnauthorized,retryVersion]);
+ },[accessToken,language,category,hasAnswer,query,page,search,key,onUnauthorized,retryVersion]);
  const retry=()=>{
   if(retryPending.current)return;
   retryPending.current=true;
@@ -116,9 +116,9 @@ export function ServerQuestionList({accessToken,language,role,onUnauthorized,sea
   <div className="qa01-search-row">{search?<form className="qa01-search qa01-search-form" role="search" onSubmit={event=>{event.preventDefault();setPage(0);setQuery(draft.trim())}}><input className="qa01-search-input" autoFocus value={draft} placeholder={t('qa01.search.placeholder')} aria-label={t('qa01.search.accessibilityLabel')} onChange={event=>setDraft(event.target.value)} onKeyDown={event=>{if(event.key==='Escape')navigate('/qna')}}/><button className="qa01-search-submit" type="submit" aria-label={t('qa01.search.submit')}><img src={searchIcon} alt=""/></button></form>:<Link to="/qna/search" className="qa01-search"><span>{t('qa01.search.placeholder')}</span><img src={searchIcon} alt=""/></Link>}</div>
   <section className={`qa01-list${search?' qa01-search-list':''}`}>
    {!search&&<><div className="qa01-categories" role="tablist" aria-label={t('qa01.filter.accessibilityLabel')}>{categories.map(item=><button type="button" role="tab" aria-selected={category===item.value} className={`qa01-category${category===item.value?' selected':''}`} key={item.value} onClick={()=>{setCategory(item.value);setPage(0)}}>{t(item.key)}</button>)}</div>
-    <div className="qa01-filter-row"><span className="qa01-count">{current.status==='ready'?t('qa01.filter.questionCount',{count:current.data.totalElements}):null}</span><button type="button" className="qa01-completed-filter" aria-pressed={answered} onClick={()=>{setAnswered(!answered);setPage(0)}}><span className={`qa01-checkbox${answered?' selected':''}`}><img src={checkIcon} alt=""/></span>{t('qa01.filter.answeredOnly')}</button></div></>}
+    <div className="qa01-filter-row"><span className="qa01-count">{current.status==='ready'?t('qa01.filter.questionCount',{count:current.data.totalElements}):null}</span><button type="button" className="qa01-completed-filter" aria-pressed={hasAnswer} onClick={()=>{setHasAnswer(!hasAnswer);setPage(0)}}><span className={`qa01-checkbox${hasAnswer?' selected':''}`}><img src={checkIcon} alt=""/></span>{t('qa01.filter.answeredOnly')}</button></div></>}
    {search&&!query?<p className="qa01-search-prompt">{t('qa01.search.prompt')}</p>:current.status==='loading'?<p className="qa01-empty" role="status">{t('qnaRead.loading')}</p>:current.status==='error'?<div className="qa01-empty"><span className="qa02-like-error" role="alert">{t(`qnaRead.loadErrors.${current.reason??'generic'}`)} <button type="button" onClick={retry}>{t('qnaRead.retry')}</button></span></div>:<>{search&&<p className="qa01-search-count">{t('qa01.search.resultCount',{term:query,count:current.data.totalElements})}</p>}
-    {current.data.content.length?<div className="qa01-cards">{current.data.content.map(question=><QuestionCard key={question.id} question={question} role={role} language={language}/>)}</div>:search?<div className="qa01-search-empty"><img className="qa01-search-empty-mascot" src={sadMascot} alt=""/><h2>{t('qa01.search.noResults')}</h2><p>{t('qa01.search.noResultsDescription')}</p></div>:role==='exchange'&&category==='전체'&&!answered?<div className="qa01-empty-state"><img className="qa01-empty-mascot" src={sadMascot} alt=""/><div className="qa01-empty-spacer" aria-hidden="true"/><h2>{t('qa01.empty.title')}</h2><p>{t('qa01.empty.description')}</p></div>:<p className="qa01-empty">{t(answered?'qa01.empty.completed':'qa01.empty.category')}</p>}
+    {current.data.content.length?<div className="qa01-cards">{current.data.content.map(question=><QuestionCard key={question.id} question={question} role={role} language={language}/>)}</div>:search?<div className="qa01-search-empty"><img className="qa01-search-empty-mascot" src={sadMascot} alt=""/><h2>{t('qa01.search.noResults')}</h2><p>{t('qa01.search.noResultsDescription')}</p></div>:role==='exchange'&&category==='전체'&&!hasAnswer?<div className="qa01-empty-state"><img className="qa01-empty-mascot" src={sadMascot} alt=""/><div className="qa01-empty-spacer" aria-hidden="true"/><h2>{t('qa01.empty.title')}</h2><p>{t('qa01.empty.description')}</p></div>:<p className="qa01-empty">{t(hasAnswer?'qa01.empty.completed':'qa01.empty.category')}</p>}
     {(page>0||current.data.hasNext)&&<div className="qna-pagination"><button type="button" disabled={page===0} onClick={()=>setPage(value=>value-1)}>{t('qnaRead.previous')}</button><span>{page+1}</span><button type="button" disabled={!current.data.hasNext} onClick={()=>setPage(value=>value+1)}>{t('qnaRead.next')}</button></div>}
    </>}
   </section>
@@ -145,7 +145,7 @@ function AnnotatedText({content,notes,kind}:{content:string;notes:TranslationNot
  const selectedNote:TranslationNote|undefined=selected===null?undefined:notes[Number(selected)];
  return <>{kind==='title'?<h1><span>Q.</span> {parts}</h1>:<p className={kind==='question'?'qa02-question-body':'qa02-answer-text'}>{parts}</p>}{selectedNote&&<div className="qa02-cultural-tip"><strong>{selectedNote.original}</strong><p>{selectedNote.explanation}</p></div>}</>;
 }
-export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,userId,commentDrafts,draftScope,onCommentDraftChange}:Props&{userId?:string|number;commentDrafts:Record<string,string>;draftScope:string;onCommentDraftChange:(answerId:number,value:string)=>void}){
+export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,userId,commentDrafts,draftScope,onCommentDraftChange}:Props&{userId?:string|number;commentDrafts:Record<string,ServerCommentState>;draftScope:string;onCommentDraftChange:(answerId:number,update:(state:ServerCommentState)=>ServerCommentState)=>void}){
  const {t}=useTranslation();
  const {id}=useParams();
  const questionId=Number(id);
@@ -385,7 +385,7 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
      {state.data.answers.map(answer=>{const time=relativeTime(answer.createdAt);return <article className={`qa02-answer-card qa02-server-answer-card${role==='exchange'?' qa02-exchange-answer-card':''}${answer.isAccepted?' accepted':''}`} key={answer.id}>
       {answer.isAccepted&&<span className="qa02-accepted-label"><img src={checkIcon} alt=""/>{t('qa02.adoptedBadge')}</span>}
       <div className="qa02-answer-author qa02-server-answer-author"><span className="qa02-answer-avatar">{answer.author.name.slice(0,1)}</span><div><strong>{t(answer.author.role==='local'?'qa02.studentAuthor':'qa02.exchangeAuthor',{name:answer.author.name})}</strong><span>{t(time.key,{count:time.count})}</span></div>{canAccept&&question.acceptedAnswerId===null&&!answer.isAccepted&&<button type="button" className="qa02-adopt-button" disabled={likeBusy||Boolean(acceptOutcome&&acceptPendingId!==answer.id)} onClick={()=>{setSelectedAnswerId(answer.id);if(!acceptOutcome)setAcceptError(null)}}>{t(acceptOutcome&&acceptPendingId===answer.id?'qnaRead.accept.refresh':'qa02.adopt')}</button>}{userId!==undefined&&String(userId)===String(answer.author.id)&&!answer.isAccepted&&<Qa02ActionMenu target="answer" unavailable onEdit={()=>false} onConfirmDelete={()=>false}/>}</div>
-      <AnnotatedText content={!answersOriginal&&answer.translationStatus==='translated'&&answer.translated?answer.translated.body:answer.original.body} notes={!answersOriginal&&answer.translationStatus==='translated'&&answer.translated?answer.translated.notes:[]} kind="answer"/><AnswerComments key={`${questionId}-${answer.id}-${language}`} answerId={answer.id} count={answer.commentCount} language={language} showOriginal={answersOriginal} allowLocalToggle={!state.data.answers.some(item=>item.translationStatus==='translated'&&item.translated)} source={{kind:'server',accessToken,onUnauthorized,draft:commentDrafts[`${draftScope}:${answer.id}`]??'',onDraftChange:value=>onCommentDraftChange(answer.id,value)}}><TranslationBadge status={answer.translationStatus}/><button type="button" className={`qa02-answer-reaction qa02-server-answer-reaction qa02-reaction-button${answer.likedByMe?' qa02-like-active':''}`} aria-pressed={answer.likedByMe} aria-label={t('qnaRead.likes.answer',{count:answer.likeCount})} disabled={likeBusy||needsLikeSync} onClick={()=>void toggleLike('answer',answer.id,answer.likedByMe)}><img src={heartIcon} alt=""/>{answer.likeCount}</button></AnswerComments>
+      <AnnotatedText content={!answersOriginal&&answer.translationStatus==='translated'&&answer.translated?answer.translated.body:answer.original.body} notes={!answersOriginal&&answer.translationStatus==='translated'&&answer.translated?answer.translated.notes:[]} kind="answer"/><AnswerComments key={`${questionId}-${answer.id}-${language}`} answerId={answer.id} count={answer.commentCount} language={language} showOriginal={answersOriginal} allowLocalToggle={!state.data.answers.some(item=>item.translationStatus==='translated'&&item.translated)} source={{kind:'server',accessToken,onUnauthorized,state:commentDrafts[`${draftScope}:${answer.id}`]??{draft:'',submission:null},onStateChange:update=>onCommentDraftChange(answer.id,update)}}><TranslationBadge status={answer.translationStatus}/><button type="button" className={`qa02-answer-reaction qa02-server-answer-reaction qa02-reaction-button${answer.likedByMe?' qa02-like-active':''}`} aria-pressed={answer.likedByMe} aria-label={t('qnaRead.likes.answer',{count:answer.likeCount})} disabled={likeBusy||needsLikeSync} onClick={()=>void toggleLike('answer',answer.id,answer.likedByMe)}><img src={heartIcon} alt=""/>{answer.likeCount}</button></AnswerComments>
       {renderLikeError('answer',answer.id)}
      </article>})}
     </section>

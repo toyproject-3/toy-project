@@ -266,10 +266,10 @@ export async function setLike(accessToken:string,target:'question'|'answer',id:n
  if(result.likedByMe!==liked)throw new ApiError('invalid_response');
  return result;
 }
-export async function getQuestions(accessToken:string,language:Language,options:{page:number;category?:string;answered?:boolean;q?:string}):Promise<QuestionPage>{
+export async function getQuestions(accessToken:string,language:Language,options:{page:number;category?:string;hasAnswer?:boolean;q?:string}):Promise<QuestionPage>{
  const params=new URLSearchParams({lang:language,page:String(options.page),size:'20'});
  if(options.category)params.set('category',options.category);
- if(options.answered)params.set('answered','true');
+ if(options.hasAnswer)params.set('hasAnswer','true');
  if(options.q)params.set('q',options.q);
  const data=await requestJson(`/api/questions?${params}`,{method:'GET'},accessToken);
  if(!Array.isArray(data.content)||typeof data.hasNext!=='boolean')throw new ApiError('invalid_response');

@@ -1,5 +1,5 @@
 import type {FormEvent} from 'react';
-import {useEffect,useRef} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
 import chatbotAvatar from './assets/figma/cb01-ai-profile.png';
@@ -8,17 +8,19 @@ import libraryArrowIcon from './assets/figma/cb02-library-arrow.svg';
 import retryIcon from './assets/figma/cb02-retry.svg';
 import sendIcon from './assets/figma/cb01-send.svg';
 import type {ChatbotMessage} from './chatbot';
+import type {Role} from './data';
 import './cb01.css';
 import './cb02.css';
 
 type Props={
  messages:ChatbotMessage[];
+ role:Role;
  value:string;
  sending:boolean;
  onChange:(value:string)=>void;
  onSubmit:(question:string)=>void;
  onRetry:(messageId:number)=>void;
- onAskInQna:(question:string)=>void;
+ onAskInQna:(question:string,choice?:'keep'|'replace')=>boolean;
 };
 
 const sourcePages:Record<string,{path:string;label:string}>={
@@ -28,11 +30,12 @@ const sourcePages:Record<string,{path:string;label:string}>={
  course_practice:{path:'/course',label:'coursePractice.header'}
 };
 
-export default function ChatbotConversationPage({messages,value,sending,onChange,onSubmit,onRetry,onAskInQna}:Props){
+export default function ChatbotConversationPage({messages,role,value,sending,onChange,onSubmit,onRetry,onAskInQna}:Props){
  const {t}=useTranslation();
  const location=useLocation();
  const navigate=useNavigate();
  const conversation=useRef<HTMLElement>(null);
+ const [draftConflict,setDraftConflict]=useState<number|null>(null);
  useEffect(()=>{
   const element=conversation.current;
   if(element)element.scrollTo({top:element.scrollHeight,behavior:'smooth'});
@@ -65,7 +68,15 @@ export default function ChatbotConversationPage({messages,value,sending,onChange
        <strong className="cb01-name">{t('chatbot.title')}</strong>
        <div className="cb02-ai-bubble">
         {message.status==='unanswerable'
-         ?<><p role="status">{t('chatbot.unanswerable')}</p><button type="button" className="cb02-library-link" disabled={sending} onClick={()=>onAskInQna(message.requestText??'')}>{t('chatbot.askInQna')}<img src={libraryArrowIcon} alt=""/></button></>
+         ?<><p role="status">{t(role==='local'?'chatbot.unanswerableLocal':'chatbot.unanswerable')}</p><button type="button" className="cb02-library-link" disabled={sending} onClick={()=>{if(onAskInQna(message.requestText??''))setDraftConflict(message.id)}}>{t(role==='local'?'chatbot.browseQna':'chatbot.askInQna')}<img src={libraryArrowIcon} alt=""/></button>
+          {draftConflict===message.id&&<div className="cb02-draft-choice" role="group" aria-label={t('chatbot.draftConflict')}>
+           <p>{t('chatbot.draftConflict')}</p>
+           <div className="cb02-draft-actions">
+            <button type="button" className="cb02-library-link" autoFocus onClick={()=>{onAskInQna(message.requestText??'','keep');setDraftConflict(null)}}>{t('chatbot.keepDraft')}</button>
+            <button type="button" className="cb02-library-link" onClick={()=>{onAskInQna(message.requestText??'','replace');setDraftConflict(null)}}>{t('chatbot.replaceDraft')}</button>
+           </div>
+          </div>}
+         </>
          :message.status==='error'
           ?<><p role="alert">{t('chatbot.responseError')}</p><button type="button" className="cb02-library-link" disabled={sending} onClick={()=>onRetry(message.id)}><img src={retryIcon} alt=""/>{t('chatbot.retry')}</button></>
           :<><p>{message.text}</p>{Boolean(message.sources?.length)&&<><strong className="cb02-source-label">{t('chatbot.sourceLabel')}</strong>{message.sources?.map((source,index)=>{

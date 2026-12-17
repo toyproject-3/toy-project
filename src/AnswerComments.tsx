@@ -7,7 +7,8 @@ import commentIcon from './assets/figma/qa02-comment.svg';
 import sparkIcon from './assets/figma/qa01-spark.svg';
 import sendIcon from './assets/figma/qa02-send.svg';
 
-type Source={kind:'server';accessToken:string;onUnauthorized:(reason:'unauthorized')=>void;draft:string;onDraftChange:(value:string)=>void}|{kind:'mock';user:string;role:Role;initial:AnswerComment[]};
+export type ServerCommentState={draft:string;submission:{kind:'posting'}|{kind:'confirmed';id:number}|{kind:'unknown'}|null};
+type Source={kind:'server';accessToken:string;onUnauthorized:(reason:'unauthorized')=>void;state:ServerCommentState;onStateChange:(update:(state:ServerCommentState)=>ServerCommentState)=>void}|{kind:'mock';user:string;role:Role;initial:AnswerComment[]};
 type Props={answerId:number;count:number;language:Language;showOriginal:boolean;allowLocalToggle?:boolean;source:Source;children:ReactNode};
 
 export function mockAnswerComments(questionId:number,answerId:number,language:Language):AnswerComment[]{
@@ -35,19 +36,23 @@ export default function AnswerComments({answerId,count,language,showOriginal,all
  const {t}=useTranslation();
  const [open,setOpen]=useState(false);
  const [comments,setComments]=useState<AnswerComment[]|null>(source.kind==='mock'?source.initial:null);
- const [draft,setDraft]=useState(source.kind==='server'?source.draft:'');
+ const [mockDraft,setMockDraft]=useState('');
  const [loading,setLoading]=useState(false);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState<string|null>(null);
  const [revision,setRevision]=useState(0);
- const [postedId,setPostedId]=useState<number|null>(null);
- const [uncertain,setUncertain]=useState(false);
+ const [unknownChecked,setUnknownChecked]=useState(false);
  const [commentOriginal,setCommentOriginal]=useState(false);
  const busyRef=useRef(false);
  const mounted=useRef(true);
  const token=source.kind==='server'?source.accessToken:null;
  const onUnauthorized=source.kind==='server'?source.onUnauthorized:undefined;
- const onDraftChange=source.kind==='server'?source.onDraftChange:undefined;
+ const onStateChange=source.kind==='server'?source.onStateChange:undefined;
+ const draft=source.kind==='server'?source.state.draft:mockDraft;
+ const submission=source.kind==='server'?source.state.submission:null;
+ const submissionKind=submission?.kind;
+ const postedId=submission?.kind==='confirmed'?submission.id:null;
+ const syncKey=submissionKind==='unknown'?'unknown':postedId!==null?`confirmed:${postedId}`:'';
  useEffect(()=>{mounted.current=true;return ()=>{mounted.current=false}},[]);
  useEffect(()=>{
   if(!open||!token)return;
@@ -59,9 +64,10 @@ export default function AnswerComments({answerId,count,language,showOriginal,all
    if(!active)return;
    setComments(result);
    if(postedId!==null){
-    if(result.some(comment=>comment.id===postedId)){setDraft('');onDraftChange?.('');setPostedId(null)}
+    if(result.some(comment=>comment.id===postedId))onStateChange?.(current=>current.submission?.kind==='confirmed'&&current.submission.id===postedId?{...current,submission:null}:current);
     else setError('refresh');
    }
+   if(submissionKind==='unknown')setUnknownChecked(true);
    if(result.some(comment=>comment.translationStatus==='pending'&&comment.sourceLanguage!==language))timer=setTimeout(()=>setRevision(value=>value+1),3000);
   }).catch((failure:unknown)=>{
    if(!active)return;
@@ -70,31 +76,37 @@ export default function AnswerComments({answerId,count,language,showOriginal,all
    setError(errorKey(failure));
   }).finally(()=>{if(active)setLoading(false)});
   return ()=>{active=false;if(timer)clearTimeout(timer)};
- },[open,token,answerId,language,revision,postedId,onUnauthorized]);
+ },[open,token,answerId,language,revision,syncKey,onUnauthorized]);
  const submit=async(event:FormEvent<HTMLFormElement>)=>{
   event.preventDefault();
   const body=draft.trim();
-  if(!body||busyRef.current||loading||postedId!==null||uncertain)return;
+  if(!body||busyRef.current||loading||submission)return;
   if(source.kind==='mock'){
    setComments(current=>[...(current??[]),{id:Date.now(),answerId,author:{id:1,name:source.user,role:source.role},sourceLanguage:language,original:{body},translated:null,translationStatus:'same-language',createdAt:new Date().toISOString()}]);
-   setDraft('');
+   setMockDraft('');
    return;
   }
   busyRef.current=true;
   setBusy(true);
   setError(null);
+  setUnknownChecked(false);
+  source.onStateChange(current=>({...current,submission:{kind:'posting'}}));
   try{
    const created=await createAnswerComment(source.accessToken,answerId,body);
-   if(!mounted.current)return;
-   setPostedId(created.id);
+   source.onStateChange(current=>current.submission?.kind==='posting'?{draft:'',submission:{kind:'confirmed',id:created.id}}:current);
   }catch(failure){
-   if(!mounted.current)return;
-   if(failure instanceof ApiError&&failure.code==='unauthorized'){source.onUnauthorized('unauthorized');return}
+   if(failure instanceof ApiError&&failure.code==='unauthorized'){
+    source.onStateChange(current=>current.submission?.kind==='posting'?{...current,submission:null}:current);
+    if(mounted.current)source.onUnauthorized('unauthorized');
+    return;
+   }
    console.error('Unable to post answer comment.',failure);
    if(!(failure instanceof ApiError)||failure.code==='network'||failure.code==='invalid_response'||(failure.status!==undefined&&failure.status>=500)){
-    setUncertain(true);
-    setRevision(value=>value+1);
-   }else setError(errorKey(failure));
+    source.onStateChange(current=>current.submission?.kind==='posting'?{...current,submission:{kind:'unknown'}}:current);
+   }else{
+    source.onStateChange(current=>current.submission?.kind==='posting'?{...current,submission:null}:current);
+    if(mounted.current)setError(errorKey(failure));
+   }
   }finally{
    busyRef.current=false;
    if(mounted.current)setBusy(false);
@@ -110,10 +122,10 @@ export default function AnswerComments({answerId,count,language,showOriginal,all
     const time=relativeTime(comment.createdAt);
     return <div className="qa02-comment-card" key={comment.id}><span className="qa02-comment-avatar">{comment.author.name.slice(0,1)}</span><div className="qa02-comment-copy"><strong>{comment.author.name} · {t(time.key,{count:time.count})}</strong><p>{!showOriginal&&!commentOriginal&&translated?translated.body:comment.original.body}</p>{translated?<><span className="qa02-translation-tag"><img src={sparkIcon} alt=""/>{t('qa01.card.aiTranslation')}</span>{allowLocalToggle&&<button type="button" className="qa02-comment-language-toggle" onClick={()=>setCommentOriginal(value=>!value)}>{t(commentOriginal?'qa02.translation':'qa02.original')}</button>}</>:comment.sourceLanguage!==language&&(comment.translationStatus==='pending'||comment.translationStatus==='failed')&&<span className="translation-pending-tag">{t(comment.translationStatus==='pending'?'qa01.card.translationPending':'qnaRead.translationFailed')}</span>}</div></div>;
    })}
-   {!loading&&comments?.length===0&&<p className="qa02-comment-status">{t('qa02.comments.empty')}</p>}
-   {error&&<p className="qa02-comment-status qa02-like-error" role="alert">{t(`qa02.comments.${error}`)} {source.kind==='server'&&<button type="button" onClick={()=>setRevision(value=>value+1)} disabled={loading}>{t('qnaRead.retry')}</button>}</p>}
-   {uncertain&&<p className="qa02-comment-status qa02-like-error" role="alert">{t('qa02.comments.unknown')}</p>}
-   <form className="qa02-comment-form" onSubmit={event=>void submit(event)}><input value={draft} maxLength={300} disabled={busy||postedId!==null} onChange={event=>{setDraft(event.target.value);onDraftChange?.(event.target.value);if(uncertain)setUncertain(false)}} placeholder={t('qa02.commentInput')} aria-label={t('qa02.commentInput')}/><button type="submit" aria-label={t('qa02.commentSubmit')} disabled={!draft.trim()||busy||loading||postedId!==null||uncertain}><img src={sendIcon} alt=""/></button></form>
+   {!loading&&comments?.length===0&&(!submission||(submissionKind==='unknown'&&unknownChecked&&!error))&&<p className="qa02-comment-status">{t('qa02.comments.empty')}</p>}
+   {error&&<p className="qa02-comment-status qa02-like-error" role="alert">{t(`qa02.comments.${postedId!==null?'postedRefresh':error}`)} {source.kind==='server'&&<button type="button" onClick={()=>setRevision(value=>value+1)} disabled={loading}>{t('qnaRead.retry')}</button>}</p>}
+   {submissionKind==='unknown'&&<p className="qa02-comment-status qa02-like-error" role="alert">{t('qa02.comments.unknown')} {source.kind==='server'&&unknownChecked&&!loading&&!error&&<button type="button" onClick={()=>{source.onStateChange(current=>current.submission?.kind==='unknown'?{draft:'',submission:null}:current);setUnknownChecked(false)}}>{t('qa02.comments.startNew')}</button>}</p>}
+   <form className="qa02-comment-form" onSubmit={event=>void submit(event)}><input value={draft} maxLength={300} disabled={busy||submissionKind==='posting'||submissionKind==='unknown'} onChange={event=>{const value=event.target.value;if(source.kind==='server')source.onStateChange(current=>({...current,draft:value}));else setMockDraft(value)}} placeholder={t('qa02.commentInput')} aria-label={t('qa02.commentInput')}/><button type="submit" aria-label={t('qa02.commentSubmit')} disabled={!draft.trim()||busy||loading||Boolean(submission)}><img src={sendIcon} alt=""/></button></form>
   </div>}
  </>;
 }
