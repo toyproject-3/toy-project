@@ -337,8 +337,7 @@
       "answers": "My answers"
     },
     "answeredOnly": "Show answered only",
-    "currentPageOnly": "Applies to this page only.",
-    "emptyFilteredPage": "There are no answered questions on this page.",
+    "emptyFilteredPage": "There are no answered questions.",
     "emptyPage": "There are no items on this page.",
     "accepted": "Accepted",
     "questionPrefix": "Q.",

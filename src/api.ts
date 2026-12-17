@@ -9,10 +9,11 @@ export type ChatbotHistoryMessage={role:'user'|'assistant';content:string};
 export type ChatbotLanguage='ko'|'en';
 export type ChatbotSource={type:string;page:string};
 export type ChatbotResponse={status:'answered'|'not_found';answer:string;sources:ChatbotSource[]};
-export type HomeQuestion={id:number;category:string;title:string;answerCount:number;createdAt:string};
+export type HomeQuestion={id:number;category:string;title:string;answerCount:number;answerPreview:AnswerPreview|null;createdAt:string};
 export type TranslationStatus='translated'|'same-language'|'pending'|'failed';
 export type QuestionAuthor={id:number;name:string;role:Role};
-export type QuestionSummary={id:number;category:string;author:QuestionAuthor;sourceLanguage:Language;original:{title:string};translated:{title:string}|null;translationStatus:TranslationStatus;likeCount:number;viewCount:number;answerCount:number;acceptedAnswerId:number|null;createdAt:string};
+export type AnswerPreview={answerId:number;accepted:boolean;sourceLanguage:Language;original:{body:string};translated:{body:string}|null;translationStatus:TranslationStatus};
+export type QuestionSummary={id:number;category:string;author:QuestionAuthor;sourceLanguage:Language;original:{title:string};translated:{title:string}|null;translationStatus:TranslationStatus;likeCount:number;viewCount:number;answerCount:number;acceptedAnswerId:number|null;answerPreview:AnswerPreview|null;createdAt:string};
 export type TranslationNote={term:string;original:string;explanation:string;source:string};
 export type QuestionDetail=Omit<QuestionSummary,'original'|'translated'>&{original:{title:string;body:string};translated:{title:string;body:string;notes:TranslationNote[]}|null;isMine?:boolean;likedByMe:boolean};
 export type QuestionAnswer={id:number;questionId:number;author:QuestionAuthor;sourceLanguage:Language;original:{body:string};translated:{body:string;notes:TranslationNote[]}|null;translationStatus:TranslationStatus;likeCount:number;likedByMe:boolean;isAccepted:boolean;commentCount:number;createdAt:string};
@@ -130,7 +131,7 @@ export async function getHomeQuestions(accessToken:string,language:Language,kind
    ||typeof item.createdAt!=='string'||!Number.isFinite(Date.parse(item.createdAt))){
    throw new ApiError('invalid_response');
   }
-  return {id:item.id,category:item.category,title:isRecord(item.translated)?String(item.translated.title):item.original.title,answerCount:item.answerCount,createdAt:item.createdAt};
+  return {id:item.id,category:item.category,title:isRecord(item.translated)?String(item.translated.title):item.original.title,answerCount:item.answerCount,answerPreview:parseAnswerPreview(item.answerPreview),createdAt:item.createdAt};
  });
 }
 
@@ -176,6 +177,12 @@ function author(value:unknown):QuestionAuthor{
  if(!isRole(result.role))throw new ApiError('invalid_response');
  return {id:identifier(result.id),name:text(result.name),role:result.role};
 }
+function parseAnswerPreview(value:unknown):AnswerPreview|null{
+ if(value==null)return null;
+ const preview=record(value),original=record(preview.original),translated=preview.translated===null?null:record(preview.translated);
+ if(!isLanguage(preview.sourceLanguage))throw new ApiError('invalid_response');
+ return {answerId:identifier(preview.answerId),accepted:boolean(preview.accepted),sourceLanguage:preview.sourceLanguage,original:{body:text(original.body)},translated:translated?{body:text(translated.body)}:null,translationStatus:translationStatus(preview.translationStatus)};
+}
 function summary(value:unknown):QuestionSummary{
  const q=record(value),original=record(q.original),translated=q.translated===null?null:record(q.translated);
  if(!isLanguage(q.sourceLanguage))throw new ApiError('invalid_response');
@@ -183,7 +190,7 @@ function summary(value:unknown):QuestionSummary{
   id:identifier(q.id),category:text(q.category),author:author(q.author),sourceLanguage:q.sourceLanguage,
   original:{title:text(original.title)},translated:translated?{title:text(translated.title)}:null,
   translationStatus:translationStatus(q.translationStatus),likeCount:count(q.likeCount),viewCount:count(q.viewCount),
-  answerCount:count(q.answerCount),acceptedAnswerId:q.acceptedAnswerId===null?null:identifier(q.acceptedAnswerId),createdAt:timestamp(q.createdAt)
+  answerCount:count(q.answerCount),acceptedAnswerId:q.acceptedAnswerId===null?null:identifier(q.acceptedAnswerId),answerPreview:parseAnswerPreview(q.answerPreview),createdAt:timestamp(q.createdAt)
  };
 }
 function parseNotification(value:unknown):ServerNotification{
@@ -253,8 +260,9 @@ export async function getQuestions(accessToken:string,language:Language,options:
  if(!Array.isArray(data.content)||typeof data.hasNext!=='boolean')throw new ApiError('invalid_response');
  return {content:data.content.map(summary),page:count(data.page),size:count(data.size),totalElements:count(data.totalElements),hasNext:data.hasNext};
 }
-export async function getMyActivity(accessToken:string,language:Language,kind:'questions'|'answers',page:number):Promise<MyActivityPage>{
+export async function getMyActivity(accessToken:string,language:Language,kind:'questions'|'answers',page:number,hasAnswer=false):Promise<MyActivityPage>{
  const params=new URLSearchParams({lang:language,page:String(page),size:'20'});
+ if(kind==='questions'&&hasAnswer)params.set('hasAnswer','true');
  const data=await requestJson(`/api/users/me/${kind}?${params}`,{method:'GET'},accessToken);
  if(!Array.isArray(data.content)||typeof data.hasNext!=='boolean'||count(data.page)!==page)throw new ApiError('invalid_response');
  const content=data.content.map((value:unknown):MyActivityEntry=>{

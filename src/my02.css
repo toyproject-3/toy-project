@@ -120,13 +120,6 @@
   align-items: center;
 }
 
-.my02-filter-note {
-  margin: -4px 0 12px;
-  color: #868692;
-  font-size: 12px;
-  line-height: 18px;
-}
-
 .my02-list {
   display: flex;
   flex-direction: column;

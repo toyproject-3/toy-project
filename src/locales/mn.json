@@ -337,8 +337,7 @@
       "answers": "Миний хариулт"
     },
     "answeredOnly": "Зөвхөн хариулттайг харуулах",
-    "currentPageOnly": "Зөвхөн энэ хуудсанд хэрэгжинэ.",
-    "emptyFilteredPage": "Энэ хуудсанд хариулттай асуулт алга.",
+    "emptyFilteredPage": "Хариулттай асуулт алга.",
     "emptyPage": "Энэ хуудсанд харуулах зүйл алга.",
     "accepted": "Зөвшөөрсөн",
     "questionPrefix": "Q.",

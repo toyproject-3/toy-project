@@ -9,6 +9,7 @@ import ChatbotConversationPage from './ChatbotConversationPage';
 import ChatbotStartPage from './ChatbotStartPage';
 import {ServerAnswerPage,ServerQuestionDetail,ServerQuestionList} from './QnaServerPages';
 import Qa01Card from './Qa01QuestionCard';
+import AnswerPreview from './AnswerPreview';
 import GoogleIdentityButton from './GoogleIdentityButton';
 import {chatbotHistory,type ChatbotMessage} from './chatbot';
 import {libraryInformationVerification} from './libraryVerification';
@@ -864,28 +865,28 @@ function HomePage({accessToken,language,onUnauthorized}:{accessToken?:string;lan
    </Link>
    <section className="home-section">
     <Link to="/qna" className="home-section-title"><h2>{t('home.waitingTitle')}</h2><img src={chevronSectionIcon} alt=""/></Link>
-    <div className="home-waiting-panel"><span className="home-panel-label">{t('home.recentQuestions')}</span><HomeQuestionList state={waiting} emptyKey="home.noQuestions"/></div>
+    <div className="home-waiting-panel"><span className="home-panel-label">{t('home.recentQuestions')}</span><HomeQuestionList state={waiting} language={language} emptyKey="home.noQuestions"/></div>
    </section>
    <section className="home-section home-popular">
     <div className="home-popular-heading"><h2>{t('home.popularTitle')}</h2><p>{t('home.popularDescription')}</p></div>
-    <div className="home-popular-list"><HomeQuestionList state={popular} emptyKey="home.noPopularQuestions"/></div>
+    <div className="home-popular-list"><HomeQuestionList state={popular} language={language} emptyKey="home.noPopularQuestions"/></div>
    </section>
   </div>
   <Link to="/chatbot" className="home-ai-button"><img src={chatbotIcon} alt=""/>{t('home.aiAsk')}</Link>
  </main>;
 }
-function HomeQuestionList({state,emptyKey}:{state:HomeListState;emptyKey:string}){
+function HomeQuestionList({state,language,emptyKey}:{state:HomeListState;language:Language;emptyKey:string}){
  const {t}=useTranslation();
  if(state.status==='loading')return <p className="home-empty" role="status">{t('home.loadingQuestions')}</p>;
  if(state.status==='error')return <p className="home-empty" role="alert">{t('home.questionsError')}</p>;
- return state.questions.length?state.questions.map(q=><HomeQuestionCard key={q.id} q={q}/>):<p className="home-empty">{t(emptyKey)}</p>;
+ return state.questions.length?state.questions.map(q=><HomeQuestionCard key={q.id} q={q} language={language}/>):<p className="home-empty">{t(emptyKey)}</p>;
 }
-function HomeQuestionCard({q}:{q:HomeQuestion}){
+function HomeQuestionCard({q,language}:{q:HomeQuestion;language:Language}){
  const {t}=useTranslation();
  const categoryKeys:Record<string,string>={'학사':'qa01.categories.academic','생활':'qa01.categories.life','수강신청':'qa01.categories.courseRegistration'};
  const category=categoryKeys[q.category]?t(categoryKeys[q.category]):q.category;
  const time=getNotificationRelativeTime(q.createdAt);
- return <Link to={`/qna/${q.id}`} className="home-question-card"><strong>{q.title}</strong><span>{category} · {t(time.key,{count:time.count})} · {t('home.repliesCount',{count:q.answerCount})}</span></Link>;
+ return <Link to={`/qna/${q.id}`} className="home-question-card"><strong>{q.title}</strong><AnswerPreview preview={q.answerPreview} language={language}/><span>{category} · {t(time.key,{count:time.count})} · {t('home.repliesCount',{count:q.answerCount})}</span></Link>;
 }
 function SearchPage({questions,role}:{questions:Question[];role:Role}){
  const {t}=useTranslation();
@@ -2224,14 +2225,14 @@ function LibrarySeatGuidePage(){
  </main>;
 }
 type MyLoadState<T>={status:'loading';key:string}|{status:'error';key:string}|{status:'ready';key:string;data:T};
-function useMyActivity(accessToken:string,language:Language,kind:'questions'|'answers',page:number,onUnauthorized:(reason:'unauthorized')=>void){
+function useMyActivity(accessToken:string,language:Language,kind:'questions'|'answers',page:number,onUnauthorized:(reason:'unauthorized')=>void,hasAnswer=false){
  const [revision,setRevision]=useState(0);
- const key=JSON.stringify([accessToken,language,kind,page,revision]);
+ const key=JSON.stringify([accessToken,language,kind,page,hasAnswer,revision]);
  const [state,setState]=useState<MyLoadState<MyActivityResult>>({status:'loading',key});
  useEffect(()=>{
   let active=true;
   setState({status:'loading',key});
-  void getMyActivity(accessToken,language,kind,page).then(data=>{
+  void getMyActivity(accessToken,language,kind,page,hasAnswer).then(data=>{
    if(active)setState({status:'ready',key,data});
   }).catch((error:unknown)=>{
    if(!active)return;
@@ -2240,7 +2241,7 @@ function useMyActivity(accessToken:string,language:Language,kind:'questions'|'an
    setState({status:'error',key});
   });
   return ()=>{active=false};
- },[accessToken,language,kind,page,key,onUnauthorized]);
+ },[accessToken,language,kind,page,hasAnswer,key,onUnauthorized]);
  return {state:state.key===key?state:{status:'loading',key} as const,retry:()=>setRevision(value=>value+1)};
 }
 function MyPage({session,accessToken,onProfile,onUnauthorized,onLogout,error}:{session:Session;accessToken:string;onProfile:(user:ApiUser)=>void;onUnauthorized:(reason:'unauthorized')=>void;onLogout:()=>void;error:ApiErrorCode|null}){
@@ -2363,15 +2364,15 @@ function MyActivityPage({session,accessToken,onUnauthorized}:{session:Session;ac
  const [answeredOnly,setAnsweredOnly]=useState(false);
  const [questionPage,setQuestionPage]=useState(0);
  const [answerPage,setAnswerPage]=useState(0);
- const questions=useMyActivity(accessToken,session.language,'questions',questionPage,onUnauthorized);
+ const questions=useMyActivity(accessToken,session.language,'questions',questionPage,onUnauthorized,answeredOnly);
  const answers=useMyActivity(accessToken,session.language,'answers',answerPage,onUnauthorized);
  const active=activeTab==='questions'?questions:answers;
  const activePage=activeTab==='questions'?questionPage:answerPage;
  const setPage=activeTab==='questions'?setQuestionPage:setAnswerPage;
  const data=active.state.status==='ready'?active.state.data:null;
- const visibleItems=data?(activeTab==='questions'&&answeredOnly?data.content.filter(entry=>entry.question.answerCount>0):data.content):[];
- const showFilter=activeTab==='questions'&&data!==null&&data.totalElements>0;
- const filterEmpty=answeredOnly&&data!==null&&data.content.length>0&&visibleItems.length===0;
+ const visibleItems=data?.content??[];
+ const showFilter=activeTab==='questions';
+ const filterEmpty=activeTab==='questions'&&answeredOnly&&data!==null&&data.totalElements===0;
 
  return <main className="my02-page">
   <Qa03StatusBar/>
@@ -2382,12 +2383,11 @@ function MyActivityPage({session,accessToken,onUnauthorized}:{session:Session;ac
     <span className="my02-header-placeholder" aria-hidden="true"/>
    </header>
    <div className="my02-tabs" role="tablist" aria-label={t('myActivity.title')}>
-    {(['questions','answers'] as const).map(tab=>{const state=tab==='questions'?questions.state:answers.state;return <button type="button" role="tab" aria-selected={activeTab===tab} className={`my02-tab${activeTab===tab?' active':''}`} key={tab} onClick={()=>{setActiveTab(tab);setAnsweredOnly(false)}}><span>{t(`myActivity.tabs.${tab}`)}</span>{state.status==='ready'&&<strong>{state.data.totalElements}</strong>}</button>})}
+    {(['questions','answers'] as const).map(tab=>{const state=tab==='questions'?questions.state:answers.state;return <button type="button" role="tab" aria-selected={activeTab===tab} className={`my02-tab${activeTab===tab?' active':''}`} key={tab} onClick={()=>setActiveTab(tab)}><span>{t(`myActivity.tabs.${tab}`)}</span>{state.status==='ready'&&<strong>{state.data.totalElements}</strong>}</button>})}
    </div>
-   {showFilter&&<div className="my02-filter"><button type="button" className="qa01-completed-filter" aria-pressed={answeredOnly} onClick={()=>setAnsweredOnly(value=>!value)}><span className={`qa01-checkbox${answeredOnly?' selected':''}`}><img src={qa01CheckIcon} alt=""/></span><span>{t('myActivity.answeredOnly')}</span></button></div>}
-   {showFilter&&answeredOnly&&<p className="my02-filter-note">{t('myActivity.currentPageOnly')}</p>}
+   {showFilter&&<div className="my02-filter"><button type="button" className="qa01-completed-filter" aria-pressed={answeredOnly} onClick={()=>{setQuestionPage(0);setAnsweredOnly(value=>!value)}}><span className={`qa01-checkbox${answeredOnly?' selected':''}`}><img src={qa01CheckIcon} alt=""/></span><span>{t('myActivity.answeredOnly')}</span></button></div>}
    {active.state.status==='loading'?<p className="my02-filter-empty" role="status">{t('myPage.loading')}</p>:active.state.status==='error'?<p className="my02-filter-empty" role="alert">{t('myPage.activityError')} <button type="button" onClick={active.retry}>{t('myPage.retry')}</button></p>:visibleItems.length>0
-    ?<section className="my02-list">{visibleItems.map(entry=><MyActivityQuestionCard key={entry.answerId??entry.question.id} entry={entry}/>)}</section>
+    ?<section className="my02-list">{visibleItems.map(entry=><MyActivityQuestionCard key={entry.answerId??entry.question.id} entry={entry} language={session.language}/>)}</section>
     :filterEmpty
      ?<p className="my02-filter-empty">{t('myActivity.emptyFilteredPage')}</p>
      :data&&data.totalElements>0?<p className="my02-filter-empty">{t('myActivity.emptyPage')}</p>:<MyActivityEmpty tab={activeTab}/>}
@@ -2396,7 +2396,7 @@ function MyActivityPage({session,accessToken,onUnauthorized}:{session:Session;ac
   <Qa03HomeIndicator/>
  </main>;
 }
-function MyActivityQuestionCard({entry}:{entry:MyActivityEntry}){
+function MyActivityQuestionCard({entry,language}:{entry:MyActivityEntry;language:Language}){
  const {t}=useTranslation();
  const question=entry.question;
  const categoryKeys:Record<string,string>={'학사':'qa01.categories.academic','생활':'qa01.categories.life','수강신청':'qa01.categories.courseRegistration'};
@@ -2407,6 +2407,7 @@ function MyActivityQuestionCard({entry}:{entry:MyActivityEntry}){
  return <Link to={`/qna/${question.id}`} className="qa01-card my02-card">
   <div className="qa01-card-tags"><span className="qa01-tag">{category}</span>{question.translationStatus==='translated'&&<span className="qa01-translation-tag"><img src={qa01SparkIcon} alt=""/><span>{t('qa01.card.aiTranslation')}</span></span>}{(question.translationStatus==='pending'||question.translationStatus==='failed')&&<span className="translation-pending-tag">{t(question.translationStatus==='pending'?'qa01.card.translationPending':'qnaRead.translationFailed')}</span>}<span className="my02-tag-spacer"/>{entry.isAccepted&&<span className="my02-accepted-tag">{t('myActivity.accepted')}</span>}</div>
   <h2 className="qa01-question-title"><span>{t('myActivity.questionPrefix')}</span> {activityTitle(entry)}</h2>
+  <AnswerPreview preview={question.answerPreview} language={language}/>
   <div className="qa01-card-info my02-card-info"><span>{category} · {createdAt} · {t('myActivity.answerCount',{count:question.answerCount})}</span></div>
  </Link>;
 }

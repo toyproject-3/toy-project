@@ -518,6 +518,15 @@
   gap: 8px;
 }
 
+.qa01-answer-preview-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.qa01-answer-preview-content .translation-pending-tag {
+  margin-top: 4px;
+}
+
 .qa01-answer-preview p {
   display: -webkit-box;
   min-width: 0;

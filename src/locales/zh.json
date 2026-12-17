@@ -337,8 +337,7 @@
       "answers": "我的回答"
     },
     "answeredOnly": "只显示已回答的问题",
-    "currentPageOnly": "仅适用于当前页。",
-    "emptyFilteredPage": "当前页没有已回答的问题。",
+    "emptyFilteredPage": "没有已回答的问题。",
     "emptyPage": "当前页没有可显示的内容。",
     "accepted": "已采纳",
     "questionPrefix": "Q.",

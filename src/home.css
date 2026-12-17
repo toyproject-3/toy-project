@@ -324,7 +324,7 @@ html:lang(zh) {
   text-overflow: ellipsis;
 }
 
-.home-question-card span {
+.home-question-card > span {
   overflow: hidden;
   color: #868692;
   font-size: 13px;
