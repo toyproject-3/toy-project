@@ -7,6 +7,7 @@ import {AnswerEditor} from './StudentAnswerPage';
 import Qa01QuestionCard from './Qa01QuestionCard';
 import Qa02ActionMenu from './Qa02ActionMenu';
 import AnswerComments,{type ServerCommentState} from './AnswerComments';
+import {publicAuthorName} from './qnaAuthors';
 import backIcon from './assets/figma/on02-back.svg';
 import bellIcon from './assets/figma/qa01-bell.svg';
 import checkIcon from './assets/figma/qa01-check.svg';
@@ -62,7 +63,7 @@ function QuestionCard({question,role,language}:{question:QuestionSummary;role:Ro
  const {t}=useTranslation();
  const time=relativeTime(question.createdAt);
  const category=categoryKey(question.category);
- return <Qa01QuestionCard to={`/qna/${question.id}`} role={role} category={category?t(category):question.category} badge={<TranslationBadge status={question.translationStatus}/>} title={question.translationStatus==='translated'&&question.translated?question.translated.title:question.original.title} preview={{kind:'server',data:question.answerPreview,language}} author={question.author.name} time={t(time.key,{count:time.count})} answerCount={question.answerCount} likeCount={question.likeCount}/>;
+ return <Qa01QuestionCard to={`/qna/${question.id}`} role={role} category={category?t(category):question.category} badge={<TranslationBadge status={question.translationStatus}/>} title={question.translationStatus==='translated'&&question.translated?question.translated.title:question.original.title} preview={{kind:'server',data:question.answerPreview,language}} author={publicAuthorName(question.author)} time={t(time.key,{count:time.count})} answerCount={question.answerCount} likeCount={question.likeCount}/>;
 }
 
 export function ServerQuestionList({accessToken,language,role,onUnauthorized,search=false}:Props&{search?:boolean}){
@@ -376,7 +377,7 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
     <section className="qa02-question">
      <div className="qa02-question-tags"><TranslationBadge status={question.translationStatus}/>{question.translationStatus==='translated'&&question.translated&&<TranslationToggle original={questionOriginal} onChange={setQuestionOriginal}/>}</div>
      <AnnotatedText content={questionCopy.title} notes={questionCopy===question.translated?question.translated.notes:[]} kind="title"/><AnnotatedText content={questionCopy.body} notes={questionCopy===question.translated?question.translated.notes:[]} kind="question"/>
-     <div className="qa02-reactions"><span className="qa02-question-meta">{question.author.name} · {t(relativeTime(question.createdAt).key,{count:relativeTime(question.createdAt).count})}</span><button type="button" className={`qa02-reaction qa02-reaction-button${question.likedByMe?' qa02-like-active':''}`} aria-pressed={question.likedByMe} aria-label={t('qnaRead.likes.question',{count:question.likeCount})} disabled={likeBusy||needsLikeSync} onClick={()=>void toggleLike('question',question.id,question.likedByMe)}><img src={thumbIcon} alt=""/>{t('qa01.card.likes',{count:question.likeCount})}</button></div>
+     <div className="qa02-reactions"><span className="qa02-question-meta">{publicAuthorName(question.author)} · {t(relativeTime(question.createdAt).key,{count:relativeTime(question.createdAt).count})}</span><button type="button" className={`qa02-reaction qa02-reaction-button${question.likedByMe?' qa02-like-active':''}`} aria-pressed={question.likedByMe} aria-label={t('qnaRead.likes.question',{count:question.likeCount})} disabled={likeBusy||needsLikeSync} onClick={()=>void toggleLike('question',question.id,question.likedByMe)}><img src={thumbIcon} alt=""/>{t('qa01.card.likes',{count:question.likeCount})}</button></div>
      {renderLikeError('question',question.id)}
     </section>
     {translationError&&<p className="qa02-not-found"><span className="qa02-like-error" role="alert">{t('qnaRead.translationRefreshError')} {t(`qnaRead.loadErrors.${translationError}`)} <button type="button" disabled={translationRefreshing||likeBusy} onClick={()=>retryDetail.current()}>{t('qnaRead.retry')}</button></span></p>}
@@ -384,7 +385,7 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
      <div className="qa02-answer-heading"><h2>{t('qa02.answerLabel')} <span>{state.data.answers.length}</span></h2>{state.data.answers.some(answer=>answer.translationStatus==='translated'&&answer.translated)&&<TranslationToggle original={answersOriginal} onChange={setAnswersOriginal}/>}</div>
      {state.data.answers.map(answer=>{const time=relativeTime(answer.createdAt);return <article className={`qa02-answer-card qa02-server-answer-card${role==='exchange'?' qa02-exchange-answer-card':''}${answer.isAccepted?' accepted':''}`} key={answer.id}>
       {answer.isAccepted&&<span className="qa02-accepted-label"><img src={checkIcon} alt=""/>{t('qa02.adoptedBadge')}</span>}
-      <div className="qa02-answer-author qa02-server-answer-author"><span className="qa02-answer-avatar">{answer.author.name.slice(0,1)}</span><div><strong>{t(answer.author.role==='local'?'qa02.studentAuthor':'qa02.exchangeAuthor',{name:answer.author.name})}</strong><span>{t(time.key,{count:time.count})}</span></div>{canAccept&&question.acceptedAnswerId===null&&!answer.isAccepted&&<button type="button" className="qa02-adopt-button" disabled={likeBusy||Boolean(acceptOutcome&&acceptPendingId!==answer.id)} onClick={()=>{setSelectedAnswerId(answer.id);if(!acceptOutcome)setAcceptError(null)}}>{t(acceptOutcome&&acceptPendingId===answer.id?'qnaRead.accept.refresh':'qa02.adopt')}</button>}{userId!==undefined&&String(userId)===String(answer.author.id)&&!answer.isAccepted&&<Qa02ActionMenu target="answer" unavailable onEdit={()=>false} onConfirmDelete={()=>false}/>}</div>
+      <div className="qa02-answer-author qa02-server-answer-author"><span className="qa02-answer-avatar">{Array.from(publicAuthorName(answer.author))[0]}</span><div><strong>{t(answer.author.role==='local'?'qa02.studentAuthor':'qa02.exchangeAuthor',{name:publicAuthorName(answer.author)})}</strong><span>{t(time.key,{count:time.count})}</span></div>{canAccept&&question.acceptedAnswerId===null&&!answer.isAccepted&&<button type="button" className="qa02-adopt-button" disabled={likeBusy||Boolean(acceptOutcome&&acceptPendingId!==answer.id)} onClick={()=>{setSelectedAnswerId(answer.id);if(!acceptOutcome)setAcceptError(null)}}>{t(acceptOutcome&&acceptPendingId===answer.id?'qnaRead.accept.refresh':'qa02.adopt')}</button>}{userId!==undefined&&String(userId)===String(answer.author.id)&&!answer.isAccepted&&<Qa02ActionMenu target="answer" unavailable onEdit={()=>false} onConfirmDelete={()=>false}/>}</div>
       <AnnotatedText content={!answersOriginal&&answer.translationStatus==='translated'&&answer.translated?answer.translated.body:answer.original.body} notes={!answersOriginal&&answer.translationStatus==='translated'&&answer.translated?answer.translated.notes:[]} kind="answer"/><AnswerComments key={`${questionId}-${answer.id}-${language}`} answerId={answer.id} count={answer.commentCount} language={language} showOriginal={answersOriginal} allowLocalToggle={!state.data.answers.some(item=>item.translationStatus==='translated'&&item.translated)} source={{kind:'server',accessToken,onUnauthorized,state:commentDrafts[`${draftScope}:${answer.id}`]??{draft:'',submission:null},onStateChange:update=>onCommentDraftChange(answer.id,update)}}><TranslationBadge status={answer.translationStatus}/><button type="button" className={`qa02-answer-reaction qa02-server-answer-reaction qa02-reaction-button${answer.likedByMe?' qa02-like-active':''}`} aria-pressed={answer.likedByMe} aria-label={t('qnaRead.likes.answer',{count:answer.likeCount})} disabled={likeBusy||needsLikeSync} onClick={()=>void toggleLike('answer',answer.id,answer.likedByMe)}><img src={heartIcon} alt=""/>{answer.likeCount}</button></AnswerComments>
       {renderLikeError('answer',answer.id)}
      </article>})}
@@ -400,7 +401,7 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
     <p className="qa02-adopt-description">{t('qa02.adoption.descriptionFirst')}<br/>{t('qa02.adoption.descriptionSecond')}</p>
     <p className="qa02-adopt-note">{t('qa02.adoption.note')}</p>
     <div className="qa02-adopt-preview">
-     <strong>{t('qa02.adoption.answerBy',{name:selectedAnswer.author.name})}</strong>
+     <strong>{t('qa02.adoption.answerBy',{name:publicAuthorName(selectedAnswer.author)})}</strong>
      <p>{!answersOriginal&&selectedAnswer.translationStatus==='translated'&&selectedAnswer.translated?selectedAnswer.translated.body:selectedAnswer.original.body}</p>
     </div>
     {acceptError&&<p className="qa02-like-error" role="alert">{t(acceptError)}</p>}
@@ -477,5 +478,5 @@ export function ServerAnswerPage({accessToken,language,onUnauthorized,drafts,dra
  const question=state.data.question;
  const copy=question.translationStatus==='translated'&&question.translated?question.translated:question.original;
  const translationStatus=question.translationStatus==='pending'||question.translationStatus==='failed'?question.translationStatus:undefined;
- return <AnswerEditor question={{author:question.author.name,title:copy.title,body:copy.body}} backTo={`/qna/${questionId}`} answer={draft} onChange={value=>onDraftChange(questionId,value)} onSubmit={()=>void submit()} language={language} server pending={submitting} translationStatus={translationStatus} error={error??undefined}/>;
+ return <AnswerEditor question={{author:publicAuthorName(question.author),title:copy.title,body:copy.body}} backTo={`/qna/${questionId}`} answer={draft} onChange={value=>onDraftChange(questionId,value)} onSubmit={()=>void submit()} language={language} server pending={submitting} translationStatus={translationStatus} error={error??undefined}/>;
 }

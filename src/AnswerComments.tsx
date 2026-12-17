@@ -3,6 +3,7 @@ import {useTranslation} from 'react-i18next';
 import {ApiError,createAnswerComment,getAnswerComments,type AnswerComment} from './api';
 import type {Language,Role} from './data';
 import {commentCopyForLanguage} from './qnaTranslations';
+import {publicAuthorName} from './qnaAuthors';
 import commentIcon from './assets/figma/qa02-comment.svg';
 import sparkIcon from './assets/figma/qa01-spark.svg';
 import sendIcon from './assets/figma/qa02-send.svg';
@@ -120,7 +121,8 @@ export default function AnswerComments({answerId,count,language,showOriginal,all
    {comments?.map(comment=>{
     const translated=comment.sourceLanguage!==language&&comment.translationStatus==='translated'&&comment.translated;
     const time=relativeTime(comment.createdAt);
-    return <div className="qa02-comment-card" key={comment.id}><span className="qa02-comment-avatar">{comment.author.name.slice(0,1)}</span><div className="qa02-comment-copy"><strong>{comment.author.name} · {t(time.key,{count:time.count})}</strong><p>{!showOriginal&&!commentOriginal&&translated?translated.body:comment.original.body}</p>{translated?<><span className="qa02-translation-tag"><img src={sparkIcon} alt=""/>{t('qa01.card.aiTranslation')}</span>{allowLocalToggle&&<button type="button" className="qa02-comment-language-toggle" onClick={()=>setCommentOriginal(value=>!value)}>{t(commentOriginal?'qa02.translation':'qa02.original')}</button>}</>:comment.sourceLanguage!==language&&(comment.translationStatus==='pending'||comment.translationStatus==='failed')&&<span className="translation-pending-tag">{t(comment.translationStatus==='pending'?'qa01.card.translationPending':'qnaRead.translationFailed')}</span>}</div></div>;
+    const name=publicAuthorName(comment.author);
+    return <div className="qa02-comment-card" key={comment.id}><span className="qa02-comment-avatar">{Array.from(name)[0]}</span><div className="qa02-comment-copy"><strong>{comment.author.role==='local'?t('qa02.studentAuthor',{name}):name} · {t(time.key,{count:time.count})}</strong><p>{!showOriginal&&!commentOriginal&&translated?translated.body:comment.original.body}</p>{translated?<><span className="qa02-translation-tag"><img src={sparkIcon} alt=""/>{t('qa01.card.aiTranslation')}</span>{allowLocalToggle&&<button type="button" className="qa02-comment-language-toggle" onClick={()=>setCommentOriginal(value=>!value)}>{t(commentOriginal?'qa02.translation':'qa02.original')}</button>}</>:comment.sourceLanguage!==language&&(comment.translationStatus==='pending'||comment.translationStatus==='failed')&&<span className="translation-pending-tag">{t(comment.translationStatus==='pending'?'qa01.card.translationPending':'qnaRead.translationFailed')}</span>}</div></div>;
    })}
    {!loading&&comments?.length===0&&(!submission||(submissionKind==='unknown'&&unknownChecked&&!error))&&<p className="qa02-comment-status">{t('qa02.comments.empty')}</p>}
    {error&&<p className="qa02-comment-status qa02-like-error" role="alert">{t(`qa02.comments.${postedId!==null?'postedRefresh':error}`)} {source.kind==='server'&&<button type="button" onClick={()=>setRevision(value=>value+1)} disabled={loading}>{t('qnaRead.retry')}</button>}</p>}

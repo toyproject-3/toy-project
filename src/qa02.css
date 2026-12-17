@@ -323,7 +323,7 @@ button.qa02-share:focus-visible {
   gap: 8px;
 }
 
-.qa02-comment-form input {
+.qa02-comment-form input:not([type=checkbox]) {
   min-width: 0;
   height: 36px;
   flex: 1;
@@ -334,6 +334,13 @@ button.qa02-share:focus-visible {
   color: #191919;
   font: inherit;
   font-size: 13px;
+  letter-spacing: -0.26px;
+  line-height: 19px;
+}
+
+.qa02-comment-form input::placeholder {
+  color: #868692;
+  opacity: 1;
 }
 
 .qa02-comment-form button {
@@ -352,6 +359,7 @@ button.qa02-share:focus-visible {
 
 .qa02-comment-form button:disabled {
   background: #d4d4dc;
+  opacity: 1;
 }
 
 .qa02-section-divider {
