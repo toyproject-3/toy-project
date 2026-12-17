@@ -59,13 +59,20 @@ public class NotificationService {
     private List<NotificationResponse> toResponses(List<Notification> notifications, String language) {
         if (notifications.isEmpty()) return List.of();
         Map<Long, Translation> translations = contentLocalizer.load(Translation.QUESTION,
-                notifications.stream().map(n -> n.getQuestion().getId()).distinct().toList(), language);
+                notifications.stream().filter(n -> n.getQuestion() != null).map(n -> n.getQuestion().getId()).distinct().toList(), language);
         return notifications.stream().map(n -> {
-            Question q = n.getQuestion();
-            Translation t = translations.get(q.getId());
-            String title = !q.getSourceLanguage().equals(language) && t != null && t.getTitle() != null ? t.getTitle() : q.getTitle();
-            return new NotificationResponse(n.getId(), q.getId(), n.getAnswer().getId(), title,
-                    n.getAnswer().getUser().getName(), n.getAnswer().getUser().getRole(),
+            Question q = n.getQuestion(); // D-day 알림은 질문이 없다
+            String title = null;
+            if (q != null) {
+                Translation t = translations.get(q.getId());
+                title = !q.getSourceLanguage().equals(language) && t != null && t.getTitle() != null ? t.getTitle() : q.getTitle();
+            }
+            // 알림을 만든 사람. 예전 답변 알림은 actor가 없어서 답변 작성자로 대신한다
+            var actor = n.getActor() != null ? n.getActor() : (n.getAnswer() != null ? n.getAnswer().getUser() : null);
+            return new NotificationResponse(n.getId(), n.getType(), q != null ? q.getId() : null,
+                    n.getAnswer() != null ? n.getAnswer().getId() : null, title,
+                    actor != null ? actor.getName() : null, actor != null ? actor.getRole() : null,
+                    n.getDdayName(), n.getDdayDate(), n.getDaysLeft(),
                     n.isRead(), TimeUtil.toOffset(n.getCreatedAt()));
         }).toList();
     }

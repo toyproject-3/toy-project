@@ -108,4 +108,9 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     @Query("update Question q set q.translationStatus = :status, q.translationRetryCount = :retryCount, q.sourceLanguage = :sourceLanguage where q.id = :id")
     int updateTranslationStatus(@Param("id") Long id, @Param("status") String status, @Param("retryCount") int retryCount,
                                 @Param("sourceLanguage") String sourceLanguage);
+
+    /** 질문이 삭제될 때 조회 기록(question_view)도 지운다 */
+    @Modifying
+    @Query(value = "delete from question_view where question_id = :questionId", nativeQuery = true)
+    int deleteViews(@Param("questionId") Long questionId);
 }

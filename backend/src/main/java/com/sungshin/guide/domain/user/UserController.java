@@ -1,6 +1,8 @@
 package com.sungshin.guide.domain.user;
 
 import com.sungshin.guide.domain.user.dto.LanguageRequest;
+import com.sungshin.guide.domain.user.dto.NotificationSettingsRequest;
+import com.sungshin.guide.domain.user.dto.NotificationSettingsResponse;
 import com.sungshin.guide.domain.user.dto.OnboardingRequest;
 import com.sungshin.guide.domain.user.dto.UserResponse;
 import com.sungshin.guide.global.auth.LoginUser;
@@ -39,5 +41,19 @@ public class UserController {
     @PatchMapping("/language")
     public ApiResponse<UserResponse> changeLanguage(@LoginUser Long userId, @Valid @RequestBody LanguageRequest request) {
         return ApiResponse.ok("언어 변경 완료", userService.changeLanguage(userId, request.language()));
+    }
+
+    @Operation(summary = "05-1. 알림 설정 조회", description = "answer: 내 질문에 답변 / commentLike: 댓글·좋아요")
+    @GetMapping("/notification-settings")
+    public ApiResponse<NotificationSettingsResponse> notificationSettings(@LoginUser Long userId) {
+        return ApiResponse.ok("조회 성공", userService.getNotificationSettings(userId));
+    }
+
+    @Operation(summary = "05-2. 알림 설정 변경", description = "바꿀 항목만 보내면 된다. 끈 종류의 알림은 새로 만들어지지 않는다")
+    @PatchMapping("/notification-settings")
+    public ApiResponse<NotificationSettingsResponse> changeNotificationSettings(
+            @LoginUser Long userId, @RequestBody NotificationSettingsRequest request) {
+        return ApiResponse.ok("알림 설정 변경 성공",
+                userService.changeNotificationSettings(userId, request.answer(), request.commentLike(), request.dday()));
     }
 }

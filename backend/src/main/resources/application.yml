@@ -36,6 +36,14 @@ app:
     timeout-seconds: 10
   translation:
     retry-interval-ms: 60000            # 번역 실패 재시도 주기 (1분)
+  dday:
+    # 수강신청 D-day 알림 일정. 형식 "날짜=이름,날짜=이름"
+    # ※ 아래 날짜는 예시! 학교 학사일정 공지를 확인해서 고치기
+    default-schedules: 2027-02-09=관심강좌 담기,2027-02-16=본 수강신청
+    # 환경변수 DDAY_SCHEDULES가 있으면 위 대신 사용 (시연: 오늘 날짜로 설정하고 재시작)
+    schedules: ${DDAY_SCHEDULES:}
+    days-before: 7,1,0                  # 7일 전, 1일 전, 당일
+    cron: "0 0 9-22 * * *"              # 매일 9시~22시 정각에 확인 (중복 생성 안 됨)
 
 springdoc:
   swagger-ui:

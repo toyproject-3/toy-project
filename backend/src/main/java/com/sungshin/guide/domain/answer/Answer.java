@@ -53,4 +53,12 @@ public class Answer {
         this.translationStatus = Codes.STATUS_PENDING;
         this.createdAt = TimeUtil.now();
     }
+
+    /** 답변 수정. 작성과 똑같이 pending으로 돌리고, 번역은 커밋 뒤에 다시 한다 */
+    public void edit(String body, String sourceLanguage) {
+        this.body = body;
+        this.sourceLanguage = sourceLanguage;
+        this.translationStatus = Codes.STATUS_PENDING;
+        this.translationRetryCount = 0;
+    }
 }

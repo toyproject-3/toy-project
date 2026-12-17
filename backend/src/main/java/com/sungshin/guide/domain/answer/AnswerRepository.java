@@ -44,4 +44,6 @@ public interface AnswerRepository extends JpaRepository<Answer, Long> {
     @Query("update Answer a set a.translationStatus = :status, a.translationRetryCount = :retryCount, a.sourceLanguage = :sourceLanguage where a.id = :id")
     int updateTranslationStatus(@Param("id") Long id, @Param("status") String status, @Param("retryCount") int retryCount,
                                 @Param("sourceLanguage") String sourceLanguage);
+
+    boolean existsByQuestionId(Long questionId);
 }

@@ -65,4 +65,17 @@ public class Question {
         this.translationStatus = translationStatus;
         this.createdAt = TimeUtil.now();
     }
+
+    /**
+     * 질문 수정. 번역은 서비스에서 새로 해서 넘겨준다 (작성과 같은 흐름).
+     * 재시도 횟수는 새 글이니까 0부터 다시 센다.
+     */
+    public void edit(String category, String title, String body, String sourceLanguage, String translationStatus) {
+        this.category = category;
+        this.title = title;
+        this.body = body;
+        this.sourceLanguage = sourceLanguage;
+        this.translationStatus = translationStatus;
+        this.translationRetryCount = 0;
+    }
 }

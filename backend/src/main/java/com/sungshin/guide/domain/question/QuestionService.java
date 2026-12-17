@@ -4,7 +4,11 @@ import com.sungshin.guide.domain.answer.Answer;
 import com.sungshin.guide.domain.answer.AnswerRepository;
 import com.sungshin.guide.domain.answer.dto.AnswerResponse;
 import com.sungshin.guide.domain.question.dto.*;
+import com.sungshin.guide.domain.like.Like;
+import com.sungshin.guide.domain.like.LikeRepository;
+import com.sungshin.guide.domain.notification.NotificationRepository;
 import com.sungshin.guide.domain.translation.LanguageDetector;
+import com.sungshin.guide.domain.translation.TranslationRepository;
 import com.sungshin.guide.domain.translation.Translation;
 import com.sungshin.guide.domain.translation.TranslationPreviewService;
 import com.sungshin.guide.domain.translation.TranslationStore;
@@ -40,6 +44,9 @@ public class QuestionService {
     private final TranslationPreviewService previewService;
     private final TranslationStore translationStore;
     private final TransactionTemplate transactionTemplate;
+    private final TranslationRepository translationRepository;
+    private final LikeRepository likeRepository;
+    private final NotificationRepository notificationRepository;
 
     // ================= 조회 =================
 
@@ -129,22 +136,8 @@ public class QuestionService {
     public QuestionDetailResponse create(Long userId, QuestionCreateRequest request) {
         User user = userService.getUserWithRole(userId, Codes.ROLE_EXCHANGE, "재학생은 질문을 작성할 수 없습니다.");
 
-        TranslationResult result = previewService.takeCached(userId, request.category(), request.title(), request.body());
-        if (result == null) {
-            try {
-                result = translationClient.translate("question", request.category(), request.title(), request.body(), Codes.LANGUAGES);
-            } catch (TranslationException e) {
-                if (e.isBlocked() || "INVALID_INPUT".equals(e.getCode())) {
-                    throw TranslationPreviewService.toBusinessException(e, false); // 등록 거부 (400)
-                }
-                log.warn("질문 번역 실패 → 원문으로 저장 후 재시도: {}", e.getCode());
-                result = null; // 원문만 저장, status = failed → 스케줄러가 재시도
-            }
-        }
-
-        final TranslationResult translated = result;
-        String sourceLanguage = translated != null && Codes.LANGUAGES.contains(translated.sourceLang())
-                ? translated.sourceLang() : LanguageDetector.detect(request.title() + request.body());
+        final TranslationResult translated = translateQuestion(userId, request);
+        String sourceLanguage = sourceLanguageOf(translated, request);
         String status = translated != null ? Codes.STATUS_TRANSLATED : Codes.STATUS_FAILED;
 
         Long questionId = transactionTemplate.execute(tx -> {
@@ -157,6 +150,83 @@ public class QuestionService {
         // 저장된 결과를 보는 사람(작성자) 언어 기준으로 돌려준다
         return transactionTemplate.execute(tx ->
                 assembler.toDetail(findQuestion(questionId), userId, userService.resolveLanguage(user, null), 0));
+    }
+
+    // ================= 수정·삭제 =================
+
+    /**
+     * 질문 수정. 규칙: 작성자 본인 + 아직 답변이 없을 때만 (답변이 달린 뒤 바꾸면 답변과 내용이 안 맞게 되니까)
+     * 흐름은 작성과 같다: ① 확인 → ② AI 번역(트랜잭션 밖) → ③ [트랜잭션] 다시 확인 + 수정 + 번역 교체
+     * ③에서 한 번 더 확인하는 이유: 번역을 기다리는 몇 초 사이에 답변이 달릴 수 있어서
+     */
+    public QuestionDetailResponse update(Long userId, Long questionId, QuestionCreateRequest request) {
+        checkEditable(findQuestion(questionId), userId);
+
+        final TranslationResult translated = translateQuestion(userId, request);
+        String sourceLanguage = sourceLanguageOf(translated, request);
+        String status = translated != null ? Codes.STATUS_TRANSLATED : Codes.STATUS_FAILED;
+
+        transactionTemplate.executeWithoutResult(tx -> {
+            Question question = findQuestion(questionId);
+            checkEditable(question, userId);
+            question.edit(request.category(), request.title(), request.body(), sourceLanguage, status);
+            if (translated != null) {
+                translationStore.replaceAll(Translation.QUESTION, questionId, translated);
+            } else {
+                // 번역 실패: 예전 내용의 번역이 남아 있으면 안 되니까 지운다 → 스케줄러가 새로 번역
+                translationRepository.deleteByTarget(Translation.QUESTION, questionId);
+            }
+        });
+
+        User user = userService.getUser(userId);
+        return transactionTemplate.execute(tx ->
+                assembler.toDetail(findQuestion(questionId), userId, userService.resolveLanguage(user, null), 0));
+    }
+
+    /**
+     * 질문 삭제. 규칙은 수정과 같다 (본인 + 답변 없음).
+     * DB에 자동 삭제(ON DELETE CASCADE)가 없어서, 이 질문을 가리키는 것들을 먼저 지우고 질문을 지운다.
+     * 답변이 없을 때만 지울 수 있으니 답변·댓글은 지울 게 없다.
+     */
+    @Transactional
+    public void delete(Long userId, Long questionId) {
+        Question question = findQuestion(questionId);
+        checkEditable(question, userId);
+
+        translationRepository.deleteByTarget(Translation.QUESTION, questionId);
+        likeRepository.deleteByTargets(Like.QUESTION, List.of(questionId));
+        notificationRepository.deleteByQuestionId(questionId);
+        questionRepository.deleteViews(questionId);
+        questionRepository.delete(question);
+    }
+
+    private void checkEditable(Question question, Long userId) {
+        if (!question.getUser().getId().equals(userId)) throw new BusinessException(ErrorCode.NOT_CONTENT_OWNER);
+        if (answerRepository.existsByQuestionId(question.getId())) throw new BusinessException(ErrorCode.QUESTION_HAS_ANSWERS);
+    }
+
+    /**
+     * 질문 번역 (작성·수정 공통). 미리보기 결과가 있으면 재사용해서 AI 호출을 아낀다.
+     *  - 차단(부적절한 내용)이나 입력 오류 → 400으로 거부
+     *  - 그 밖의 실패 → null (원문만 저장하고 스케줄러가 재시도)
+     */
+    private TranslationResult translateQuestion(Long userId, QuestionCreateRequest request) {
+        TranslationResult result = previewService.takeCached(userId, request.category(), request.title(), request.body());
+        if (result != null) return result;
+        try {
+            return translationClient.translate("question", request.category(), request.title(), request.body(), Codes.LANGUAGES);
+        } catch (TranslationException e) {
+            if (e.isBlocked() || "INVALID_INPUT".equals(e.getCode())) {
+                throw TranslationPreviewService.toBusinessException(e, false); // 등록 거부 (400)
+            }
+            log.warn("질문 번역 실패 → 원문으로 저장 후 재시도: {}", e.getCode());
+            return null;
+        }
+    }
+
+    private static String sourceLanguageOf(TranslationResult translated, QuestionCreateRequest request) {
+        return translated != null && Codes.LANGUAGES.contains(translated.sourceLang())
+                ? translated.sourceLang() : LanguageDetector.detect(request.title() + request.body());
     }
 
     /**

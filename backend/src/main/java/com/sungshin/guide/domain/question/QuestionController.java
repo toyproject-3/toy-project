@@ -69,6 +69,23 @@ public class QuestionController {
         return ApiResponse.ok("질문 등록 성공", questionService.create(userId, request));
     }
 
+    @Operation(summary = "10-1. 질문 수정 (본인, 답변 달리기 전)",
+            description = "작성과 같은 body. 다시 번역해서 저장 (미리보기 결과가 있으면 재사용). "
+                    + "403 NOT_CONTENT_OWNER / 409 QUESTION_HAS_ANSWERS / 400 CONTENT_BLOCKED")
+    @PatchMapping("/{questionId}")
+    public ApiResponse<QuestionDetailResponse> update(@LoginUser Long userId, @PathVariable Long questionId,
+                                                      @Valid @RequestBody QuestionCreateRequest request) {
+        return ApiResponse.ok("질문 수정 성공", questionService.update(userId, questionId, request));
+    }
+
+    @Operation(summary = "10-2. 질문 삭제 (본인, 답변 달리기 전)",
+            description = "좋아요·조회 기록·번역도 함께 삭제. 403 NOT_CONTENT_OWNER / 409 QUESTION_HAS_ANSWERS")
+    @DeleteMapping("/{questionId}")
+    public ApiResponse<Void> delete(@LoginUser Long userId, @PathVariable Long questionId) {
+        questionService.delete(userId, questionId);
+        return ApiResponse.ok("질문 삭제 성공", null);
+    }
+
     @Operation(summary = "12. 답변 채택 (질문 작성자)", description = "채택 후 변경 불가")
     @PostMapping("/{questionId}/accept")
     public ApiResponse<AcceptResponse> accept(@LoginUser Long userId, @PathVariable Long questionId,

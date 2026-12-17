@@ -38,6 +38,16 @@ public class User {
     @Column(name = "language", length = 5)
     private String language; // ko | en | zh | mn | null(온보딩 전)
 
+    /** 알림 설정 (MY-03). 처음엔 둘 다 켜짐 */
+    @Column(name = "notify_answer", nullable = false)
+    private boolean notifyAnswer = true;       // 내 질문에 답변이 달리면
+
+    @Column(name = "notify_comment_like", nullable = false)
+    private boolean notifyCommentLike = true;  // 댓글·좋아요
+
+    @Column(name = "notify_dday", nullable = false)
+    private boolean notifyDday = true;         // 수강신청 D-day
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -59,6 +69,14 @@ public class User {
     /** 언어 변경. @Transactional 안에서 값만 바꾸면 커밋할 때 JPA가 UPDATE를 날린다(변경 감지) */
     public void changeLanguage(String language) {
         this.language = language;
+        this.updatedAt = TimeUtil.now();
+    }
+
+    /** 알림 설정 변경. null인 항목은 그대로 둔다 (보낸 것만 바꿈) */
+    public void changeNotificationSettings(Boolean answer, Boolean commentLike, Boolean dday) {
+        if (answer != null) this.notifyAnswer = answer;
+        if (commentLike != null) this.notifyCommentLike = commentLike;
+        if (dday != null) this.notifyDday = dday;
         this.updatedAt = TimeUtil.now();
     }
 

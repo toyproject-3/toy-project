@@ -51,6 +51,7 @@ services:
       DEV_LOGIN_ENABLED: ${DEV_LOGIN_ENABLED:-true}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      DDAY_SCHEDULES: ${DDAY_SCHEDULES:-}   # 비워두면 application.yml 기본 일정
       SHOW_SQL: "false"
       AI_MODE: http
       AI_BASE_URL: http://ai:8000

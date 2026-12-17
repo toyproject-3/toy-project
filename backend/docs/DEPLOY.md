@@ -32,6 +32,28 @@ cd ~/toy-project && git pull && sudo docker compose up -d --build
 ```
 DB 데이터는 `mysql-data` 볼륨에 남아 있어 재빌드해도 유지됩니다. (`docker compose down -v`는 DB까지 삭제하니 주의)
 
+### DB 구조가 바뀐 업데이트 (`backend/migrations/`)
+`schema.sql`은 DB를 **처음 만들 때만** 실행되므로, 이미 있는 DB에는 마이그레이션 파일을 **재빌드 전에** 한 번 실행합니다.
+(먼저 실행하지 않으면 새 백엔드가 `ddl-auto: validate`에서 컬럼이 없다며 시작되지 않음)
+```bash
+cd ~/toy-project && git pull
+sudo docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" sungshin_guide' < backend/migrations/V2__notification_settings.sql
+sudo docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" sungshin_guide' < backend/migrations/V3__dday_notification.sql
+sudo docker compose up -d --build
+```
+| 파일 | 내용 |
+|---|---|
+| `V2__notification_settings.sql` | 알림 설정 컬럼(`users.notify_*`) + 알림 종류(`notification.type`, `actor_id`) 추가 |
+| `V3__dday_notification.sql` | 수강신청 D-day 알림 (`users.notify_dday`, `notification.dday_*`). V2 다음에 실행 |
+
+마이그레이션은 파일마다 **한 번만** 실행합니다 (두 번 실행하면 "Duplicate column" 오류, 데이터는 그대로).
+
+## 수강신청 D-day 알림 일정 바꾸기
+- 평소 일정: `backend/src/main/resources/application.yml`의 `app.dday.default-schedules` (형식 `날짜=이름,날짜=이름`)
+- 시연처럼 잠깐 바꿀 때: `.env`에 `DDAY_SCHEDULES=2026-12-23=본 수강신청` 추가 → `sudo docker compose up -d` (컨테이너가 다시 만들어지며 서버 시작 직후 알림 생성)
+- 알림은 일정 7일 전·1일 전·당일에, 서버 시작 직후 + 매일 9~22시 정각에 확인해서 만듭니다. 여러 번 확인해도 같은 알림은 한 번만 생깁니다.
+- 시연이 끝나면 `.env`에서 `DDAY_SCHEDULES` 줄을 지우고 다시 `sudo docker compose up -d`
+
 ## 환경변수 (`.env`, GitHub에 올리지 않음)
 
 | 이름 | 설명 |

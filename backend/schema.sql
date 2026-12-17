@@ -10,6 +10,9 @@ CREATE TABLE users (
   name        VARCHAR(50)  NOT NULL,
   role        VARCHAR(20)  NULL CHECK (role IN ('exchange', 'local')),
   language    VARCHAR(5)   NULL CHECK (language IN ('ko', 'en', 'zh', 'mn')),
+  notify_answer       BOOLEAN NOT NULL DEFAULT TRUE,  -- 알림 설정: 내 질문에 답변
+  notify_comment_like BOOLEAN NOT NULL DEFAULT TRUE,  -- 알림 설정: 댓글·좋아요
+  notify_dday         BOOLEAN NOT NULL DEFAULT TRUE,  -- 알림 설정: 수강신청 D-day
   created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
@@ -95,12 +98,19 @@ CREATE TABLE question_view (
 CREATE TABLE notification (
   notification_id  BIGINT   NOT NULL AUTO_INCREMENT PRIMARY KEY,
   recipient_id     BIGINT   NOT NULL,
-  question_id      BIGINT   NOT NULL,
-  answer_id        BIGINT   NOT NULL,
+  type             VARCHAR(20) NOT NULL DEFAULT 'ANSWER' CHECK (type IN ('ANSWER', 'COMMENT', 'QUESTION_LIKE', 'ANSWER_LIKE', 'DDAY')),
+  actor_id         BIGINT   NULL,      -- 알림을 만든 사람 (답변·댓글 작성자, 좋아요 누른 사람)
+  question_id      BIGINT   NULL,      -- D-day 알림은 NULL
+  answer_id        BIGINT   NULL,      -- 질문 좋아요·D-day 알림은 NULL
+  dday_name        VARCHAR(50) NULL,   -- D-day 알림: 일정 이름
+  dday_date        DATE     NULL,      -- D-day 알림: 일정 날짜
+  days_left        INT      NULL,      -- D-day 알림: 남은 날 (0 = 당일)
   is_read          BOOLEAN  NOT NULL DEFAULT FALSE,
   created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_notification_recipient (recipient_id, is_read),
+  UNIQUE KEY uk_notification_dday (recipient_id, dday_date, days_left, dday_name), -- 같은 D-day 알림 중복 방지
   FOREIGN KEY (recipient_id) REFERENCES users (user_id),
+  FOREIGN KEY (actor_id) REFERENCES users (user_id),
   FOREIGN KEY (question_id) REFERENCES question (question_id),
   FOREIGN KEY (answer_id) REFERENCES answer (answer_id)
 );

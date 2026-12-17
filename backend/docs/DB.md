@@ -28,6 +28,9 @@ erDiagram
         VARCHAR name
         VARCHAR role "exchange | local (최초 1회)"
         VARCHAR language "ko | en | zh | mn"
+        BOOLEAN notify_answer "답변 알림 켜기"
+        BOOLEAN notify_comment_like "댓글·좋아요 알림 켜기"
+        BOOLEAN notify_dday "수강신청 D-day 알림 켜기"
         DATETIME created_at
         DATETIME updated_at
     }
@@ -90,8 +93,13 @@ erDiagram
     notification {
         BIGINT notification_id PK
         BIGINT recipient_id FK
-        BIGINT question_id FK
-        BIGINT answer_id FK
+        VARCHAR type "ANSWER | COMMENT | QUESTION_LIKE | ANSWER_LIKE | DDAY"
+        BIGINT actor_id FK "알림을 만든 사람"
+        BIGINT question_id FK "DDAY는 NULL"
+        BIGINT answer_id FK "QUESTION_LIKE·DDAY는 NULL"
+        VARCHAR dday_name "DDAY: 일정 이름"
+        DATE dday_date "DDAY: 일정 날짜"
+        INT days_left "DDAY: 남은 날"
         BOOLEAN is_read
         DATETIME created_at
     }
@@ -121,7 +129,7 @@ erDiagram
 | `translation` | 글 1개당 언어별 번역 (최대 4행) | UNIQUE(`target_type`, `target_id`, `language`) |
 | `likes` | 질문·답변 좋아요 | UNIQUE(`user_id`, `target_type`, `target_id`) |
 | `question_view` | "하루 1회" 조회수 기록 | UNIQUE(`question_id`, `user_id`, `view_date`) |
-| `notification` | 내 질문에 답변이 달리면 알림 | INDEX(`recipient_id`, `is_read`) → 안 읽은 개수 빠르게 |
+| `notification` | 답변·댓글·좋아요·D-day 알림 (`type`으로 구분, `actor_id` = 알림을 만든 사람) | UNIQUE(`recipient_id`, `dday_date`, `days_left`, `dday_name`) → D-day 알림 중복 방지 | INDEX(`recipient_id`, `is_read`) → 안 읽은 개수 빠르게 |
 | `chat_log` | 챗봇 대화 기록 (실패 포함) | INDEX(`user_id`, `created_at`) |
 
 ## 설계 이유

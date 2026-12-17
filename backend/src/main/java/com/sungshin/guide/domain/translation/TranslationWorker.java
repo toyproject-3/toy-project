@@ -92,6 +92,13 @@ public class TranslationWorker {
 
             // ③ 저장 (짧은 트랜잭션)
             transactionTemplate.executeWithoutResult(status -> {
+                // AI를 기다리는 사이에 글이 수정·삭제됐으면 옛 내용의 번역이니 버린다 (수정 쪽에서 새로 번역함)
+                Job current = loadJob(targetType, targetId);
+                if (current == null || !java.util.Objects.equals(current.title(), job.title())
+                        || !java.util.Objects.equals(current.body(), job.body())) {
+                    log.info("번역 중에 글이 바뀌어서 결과를 버림: {} {}", targetType, targetId);
+                    return;
+                }
                 translationStore.replaceAll(targetType, targetId, result);
                 updateStatus(job, Codes.STATUS_TRANSLATED, job.retryCount(), result.sourceLang());
             });

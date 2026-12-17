@@ -17,6 +17,7 @@ public enum ErrorCode {
     NOT_QUESTION_OWNER(HttpStatus.FORBIDDEN, "질문 작성자만 채택할 수 있습니다."),
     NOT_NOTIFICATION_OWNER(HttpStatus.FORBIDDEN, "내 알림이 아닙니다."),
     DEV_LOGIN_DISABLED(HttpStatus.FORBIDDEN, "개발용 로그인이 꺼져 있습니다."),
+    NOT_CONTENT_OWNER(HttpStatus.FORBIDDEN, "본인이 작성한 글만 수정·삭제할 수 있습니다."),
     // 404
     NOT_FOUND(HttpStatus.NOT_FOUND, "요청한 주소를 찾을 수 없습니다."),
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "사용자를 찾을 수 없습니다."),
@@ -29,6 +30,8 @@ public enum ErrorCode {
     ALREADY_ACCEPTED(HttpStatus.CONFLICT, "이미 채택된 답변이 있습니다."),
     ALREADY_LIKED(HttpStatus.CONFLICT, "이미 좋아요를 눌렀습니다."),
     DUPLICATE_REQUEST(HttpStatus.CONFLICT, "이미 처리된 요청입니다."),
+    QUESTION_HAS_ANSWERS(HttpStatus.CONFLICT, "답변이 달린 질문은 수정·삭제할 수 없습니다."),
+    ANSWER_ACCEPTED(HttpStatus.CONFLICT, "채택된 답변은 수정·삭제할 수 없습니다."),
     // 429
     TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "잠시 후 다시 시도해주세요."),
     // 500

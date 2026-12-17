@@ -37,6 +37,19 @@ public class UserService {
 
     // ---- 다른 서비스에서 쓰는 공통 메서드 ----
 
+    @Transactional(readOnly = true)
+    public com.sungshin.guide.domain.user.dto.NotificationSettingsResponse getNotificationSettings(Long userId) {
+        return com.sungshin.guide.domain.user.dto.NotificationSettingsResponse.from(getUser(userId));
+    }
+
+    @Transactional
+    public com.sungshin.guide.domain.user.dto.NotificationSettingsResponse changeNotificationSettings(
+            Long userId, Boolean answer, Boolean commentLike, Boolean dday) {
+        User user = getUser(userId);
+        user.changeNotificationSettings(answer, commentLike, dday); // 변경 감지 → 커밋 때 UPDATE
+        return com.sungshin.guide.domain.user.dto.NotificationSettingsResponse.from(user);
+    }
+
     public User getUser(Long userId) {
         return userRepository.findById(userId).orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
     }

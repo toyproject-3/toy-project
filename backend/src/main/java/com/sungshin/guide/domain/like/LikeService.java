@@ -22,6 +22,8 @@ public class LikeService {
     private final LikeRepository likeRepository;
     private final QuestionRepository questionRepository;
     private final AnswerRepository answerRepository;
+    private final com.sungshin.guide.domain.user.UserRepository userRepository;
+    private final com.sungshin.guide.domain.notification.NotificationWriter notificationWriter;
 
     @Transactional
     public LikeResponse like(Long userId, String targetType, Long targetId) {
@@ -30,6 +32,14 @@ public class LikeService {
             throw new BusinessException(ErrorCode.ALREADY_LIKED);
         }
         likeRepository.saveAndFlush(new Like(userId, targetType, targetId));
+
+        // 글 작성자에게 알림 (본인 글이거나 알림을 끈 경우는 안 만듦)
+        var actor = userRepository.getReferenceById(userId);
+        if (Like.QUESTION.equals(targetType)) {
+            notificationWriter.questionLiked(questionRepository.findById(targetId).orElseThrow(), actor);
+        } else {
+            notificationWriter.answerLiked(answerRepository.findById(targetId).orElseThrow(), actor);
+        }
         return new LikeResponse(likeRepository.countByTargetTypeAndTargetId(targetType, targetId), true);
     }
 
@@ -39,6 +49,8 @@ public class LikeService {
         if (likeRepository.deleteByUserAndTarget(userId, targetType, targetId) == 0) {
             throw new BusinessException(ErrorCode.LIKE_NOT_FOUND);
         }
+        if (Like.QUESTION.equals(targetType)) notificationWriter.questionUnliked(targetId, userId);
+        else notificationWriter.answerUnliked(targetId, userId);
         return new LikeResponse(likeRepository.countByTargetTypeAndTargetId(targetType, targetId), false);
     }
 

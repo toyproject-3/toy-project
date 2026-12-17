@@ -1,4 +1,4 @@
-# API 명세 (25개)
+# API 명세 (31개)
 
 > Base URL: 로컬 `http://localhost:8080` (배포 주소는 팀 노션 참고) · Swagger: `{Base URL}/swagger-ui/index.html`
 > 로그인 API(01·02)를 뺀 모든 요청에 `Authorization: Bearer {accessToken}` 헤더가 필요합니다.
@@ -10,6 +10,8 @@
 | 03 | GET | `/api/users/me` | 내 정보 조회 | 로그인 |
 | 04 | PATCH | `/api/users/me/onboarding` | 역할·언어 최초 설정 (1회) | 로그인 |
 | 05 | PATCH | `/api/users/me/language` | 언어 변경 | 로그인 |
+| 05-1 | GET | `/api/users/me/notification-settings` | 알림 설정 조회 | 로그인 |
+| 05-2 | PATCH | `/api/users/me/notification-settings` | 알림 설정 변경 (켜기/끄기) | 로그인 |
 | 06 | GET | `/api/questions` | 질문 목록·검색 (카테고리·채택 여부 필터) | 로그인 |
 | 07 | GET | `/api/questions/{questionId}` | 질문 상세 + 답변 목록 (조회수 +1) | 로그인 |
 | 08 | POST | `/api/questions` | 질문 작성 (AI 번역 후 저장) | 유학생 |
@@ -17,13 +19,17 @@
 | 10 | GET | `/api/questions/popular` | 홈: 인기 질문 TOP 3 | 로그인 |
 | 11 | POST | `/api/questions/{questionId}/answers` | 답변 작성 (+ 질문자에게 알림) | 재학생 |
 | 12 | POST | `/api/questions/{questionId}/accept` | 답변 채택 (변경 불가) | 질문 작성자 |
+| 10-1 | PATCH | `/api/questions/{questionId}` | 질문 수정 (다시 번역) | 질문 작성자, 답변 달리기 전 |
+| 10-2 | DELETE | `/api/questions/{questionId}` | 질문 삭제 | 질문 작성자, 답변 달리기 전 |
+| 11-1 | PATCH | `/api/answers/{answerId}` | 답변 수정 (다시 번역) | 답변 작성자, 채택 전 |
+| 11-2 | DELETE | `/api/answers/{answerId}` | 답변 삭제 (댓글·좋아요·알림 함께) | 답변 작성자, 채택 전 |
 | 13 | GET | `/api/answers/{answerId}/comments` | 댓글 목록 | 로그인 |
 | 14 | POST | `/api/answers/{answerId}/comments` | 댓글 작성 | 로그인 |
 | 15 | POST | `/api/questions/{questionId}/like` | 질문 좋아요 | 로그인 |
 | 16 | DELETE | `/api/questions/{questionId}/like` | 질문 좋아요 취소 | 로그인 |
 | 17 | POST | `/api/answers/{answerId}/like` | 답변 좋아요 | 로그인 |
 | 18 | DELETE | `/api/answers/{answerId}/like` | 답변 좋아요 취소 | 로그인 |
-| 19 | GET | `/api/notifications` | 알림 목록 | 로그인 |
+| 19 | GET | `/api/notifications` | 알림 목록 (답변·댓글·좋아요) | 로그인 |
 | 20 | GET | `/api/notifications/unread-count` | 안 읽은 알림 개수 + 최신 알림 (30초 폴링) | 로그인 |
 | 21 | PATCH | `/api/notifications/{notificationId}/read` | 알림 읽음 처리 | 알림 받은 사람 |
 | 22 | GET | `/api/users/me/questions` | 마이: 내 질문 목록 | 로그인 |
@@ -171,6 +177,39 @@
 
 **주요 실패**
 - 400 `INVALID_INPUT` — 지원하지 않는 언어 (ko/en/zh/mn만)
+
+---
+
+### 05-1. 알림 설정 조회 `GET /api/users/me/notification-settings`
+
+**요청** 없음
+
+**응답** 200 — 처음엔 둘 다 `true`
+```json
+{ "success": true, "message": "조회 성공", "data": { "answer": true, "commentLike": true, "dday": true } }
+```
+
+| 필드 | 화면 (MY-03 설정) |
+|---|---|
+| `answer` | 내 질문에 답변이 달리면 |
+| `commentLike` | 댓글·좋아요 (내 답변에 댓글, 내 질문·답변에 좋아요) |
+| `dday` | 수강신청 D-day (일정 7일 전·1일 전·당일) |
+
+---
+
+### 05-2. 알림 설정 변경 `PATCH /api/users/me/notification-settings`
+
+**요청** (Body) — 바꿀 것만 보내면 됨 (안 보낸 값은 그대로)
+```json
+{ "commentLike": false }
+```
+
+**응답** 200 — 바뀐 뒤 전체 설정
+```json
+{ "success": true, "message": "알림 설정 변경 성공", "data": { "answer": true, "commentLike": false, "dday": true } }
+```
+
+> 끈 뒤에 생긴 일은 알림이 만들어지지 않습니다 (이미 받은 알림은 그대로).
 
 ---
 
@@ -520,6 +559,70 @@
 
 ---
 
+### 10-1. 질문 수정 `PATCH /api/questions/{questionId}` (작성자, 답변 달리기 전)
+
+**규칙:** 본인이 쓴 질문이고 **답변이 아직 없을 때만** 수정할 수 있어요. 답변이 달린 뒤 바꾸면 답변 내용과 안 맞게 되기 때문이에요. FE는 `answerCount > 0`이면 수정·삭제 버튼을 비활성화하면 돼요.
+
+**요청** (Body) — 08 질문 작성과 같아요
+```json
+{ "category": "학사", "title": "Can I change my courses?", "body": "..." }
+```
+
+**응답** 200 — 08 질문 작성 응답과 같은 형식. 작성처럼 **저장 전에 다시 번역**해요 (24 번역 미리보기 결과가 있으면 재사용)
+
+**주요 실패**
+- 400 `INVALID_INPUT` / `CONTENT_BLOCKED`
+- 403 `NOT_CONTENT_OWNER` — 본인 글이 아님
+- 404 `QUESTION_NOT_FOUND`
+- 409 `QUESTION_HAS_ANSWERS` — 답변이 달린 질문
+
+---
+
+### 10-2. 질문 삭제 `DELETE /api/questions/{questionId}` (작성자, 답변 달리기 전)
+
+규칙은 10-1과 같아요. 질문의 좋아요·조회 기록·번역도 함께 지워져요.
+
+**응답** 200
+```json
+{ "success": true, "message": "질문 삭제 성공" }
+```
+
+**주요 실패:** 403 `NOT_CONTENT_OWNER` / 404 `QUESTION_NOT_FOUND` / 409 `QUESTION_HAS_ANSWERS`
+
+---
+
+### 11-1. 답변 수정 `PATCH /api/answers/{answerId}` (작성자, 채택 전)
+
+**규칙:** 본인이 쓴 답변이고 **채택되지 않았을 때만** 수정할 수 있어요. FE는 답변의 `accepted: true`면 버튼을 비활성화하면 돼요.
+
+**요청** (Body)
+```json
+{ "body": "수정한 답변 내용" }
+```
+
+**응답** 200 — 07 상세의 답변 항목과 같은 형식. 작성처럼 `translationStatus: "pending"`으로 돌아가고 몇 초 뒤 다시 번역돼요 (보는 사람과 같은 언어면 `same-language`)
+
+**주요 실패**
+- 400 `INVALID_INPUT`
+- 403 `NOT_CONTENT_OWNER`
+- 404 `ANSWER_NOT_FOUND`
+- 409 `ANSWER_ACCEPTED` — 채택된 답변
+
+---
+
+### 11-2. 답변 삭제 `DELETE /api/answers/{answerId}` (작성자, 채택 전)
+
+규칙은 11-1과 같아요. 답변에 달린 **댓글, 좋아요, 이 답변으로 생긴 알림**도 함께 지워져요 (한 트랜잭션이라 중간에 실패하면 모두 취소).
+
+**응답** 200
+```json
+{ "success": true, "message": "답변 삭제 성공" }
+```
+
+**주요 실패:** 403 `NOT_CONTENT_OWNER` / 404 `ANSWER_NOT_FOUND` / 409 `ANSWER_ACCEPTED`
+
+---
+
 ## Comments
 
 ### 13. 댓글 목록 조회 `GET /api/answers/{answerId}/comments`
@@ -653,6 +756,29 @@
 **요청** (Query): `page`(기본 0), `size`(기본 20, 최대 50)
 
 **응답** 200 — 최신순, `questionTitle`은 내 언어로 번역된 제목
+
+| `type` | 언제 | 받는 사람 | `answerId` | `authorName` |
+|---|---|---|---|---|
+| `ANSWER` | 내 질문에 답변이 달림 | 질문 작성자 | 달린 답변 | 답변 쓴 사람 |
+| `COMMENT` | 내 답변에 댓글이 달림 | 답변 작성자 | 댓글 달린 답변 | 댓글 쓴 사람 |
+| `QUESTION_LIKE` | 내 질문에 좋아요 | 질문 작성자 | **null** | 좋아요 누른 사람 |
+| `ANSWER_LIKE` | 내 답변에 좋아요 | 답변 작성자 | 좋아요 받은 답변 | 좋아요 누른 사람 |
+| `DDAY` | 수강신청 7일 전·1일 전·당일 | D-day 알림 켠 사용자 전원 | null | null |
+
+- 내가 한 일(내 글에 내가 댓글·좋아요)은 알림 없음
+- 좋아요를 취소하면 그 좋아요 알림도 사라짐
+- 05-2 알림 설정에서 끈 종류는 만들어지지 않음
+- `DDAY` 알림은 `questionId`·`questionTitle`·`authorName`·`authorRole`이 **null**이고 대신 아래 3개가 채워짐 (다른 알림은 이 3개가 null)
+  - `ddayName` 일정 이름 (예: `"본 수강신청"`) · `ddayDate` 일정 날짜 (`"2027-02-16"`) · `daysLeft` 남은 날 (`0`이면 당일)
+  - 화면 예: `daysLeft`가 0이면 "오늘은 본 수강신청 날이에요!", 아니면 "본 수강신청 D-1"
+  - 누르면 질문 상세가 아니라 수강신청 연습 화면 등으로 이동
+
+```json
+{ "id": 60, "type": "DDAY", "questionId": null, "answerId": null, "questionTitle": null,
+  "authorName": null, "authorRole": null,
+  "ddayName": "본 수강신청", "ddayDate": "2027-02-16", "daysLeft": 1,
+  "isRead": false, "createdAt": "2027-02-15T09:00:00+09:00" }
+```
 ```json
 {
   "success": true,
@@ -661,11 +787,13 @@
     "content": [
       {
         "id": 55,
+        "type": "ANSWER",
         "questionId": 1,
         "answerId": 11,
         "questionTitle": "Can I change my courses?",
         "authorName": "김성신",
         "authorRole": "local",
+        "ddayName": null, "ddayDate": null, "daysLeft": null,
         "isRead": false,
         "createdAt": "2026-12-13T14:00:00+09:00"
       }
@@ -692,7 +820,7 @@
   "data": {
     "unreadCount": 2,
     "latest": {
-      "id": 55, "questionId": 1, "answerId": 11,
+      "id": 55, "type": "ANSWER", "questionId": 1, "answerId": 11,
       "questionTitle": "Can I change my courses?",
       "authorName": "김성신", "authorRole": "local",
       "isRead": false, "createdAt": "2026-12-13T14:00:00+09:00"

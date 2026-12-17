@@ -26,6 +26,7 @@ public class CommentService {
     private final UserService userService;
     private final QnaAssembler assembler;
     private final ApplicationEventPublisher eventPublisher;
+    private final com.sungshin.guide.domain.notification.NotificationWriter notificationWriter;
 
     @Transactional(readOnly = true)
     public List<CommentResponse> list(Long userId, Long answerId, String lang) {
@@ -40,6 +41,7 @@ public class CommentService {
         User user = userService.getUserWithRole(userId, null, null);
         Answer answer = findAnswer(answerId);
         Comment comment = commentRepository.save(new Comment(answer, user, LanguageDetector.detect(body), body));
+        notificationWriter.commented(answer, user); // 답변 작성자에게 알림 (본인 답변이면 안 보냄)
         eventPublisher.publishEvent(new ContentCreatedEvent(Translation.COMMENT, comment.getId()));
         return assembler.toComment(comment, null, userService.resolveLanguage(user, null));
     }

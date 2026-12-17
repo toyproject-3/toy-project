@@ -26,4 +26,21 @@ public class AnswerController {
                                               @Valid @RequestBody AnswerCreateRequest request) {
         return ApiResponse.ok("답변 등록 성공", answerService.create(userId, questionId, request.body()));
     }
+
+    @Operation(summary = "11-1. 답변 수정 (본인, 채택 전)",
+            description = "본문만 수정. 수정하면 translationStatus=pending으로 돌아가고 몇 초 뒤 다시 번역된다. "
+                    + "403 NOT_CONTENT_OWNER / 409 ANSWER_ACCEPTED")
+    @PatchMapping("/api/answers/{answerId}")
+    public ApiResponse<AnswerResponse> update(@LoginUser Long userId, @PathVariable Long answerId,
+                                              @Valid @RequestBody AnswerCreateRequest request) {
+        return ApiResponse.ok("답변 수정 성공", answerService.update(userId, answerId, request.body()));
+    }
+
+    @Operation(summary = "11-2. 답변 삭제 (본인, 채택 전)",
+            description = "답변에 달린 댓글·좋아요·알림도 함께 삭제. 403 NOT_CONTENT_OWNER / 409 ANSWER_ACCEPTED")
+    @DeleteMapping("/api/answers/{answerId}")
+    public ApiResponse<Void> delete(@LoginUser Long userId, @PathVariable Long answerId) {
+        answerService.delete(userId, answerId);
+        return ApiResponse.ok("답변 삭제 성공", null);
+    }
 }

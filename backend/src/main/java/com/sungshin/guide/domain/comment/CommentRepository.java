@@ -29,4 +29,11 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
     @Query("update Comment c set c.translationStatus = :status, c.translationRetryCount = :retryCount, c.sourceLanguage = :sourceLanguage where c.id = :id")
     int updateTranslationStatus(@Param("id") Long id, @Param("status") String status, @Param("retryCount") int retryCount,
                                 @Param("sourceLanguage") String sourceLanguage);
+
+    @Query("select c.id from Comment c where c.answer.id = :answerId")
+    List<Long> findIdsByAnswerId(@Param("answerId") Long answerId);
+
+    @Modifying
+    @Query("delete from Comment c where c.answer.id = :answerId")
+    int deleteByAnswerId(@Param("answerId") Long answerId);
 }

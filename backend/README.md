@@ -7,7 +7,7 @@
 
 | 문서 | 내용 |
 |---|---|
-| [docs/API.md](./docs/API.md) | API 25개 한눈에 보기 + API별 요청·응답·실패 |
+| [docs/API.md](./docs/API.md) | API 31개 한눈에 보기 + API별 요청·응답·실패 |
 | [docs/ERROR_CODES.md](./docs/ERROR_CODES.md) | 공통 응답 형식, 정책, 오류 코드 전체 |
 | [docs/DB.md](./docs/DB.md) | ERD, 테이블 설명, 설계 이유 |
 | [docs/DEPLOY.md](./docs/DEPLOY.md) | 배포 구성(EC2 + Docker Compose), 환경변수, 트러블슈팅 |
@@ -28,11 +28,11 @@
 - **로그인·온보딩**: Google 로그인, 최초 1회 역할(유학생/재학생)·언어(ko/en/zh/mn) 설정
 - **Q&A**: 질문 목록·검색(원문 + 번역문 검색), 상세, 작성, 답변, 채택, 댓글, 좋아요
 - **자동 번역**: 질문·답변·댓글을 4개 언어로 번역해 저장하고, 보는 사람 언어로 내려줌 (문화 설명 notes 포함)
-- **알림**: 내 질문에 답변이 달리면 알림 (안 읽은 개수 + 최신 알림)
+- **알림**: 내 질문에 답변, 내 답변에 댓글, 내 글에 좋아요가 달리면 알림 (안 읽은 개수 + 최신 알림). 수강신청 D-day 알림(7일 전·1일 전·당일). 종류별로 켜고 끄는 알림 설정
 - **홈·마이페이지**: 답변을 기다리는 질문, 인기 질문 TOP 3, 내 질문·내 답변
 - **AI 챗봇 중계**: 수룡이 챗봇 메시지 전달, 대화 기록 저장
 
-## API 목록 (25개)
+## API 목록 (31개)
 
 | # | Method | URL | 설명 |
 |---|---|---|---|
@@ -41,6 +41,8 @@
 | 03 | GET | `/api/users/me` | 내 정보 |
 | 04 | PATCH | `/api/users/me/onboarding` | 역할·언어 최초 설정 |
 | 05 | PATCH | `/api/users/me/language` | 언어 변경 |
+| 05-1 | GET | `/api/users/me/notification-settings` | 알림 설정 조회 |
+| 05-2 | PATCH | `/api/users/me/notification-settings` | 알림 설정 변경 |
 | 06 | GET | `/api/questions` | 질문 목록·검색 |
 | 07 | GET | `/api/questions/{questionId}` | 질문 상세 + 답변 |
 | 08 | POST | `/api/questions` | 질문 작성 (유학생) |
@@ -48,6 +50,10 @@
 | 10 | GET | `/api/questions/popular` | 인기 질문 TOP 3 |
 | 11 | POST | `/api/questions/{questionId}/answers` | 답변 작성 (재학생) |
 | 12 | POST | `/api/questions/{questionId}/accept` | 답변 채택 |
+| 10-1 | PATCH | `/api/questions/{questionId}` | 질문 수정 (답변 달리기 전) |
+| 10-2 | DELETE | `/api/questions/{questionId}` | 질문 삭제 (답변 달리기 전) |
+| 11-1 | PATCH | `/api/answers/{answerId}` | 답변 수정 (채택 전) |
+| 11-2 | DELETE | `/api/answers/{answerId}` | 답변 삭제 (채택 전) |
 | 13 | GET | `/api/answers/{answerId}/comments` | 댓글 목록 |
 | 14 | POST | `/api/answers/{answerId}/comments` | 댓글 작성 |
 | 15·16 | POST·DELETE | `/api/questions/{questionId}/like` | 질문 좋아요·취소 |

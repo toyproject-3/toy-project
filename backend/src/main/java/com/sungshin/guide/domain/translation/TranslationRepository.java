@@ -16,4 +16,9 @@ public interface TranslationRepository extends JpaRepository<Translation, Long> 
     @Modifying
     @Query("delete from Translation t where t.targetType = :targetType and t.targetId = :targetId")
     int deleteByTarget(@Param("targetType") String targetType, @Param("targetId") Long targetId);
+
+    /** 글 여러 개(예: 답변에 달린 댓글들)의 번역을 한 번에 지운다 */
+    @Modifying
+    @Query("delete from Translation t where t.targetType = :targetType and t.targetId in :targetIds")
+    int deleteByTargets(@Param("targetType") String targetType, @Param("targetIds") java.util.Collection<Long> targetIds);
 }

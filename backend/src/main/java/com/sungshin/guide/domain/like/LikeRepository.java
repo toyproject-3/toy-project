@@ -24,4 +24,9 @@ public interface LikeRepository extends JpaRepository<Like, Long> {
     /** 그중 내가 좋아요 누른 글 id */
     @Query("select l.targetId from Like l where l.userId = :userId and l.targetType = :targetType and l.targetId in :targetIds")
     List<Long> findLikedTargetIds(@Param("userId") Long userId, @Param("targetType") String targetType, @Param("targetIds") Collection<Long> targetIds);
+
+    /** 글이 삭제될 때 그 글에 눌린 좋아요를 모두 지운다 */
+    @Modifying
+    @Query("delete from Like l where l.targetType = :targetType and l.targetId in :targetIds")
+    int deleteByTargets(@Param("targetType") String targetType, @Param("targetIds") Collection<Long> targetIds);
 }
