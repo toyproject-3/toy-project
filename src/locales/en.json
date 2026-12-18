@@ -444,7 +444,6 @@
       "progressLabel": "Queue progress {{percent}}%"
     },
     "live": {
-      "timerBadge": "Practice {{time}}",
       "summary": "Wishlist {{count}} courses",
       "courseDetails": "{{day}} {{period}} · {{credits}} credits",
       "period": "Periods {{start}}–{{end}}",
@@ -522,7 +521,6 @@
   },
   "courseSearch": {
     "header": "Course wishlist",
-    "practiceBadge": "Practice",
     "back": "Back",
     "navigationLabel": "Course registration menu",
     "tabs": {

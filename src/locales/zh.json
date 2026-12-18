@@ -444,7 +444,6 @@
       "progressLabel": "排队进度 {{percent}}%"
     },
     "live": {
-      "timerBadge": "练习 {{time}}",
       "summary": "关注课程 {{count}} 门",
       "courseDetails": "{{day}} {{period}} · {{credits}} 学分",
       "period": "第{{start}}-{{end}}节",
@@ -522,7 +521,6 @@
   },
   "courseSearch": {
     "header": "关注课程",
-    "practiceBadge": "练习",
     "back": "返回",
     "navigationLabel": "选课菜单",
     "tabs": {

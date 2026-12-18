@@ -579,10 +579,20 @@
   position: absolute;
   top: 57.5px;
   left: 50%;
+  max-width: calc(100% - 152px);
+  overflow: hidden;
   transform: translateX(-50%);
   font-size: 22px;
   font-weight: 500;
   line-height: 31px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 340px) {
+  .cr05-v5-header > strong {
+    font-size: 18px;
+  }
 }
 
 .cr05-v5-back {

@@ -1662,7 +1662,7 @@ function CoursePracticeHeader({time,onBack}:{time:number;onBack:()=>void}){
   <div className="cr02-title-row">
    <button type="button" className="cr02-back" aria-label={t('courseSearch.back')} onClick={onBack}><img src={cr02SearchBackIcon} alt=""/></button>
    <strong>{t('courseMain.header')}</strong>
-   <span className="cr02-practice-badge">{t('coursePractice.live.timerBadge',{time:formatPracticeTime(time)})}</span>
+   <span className="cr02-practice-badge">{formatPracticeTime(time)}</span>
   </div>
  </header>;
 }
@@ -1754,7 +1754,7 @@ function CourseRegistrationHistoryScreen({courses,time,onRemove,onBack,activeTab
   <header className="cr05-v5-header">
    <button type="button" className="cr05-v5-back" aria-label={t('courseSearch.back')} onClick={onBack}>‹</button>
    <strong>{t('courseMain.header')}</strong>
-   <span className="cr05-v5-timer">{t('coursePractice.live.timerBadge',{time:formatPracticeTime(time)})}</span>
+   <span className="cr05-v5-timer">{formatPracticeTime(time)}</span>
   </header>
   <div className="cr05-v5-summary">{t('coursePractice.live.history.summary',{count:courses.length,credits:totalCredits})}</div>
   <div className="cr05-v5-history-list">
@@ -1995,7 +1995,6 @@ function CourseRegistrationMenu({message,onMessage,onDismissMessage,onShowCourse
    <div className="cr-main-title-row">
      <button type="button" className="cr-main-back" aria-label={t('courseSearch.back')} onClick={onBack}><ChevronLeft size={24} aria-hidden="true"/></button>
     <strong>{t('courseMain.header')}</strong>
-    <span className="cr02-practice-badge cr-main-practice-badge">{t('courseSearch.practiceBadge')}</span>
     <span className="cr-main-settings" aria-hidden="true"><img src={crMainGearIcon} alt=""/></span>
    </div>
   </header>
@@ -2106,10 +2105,9 @@ function CourseSearchScreen({search,onSearchChange,basket,onToggleCourse,onBack,
     <strong>{t('coursePractice.statusTime')}</strong>
     <span className="cr02-status-icons"><span className="cr02-signal"><i/><i/><i/><i/></span><span className="cr02-battery"><i/></span></span>
    </div>
-   <div className="cr02-title-row">
+   <div className="cr02-title-row cr02-title-row--no-badge">
     <button type="button" className="cr02-back" aria-label={t('courseSearch.back')} onClick={onBack}><img src={backIcon} alt=""/></button>
     <strong>{t('courseSearch.header')}</strong>
-    <span className="cr02-practice-badge">{t('courseSearch.practiceBadge')}</span>
    </div>
   </header>
   <div className="cr02-toolbar">
@@ -2162,10 +2160,9 @@ function CourseBasketScreen({basket,onRemoveCourse,onShowCourses}:{basket:Course
     <strong>{t('coursePractice.statusTime')}</strong>
     <span className="cr02-status-icons"><span className="cr02-signal"><i/><i/><i/><i/></span><span className="cr02-battery"><i/></span></span>
    </div>
-   <div className="cr02-title-row">
+   <div className="cr02-title-row cr02-title-row--no-badge">
     <button type="button" className="cr02-back" aria-label={t('courseSearch.back')} onClick={onShowCourses}><img src={cr02SearchBackIcon} alt=""/></button>
     <strong>{t('courseSearch.header')}</strong>
-    <span className="cr02-practice-badge">{t('courseSearch.practiceBadge')}</span>
    </div>
   </header>
   {basket.length>0&&<>

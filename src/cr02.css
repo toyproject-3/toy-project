@@ -114,27 +114,27 @@
   top: 47px;
   right: 0;
   left: 0;
-  display: flex;
+  display: grid;
   height: 49px;
   align-items: center;
-  justify-content: center;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 0 18px;
 }
 
 .cr02-title-row > strong {
-  max-width: calc(100% - 104px);
+  min-width: 0;
   overflow: hidden;
   color: #fff;
   font-size: 22px;
   font-weight: 500;
   line-height: 1.4;
+  text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .cr02-back {
-  position: absolute;
-  top: 16px;
-  left: 18px;
   display: grid;
   width: 20px;
   height: 20px;
@@ -166,6 +166,24 @@
   font-weight: 700;
   line-height: 17px;
   white-space: nowrap;
+}
+
+.cr02-title-row > .cr02-practice-badge {
+  position: static;
+}
+
+.cr02-title-row--no-badge {
+  grid-template-columns: 32px minmax(0, 1fr) 32px;
+}
+
+.cr02-title-row--no-badge::after {
+  content: '';
+}
+
+@media (max-width: 340px) {
+  .cr05-application-screen .cr02-title-row > strong {
+    font-size: 18px;
+  }
 }
 
 .cr02-toolbar {
@@ -595,11 +613,6 @@
   background: transparent;
   color: #fff;
   cursor: pointer;
-}
-
-.cr-main-practice-badge {
-  top: 14.5px;
-  right: 56px;
 }
 
 .cr-main-settings {

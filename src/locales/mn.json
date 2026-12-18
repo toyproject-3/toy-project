@@ -444,7 +444,6 @@
       "progressLabel": "Дарааллын явц {{percent}}%"
     },
     "live": {
-      "timerBadge": "Дадлага {{time}}",
       "summary": "Хадгалсан хичээл {{count}}",
       "courseDetails": "{{day}} {{period}} · {{credits}} кредит",
       "period": "{{start}}–{{end}}-р цаг",
@@ -522,7 +521,6 @@
   },
   "courseSearch": {
     "header": "Сонирхсон хичээл",
-    "practiceBadge": "Дадлага",
     "back": "Буцах",
     "navigationLabel": "Хичээл сонголтын цэс",
     "tabs": {

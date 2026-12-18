@@ -444,7 +444,6 @@
       "progressLabel": "대기 진행률 {{percent}}%"
     },
     "live": {
-      "timerBadge": "연습 {{time}}",
       "summary": "관심강좌 {{count}}과목",
       "courseDetails": "{{day}} {{period}} · {{credits}}학점",
       "period": "{{start}}-{{end}}교시",
@@ -522,7 +521,6 @@
   },
   "courseSearch": {
     "header": "관심강좌담기",
-    "practiceBadge": "연습",
     "back": "뒤로가기",
     "navigationLabel": "수강신청 메뉴",
     "tabs": {
