@@ -56,5 +56,23 @@ services:
       AI_MODE: http
       AI_BASE_URL: http://ai:8000
 
+  # HTTPS: 443(https)으로 받아서 backend:8080으로 넘겨줌. 인증서 자동 발급·갱신
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"     # 인증서 발급 확인용 + http → https 자동 이동
+      - "443:443"
+    environment:
+      API_DOMAIN: ${API_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data        # 발급받은 인증서 보관 (재시작해도 다시 발급 안 받게)
+      - caddy-config:/config
+
 volumes:
   mysql-data:
+  caddy-data:
+  caddy-config:

@@ -54,6 +54,14 @@ sudo docker compose up -d --build
 - 알림은 일정 7일 전·1일 전·당일에, 서버 시작 직후 + 매일 9~22시 정각에 확인해서 만듭니다. 여러 번 확인해도 같은 알림은 한 번만 생깁니다.
 - 시연이 끝나면 `.env`에서 `DDAY_SCHEDULES` 줄을 지우고 다시 `sudo docker compose up -d`
 
+## HTTPS (Caddy)
+Vercel(https) 페이지에서 http API를 부르면 브라우저가 막기 때문에(Mixed Content) BE도 https가 필요합니다.
+- `caddy` 컨테이너가 443으로 받아 `backend:8080`으로 넘겨주고, Let's Encrypt 인증서를 자동 발급·갱신합니다.
+- 도메인이 없어서 [sslip.io](https://sslip.io)를 사용: `1-2-3-4.sslip.io` → IP `1.2.3.4`로 연결되는 무료 주소
+- 설정: `.env`에 `API_DOMAIN=서버IP(점→-).sslip.io`, EC2 보안 그룹에 80·443 인바운드 허용
+- 확인: `https://{API_DOMAIN}/swagger-ui/index.html`
+- 문제 시 로그: `sudo docker compose logs caddy --tail 30`
+
 ## 환경변수 (`.env`, GitHub에 올리지 않음)
 
 | 이름 | 설명 |
