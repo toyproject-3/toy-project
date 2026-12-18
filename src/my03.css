@@ -129,6 +129,70 @@
   background: #f7f7fa;
 }
 
+.my03-notifications {
+  padding: 24px 20px;
+}
+
+.my03-notifications h2 {
+  margin: 0 0 14px;
+  font-size: 18px;
+  line-height: 26px;
+}
+
+.my03-notifications > p {
+  color: #5e5e68;
+  font-size: 14px;
+}
+
+.my03-notification-row {
+  display: flex;
+  min-height: 62px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.my03-notification-row > span {
+  min-width: 0;
+  line-height: 24px;
+}
+
+.my03-notification-toggle {
+  width: 50px;
+  height: 30px;
+  flex: 0 0 50px;
+  padding: 3px;
+  border: 0;
+  border-radius: 15px;
+  background: #d4d4dc;
+}
+
+.my03-notification-toggle[aria-checked="true"] {
+  background: #6b36e8;
+}
+
+.my03-notification-toggle > span {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.my03-notification-toggle[aria-checked="true"] > span {
+  transform: translateX(20px);
+}
+
+.my03-notification-toggle:focus-visible {
+  outline: 2px solid #6b36e8;
+  outline-offset: 3px;
+}
+
+.my03-notifications .my03-language-note {
+  min-height: 49px;
+  margin-top: 12px;
+}
+
 .my03-home-indicator {
   position: absolute;
   z-index: 1;

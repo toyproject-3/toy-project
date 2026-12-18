@@ -19,9 +19,10 @@ export type QuestionDetail=Omit<QuestionSummary,'original'|'translated'>&{origin
 export type QuestionAnswer={id:number;questionId:number;author:QuestionAuthor;sourceLanguage:Language;original:{body:string};translated:{body:string;notes:TranslationNote[]}|null;translationStatus:TranslationStatus;likeCount:number;likedByMe:boolean;isAccepted:boolean;commentCount:number;createdAt:string};
 export type AnswerComment={id:number;answerId:number;author:QuestionAuthor;sourceLanguage:Language;original:{body:string};translated:{body:string}|null;translationStatus:TranslationStatus;createdAt:string};
 export type LikeState={likeCount:number;likedByMe:boolean};
-export type ServerNotification={id:number;questionId:number|null;answerId:number|null;questionTitle:string;authorName:string;authorRole:Role;isRead:boolean;createdAt:string};
+export type ServerNotification={id:number;type:'ANSWER'|'COMMENT'|'QUESTION_LIKE'|'ANSWER_LIKE'|'DDAY';questionId:number|null;answerId:number|null;questionTitle:string|null;authorName:string|null;authorRole:Role|null;ddayName:string|null;daysLeft:number|null;isRead:boolean;createdAt:string};
 export type NotificationPage={content:ServerNotification[];page:number;size:number;totalElements:number;hasNext:boolean};
 export type UnreadNotifications={unreadCount:number;latest:ServerNotification|null};
+export type NotificationSettings={answer:boolean;commentLike:boolean;dday:boolean};
 export type QuestionPage={content:QuestionSummary[];page:number;size:number;totalElements:number;hasNext:boolean};
 export type MyActivityEntry={question:QuestionSummary;answerId:number|null;isAccepted:boolean};
 export type MyActivityPage={content:MyActivityEntry[];page:number;size:number;totalElements:number;hasNext:boolean};
@@ -210,11 +211,14 @@ function summary(value:unknown):QuestionSummary{
 }
 function parseNotification(value:unknown):ServerNotification{
  const item=record(value);
- if(!isRole(item.authorRole))throw new ApiError('invalid_response');
+ if(item.type!=='ANSWER'&&item.type!=='COMMENT'&&item.type!=='QUESTION_LIKE'&&item.type!=='ANSWER_LIKE'&&item.type!=='DDAY')throw new ApiError('invalid_response');
+ if(item.authorRole!=null&&!isRole(item.authorRole))throw new ApiError('invalid_response');
  return {
-  id:identifier(item.id),questionId:item.questionId==null?null:identifier(item.questionId),
-  answerId:item.answerId==null?null:identifier(item.answerId),questionTitle:text(item.questionTitle),
-  authorName:text(item.authorName),authorRole:item.authorRole,isRead:boolean(item.isRead),createdAt:timestamp(item.createdAt)
+  id:identifier(item.id),type:item.type,questionId:item.questionId==null?null:identifier(item.questionId),
+  answerId:item.answerId==null?null:identifier(item.answerId),questionTitle:item.questionTitle==null?null:text(item.questionTitle),
+  authorName:item.authorName==null?null:text(item.authorName),authorRole:item.authorRole==null?null:item.authorRole,
+  ddayName:item.ddayName==null?null:text(item.ddayName),daysLeft:item.daysLeft==null?null:count(item.daysLeft),
+  isRead:boolean(item.isRead),createdAt:timestamp(item.createdAt)
  };
 }
 export async function getNotifications(accessToken:string,page:number):Promise<NotificationPage>{
@@ -229,6 +233,17 @@ export async function getUnreadNotifications(accessToken:string):Promise<UnreadN
 export async function markServerNotificationRead(accessToken:string,id:number):Promise<void>{
  const data=await requestJson(`/api/notifications/${id}/read`,{method:'PATCH'},accessToken);
  if(identifier(data.id)!==id||data.isRead!==true)throw new ApiError('invalid_response');
+}
+function parseNotificationSettings(data:JsonRecord):NotificationSettings{
+ return {answer:boolean(data.answer),commentLike:boolean(data.commentLike),dday:boolean(data.dday)};
+}
+export async function getNotificationSettings(accessToken:string):Promise<NotificationSettings>{
+ return parseNotificationSettings(await requestJson('/api/users/me/notification-settings',{method:'GET'},accessToken));
+}
+export async function updateNotificationSettings(accessToken:string,change:Partial<NotificationSettings>):Promise<NotificationSettings>{
+ return parseNotificationSettings(await requestJson('/api/users/me/notification-settings',{
+  method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(change)
+ },accessToken));
 }
 export async function previewQuestionTranslation(accessToken:string,input:CreateQuestionInput):Promise<QuestionPreview>{
  const data=await requestJson('/api/translations/preview',{

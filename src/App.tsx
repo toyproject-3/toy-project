@@ -20,6 +20,7 @@ import {answerCopyForLanguage,hasAnswerTranslationForLanguage,hasQuestionTransla
 import {publicAuthorName} from './qnaAuthors';
 import chatbotIcon from './assets/figma/chatbot.svg';
 import Qa02ActionMenu from './Qa02ActionMenu';
+import NotificationSettings from './NotificationSettings';
 import chevronRightIcon from './assets/figma/chevron-right.svg';
 import chevronSectionIcon from './assets/figma/chevron-section.svg';
 import headerBellIcon from './assets/figma/header-bell.svg';
@@ -698,7 +699,7 @@ function App(){
        <Route path="/library/rules" element={<LibraryRulesPage/>}/>
        <Route path="/library/*" element={<LibraryPage/>}/>
        <Route path="/my/activity" element={authState?<MyActivityPage session={session} accessToken={authState.accessToken} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
-       <Route path="/my/language" element={<MyLanguageSettingsPage language={session.language} onLanguageChange={changeServerLanguage} saving={languageSaving} error={languageError}/>}/>
+       <Route path="/my/language" element={<MyLanguageSettingsPage language={session.language} onLanguageChange={changeServerLanguage} saving={languageSaving} error={languageError} accessToken={authState?.accessToken} onUnauthorized={clearAuthAndRedirect}/>}/>
        <Route path="/my" element={authState?<MyPage session={session} accessToken={authState.accessToken} onProfile={applyServerProfile} onUnauthorized={clearAuthAndRedirect} onLogout={logout} error={authError}/>:<WelcomeRedirect to="/login"/>}/>
        <Route path="/chatbot" element={<ChatbotStartPage value={chatbotDraft} userName={identity(session)} language={chatbotLanguage} sending={chatbotSending} onSelectLanguage={setSelectedChatbotLanguage} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion}/>}/>
        <Route path="/chatbot/conversation" element={chatbotMessages.length&&chatbotLanguage?<ChatbotConversationPage messages={chatbotMessages} role={role} value={chatbotDraft} sending={chatbotSending} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion} onRetry={retryChatbotQuestion} onAskInQna={askQuestionInQna}/>:<Navigate to="/chatbot" replace/>}/>
@@ -1477,7 +1478,8 @@ function Notifications({accessToken,language,role,onUnauthorized}:{accessToken:s
  const openNotification=async(notification:ServerNotification)=>{
   if(readBusyRef.current)return;
   setReadError(false);
-  if(notification.isRead){if(notification.questionId!==null)navigate(`/qna/${notification.questionId}`);return}
+  const target=notification.type==='DDAY'?'/course':notification.questionId!==null?`/qna/${notification.questionId}`:null;
+  if(notification.isRead){if(target)navigate(target);return}
   readBusyRef.current=true;
   setReadBusy(true);
   try{
@@ -1486,7 +1488,7 @@ function Notifications({accessToken,language,role,onUnauthorized}:{accessToken:s
    countVersion.current+=1;
    setState(current=>current.status!=='ready'?current:{status:'ready',data:{...current.data,content:current.data.content.map(item=>item.id===notification.id?{...item,isRead:true}:item)}});
    refreshCount.current();
-   if(notification.questionId!==null)navigate(`/qna/${notification.questionId}`);
+   if(target)navigate(target);
   }catch(error){
    if(!mounted.current)return;
    if(error instanceof ApiError&&error.code==='unauthorized'){onUnauthorized('unauthorized');return}
@@ -1509,14 +1511,18 @@ function Notifications({accessToken,language,role,onUnauthorized}:{accessToken:s
    {state.status==='loading'?<p className="hm02-status" role="status">{t('notifications.loading')}</p>:state.status==='error'?<p className="hm02-status" role="alert">{t('notifications.loadError')} <button type="button" onClick={()=>setReload(value=>value+1)}>{t('notifications.retry')}</button></p>:groups.length>0?<div className="hm02-groups">{groups.map(group=><section className="hm02-group" key={group.key}>
     <h2>{t(`notifications.${group.key}`)}</h2>
     <div>{group.items.map(notification=>{
-     const authorName=publicAuthorName({name:notification.authorName,role:notification.authorRole});
-     const authorLabel=notification.authorRole==='local'?t('qa02.studentAuthor',{name:authorName}):`${t('myPage.roles.exchange')} ${authorName}`;
+     const authorName=notification.authorName?.trim()?publicAuthorName({name:notification.authorName,role:notification.authorRole??'local'}):t('notifications.unknownAuthor');
+     const authorLabel=notification.authorRole==='local'?t('qa02.studentAuthor',{name:authorName}):notification.authorRole==='exchange'?`${t('myPage.roles.exchange')} ${authorName}`:authorName;
+     const ddayName=notification.ddayName?.trim()||t('notifications.unknownEvent');
+     const message=notification.type==='DDAY'
+      ?t(notification.daysLeft===null?'notifications.ddayUnknown':notification.daysLeft===0?'notifications.ddayToday':'notifications.ddayRemaining',{name:ddayName,days:notification.daysLeft})
+      :t(({ANSWER:'notifications.answerReceived',COMMENT:'notifications.commentReceived',QUESTION_LIKE:'notifications.questionLiked',ANSWER_LIKE:'notifications.answerLiked'} as const)[notification.type],{name:authorLabel});
      const time=getNotificationRelativeTime(notification.createdAt);
      return <button type="button" className="hm02-row" key={notification.id} disabled={readBusy} onClick={()=>void openNotification(notification)}>
-      <span className="hm02-avatar" aria-hidden="true">{notification.authorName.trim().slice(0,1)||'?'}</span>
+      <span className="hm02-avatar" aria-hidden="true">{notification.type==='DDAY'?'D':Array.from(authorName)[0]||'?'}</span>
       <span className="hm02-row-copy">
-       <strong>{t('notifications.answerReceived',{name:authorLabel})}</strong>
-       <span className="hm02-question-preview">{notification.questionTitle}</span>
+       <strong>{message}</strong>
+       {notification.questionTitle&&<span className="hm02-question-preview">{notification.questionTitle}</span>}
        <time dateTime={notification.createdAt}>{time.count===undefined?t(time.key):t(time.key,{count:time.count})}</time>
       </span>
       {notification.isRead?<span className="hm02-unread-space" aria-hidden="true"/>:<span className="hm02-unread-dot" aria-label={t('notifications.unread')}/>}
@@ -2370,7 +2376,7 @@ function MyPage({session,accessToken,onProfile,onUnauthorized,onLogout,error}:{s
   </div>
  </main>;
 }
-function MyLanguageSettingsPage({language,onLanguageChange,saving,error}:{language:Language;onLanguageChange:(language:Language)=>Promise<boolean>;saving:boolean;error:string|null}){
+function MyLanguageSettingsPage({language,onLanguageChange,saving,error,accessToken,onUnauthorized}:{language:Language;onLanguageChange:(language:Language)=>Promise<boolean>;saving:boolean;error:string|null;accessToken?:string;onUnauthorized:(reason:'unauthorized')=>void}){
   const {t}=useTranslation();
   const [pickerOpen,setPickerOpen]=useState(false);
   useEffect(()=>{
@@ -2400,6 +2406,7 @@ function MyLanguageSettingsPage({language,onLanguageChange,saving,error}:{langua
      </div>
     </section>
     <div className="my03-divider" aria-hidden="true"/>
+    {import.meta.env.VITE_NOTIFICATION_SETTINGS_ENABLED==='true'&&accessToken&&<NotificationSettings accessToken={accessToken} onUnauthorized={onUnauthorized}/>}
    </div>
    <div className="my03-home-indicator" aria-hidden="true"/>
    {pickerOpen&&<div className="my03-picker-shade" onClick={()=>{if(!saving)setPickerOpen(false)}}>
