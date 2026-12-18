@@ -39,10 +39,12 @@ npm run preview
 | --- | --- |
 | `VITE_API_BASE_URL` | BE 서버 주소. `/api` 경로를 제외한 주소를 설정합니다. |
 | `VITE_GOOGLE_CLIENT_ID` | Google OAuth 웹 클라이언트 ID |
+| `VITE_NOTIFICATION_SETTINGS_ENABLED` | `true`이면 MY-03 알림 설정을 표시합니다. 기본값은 비활성화입니다. |
 
 ```env
 VITE_API_BASE_URL=https://api.example.com
 VITE_GOOGLE_CLIENT_ID=your-google-oauth-web-client-id
+VITE_NOTIFICATION_SETTINGS_ENABLED=false
 ```
 
 위 값은 예시이므로 실제 환경에 맞게 바꿔야 합니다. Google Cloud OAuth 설정의 Authorized JavaScript origins에 실제 FE origin을 등록하세요. `.env`를 변경한 뒤에는 Vite를 재시작합니다.
@@ -72,7 +74,7 @@ VITE_GOOGLE_CLIENT_ID=your-google-oauth-web-client-id
 | 기능 | 주요 API 및 현재 구현 |
 | --- | --- |
 | 인증·사용자 | `POST /api/auth/google`, `GET /api/users/me`, `PATCH /api/users/me/onboarding`, `PATCH /api/users/me/language` |
-| 홈·Q&A | `/api/questions`, `/api/questions/unanswered`, `/api/questions/popular`, `/api/questions/{questionId}` 조회 및 질문·답변 작성 |
+| 홈·Q&A | `/api/questions`, `/api/questions/unanswered`, `/api/questions/popular` 조회 및 질문·답변 작성·수정·삭제 |
 | 번역·반응 | `POST /api/translations/preview`, 질문·답변 좋아요 및 취소, 답변 채택 |
 | 답변별 댓글 | `GET`·`POST /api/answers/{answerId}/comments`, 접기·펼치기, 등록 후 목록 재조회 |
 | 알림 | `GET /api/notifications`, `GET /api/notifications/unread-count`, `PATCH /api/notifications/{notificationId}/read`, 질문으로 이동 |
@@ -81,9 +83,10 @@ VITE_GOOGLE_CLIENT_ID=your-google-oauth-web-client-id
 
 - 질문 카드의 답변 미리보기는 BE가 선택한 `answerPreview`를 사용합니다. 전체 질문과 내 질문의 답변 완료 필터는 서버에 `hasAnswer=true`를 전달하며, 채택 여부를 기준으로 하는 `answered`와 구분됩니다.
 - 댓글 등록 후 목록 재조회에 실패하면 등록 완료를 안내하고 목록만 재시도합니다. 전송 결과가 불확실할 때는 자동으로 다시 등록하지 않으며 목록 확인 전 재전송을 막습니다. 댓글 초안과 확인 상태는 현재 탭의 앱 메모리에만 유지됩니다.
-- 알림 화면이 열려 있는 동안 읽지 않은 수를 30초마다 조회합니다. 연결된 서버 질문 ID가 없는 알림은 읽음 처리 후에도 이동하지 않습니다.
-- 질문·답변 수정 및 삭제는 FE 메뉴 UI와 목업 동작만 구현되어 있습니다. BE API가 없어 실제 서버 화면에서는 동작하지 않으며, MVP 포함 여부는 팀과 협의 중입니다. 댓글 수정·삭제도 지원하지 않습니다.
-- 알림 목록·읽음 처리는 연동되어 있지만 **알림 설정의 MVP 범위 제외 여부는 검토 중**이며 현재 설정 API와 화면 토글은 연결되어 있지 않습니다.
+- 알림 화면이 열려 있는 동안 읽지 않은 수를 30초마다 조회합니다. D-day는 수강신청 연습으로, 질문 관련 알림은 질문 ID가 있을 때만 상세로 이동합니다.
+- 본인 질문은 답변이 달리기 전, 본인 답변은 채택 전에 수정·삭제할 수 있습니다. 질문은 저장 시 재번역하고 답변은 저장 후 번역합니다. 댓글 수정·삭제는 지원하지 않습니다.
+- 수정 초안은 현재 탭의 앱 메모리에 보존됩니다. 삭제 결과가 불확실하면 상세를 자동으로 다시 조회합니다. 질문이 404이면 목록으로 이동하고, 답변은 상세에서 사라졌는지 확인합니다. 조회에 실패하면 다시 확인하기 전까지 삭제를 재시도하지 않습니다.
+- 알림 설정은 서버 GET·PATCH에 연결되어 있으며 `VITE_NOTIFICATION_SETTINGS_ENABLED=true`일 때 MY-03에 표시됩니다. 기본적으로 숨겨져 있으며 MVP 노출 여부는 검토 중입니다.
 - 챗봇이 답할 수 없는 질문은 유학생의 질문 작성 본문으로 전체 전달하고, 80자 이하면 제목에도 넣습니다. 기존 질문 초안은 유지하거나 교체할 수 있습니다. 재학생은 Q&A 목록으로 이동합니다. 실제 AI 응답 여부는 서버의 응답에 따라 달라집니다.
 
 ### 인증과 초안
