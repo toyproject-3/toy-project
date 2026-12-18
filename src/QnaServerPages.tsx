@@ -1,7 +1,7 @@
 import {Fragment,useEffect,useRef,useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {Link,useNavigate,useParams} from 'react-router-dom';
-import {acceptQuestionAnswer,ApiError,getQuestionDetail,getQuestions,setLike,type QuestionPage,type QuestionSummary,type TranslationNote,type TranslationStatus} from './api';
+import {acceptQuestionAnswer,ApiError,deleteQnaContent,getQuestionDetail,getQuestions,setLike,updateAnswer,type QuestionPage,type QuestionSummary,type TranslationNote,type TranslationStatus} from './api';
 import type {Language,Role} from './data';
 import {AnswerEditor} from './StudentAnswerPage';
 import Qa01QuestionCard from './Qa01QuestionCard';
@@ -32,6 +32,16 @@ function loadError(error:unknown):LoadError{
   if(error.status!==undefined&&error.status>=500)return 'server';
  }
  return 'generic';
+}
+export function qnaMutationError(error:unknown):string{
+ if(error instanceof ApiError){
+  if(error.status===403)return 'qnaEdit.forbidden';
+  if(error.status===409)return 'qnaEdit.conflict';
+  if(error.status===404)return 'qnaEdit.notFound';
+  if(error.status===400)return 'qnaEdit.invalid';
+  if(error.code==='network')return 'qnaEdit.network';
+ }
+ return 'qnaEdit.unknown';
 }
 function inFlightRequest<T>(requests:Map<string,Promise<T>>,key:string,request:()=>Promise<T>):Promise<T>{
  const existing=requests.get(key);
@@ -148,6 +158,7 @@ function AnnotatedText({content,notes,kind}:{content:string;notes:TranslationNot
 }
 export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,userId,commentDrafts,draftScope,onCommentDraftChange}:Props&{userId?:string|number;commentDrafts:Record<string,ServerCommentState>;draftScope:string;onCommentDraftChange:(answerId:number,update:(state:ServerCommentState)=>ServerCommentState)=>void}){
  const {t}=useTranslation();
+ const navigate=useNavigate();
  const {id}=useParams();
  const questionId=Number(id);
  const [state,setState]=useState<LoadState<Awaited<ReturnType<typeof getQuestionDetail>>>>({status:'loading'});
@@ -164,6 +175,8 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
  const [translationError,setTranslationError]=useState<LoadError|null>(null);
  const [translationRefreshing,setTranslationRefreshing]=useState(false);
  const [shareStatus,setShareStatus]=useState<'shared'|'copied'|'error'|null>(null);
+ const [deleteFailure,setDeleteFailure]=useState<{target:'question'|'answer';id:number;message:string;blocked:boolean}|null>(null);
+ const deleteFailureRef=useRef<typeof deleteFailure>(null);
  const shareBusyRef=useRef(false);
  const retryDetail=useRef<()=>void>(()=>{});
  const requests=useRef(new Map<string,ReturnType<typeof getQuestionDetail>>());
@@ -193,6 +206,8 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
   setAcceptBusy(false);
   setTranslationError(null);
   setTranslationRefreshing(false);
+  deleteFailureRef.current=null;
+  setDeleteFailure(null);
   setState({status:'loading'});
   setQuestionOriginal(false);
   setAnswersOriginal(false);
@@ -210,12 +225,21 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
     if(likeBusyRef.current||epoch!==likeEpoch.current){timer=setTimeout(load,3000);return}
     hasData=true;
     setState({status:'ready',data});
+    const failure=deleteFailureRef.current;
+    const stillExists=failure?.blocked&&(failure.target==='question'||data.answers.some(answer=>answer.id===failure.id));
+    const resolvedFailure=stillExists&&failure?{...failure,message:'qnaEdit.unknown',blocked:false}:null;
+    deleteFailureRef.current=resolvedFailure;
+    setDeleteFailure(resolvedFailure);
     setTranslationError(null);
     if(data.question.translationStatus==='pending'||data.answers.some(answer=>answer.translationStatus==='pending'))timer=setTimeout(load,3000);
    }).catch((error:unknown)=>{
     if(!active)return;
     if(error instanceof ApiError&&error.code==='unauthorized'){onUnauthorized('unauthorized');return}
     if(likeBusyRef.current||epoch!==likeEpoch.current){timer=setTimeout(load,3000);return}
+    if(error instanceof ApiError&&error.status===404&&deleteFailureRef.current?.target==='question'&&deleteFailureRef.current.blocked){
+     navigate('/qna',{replace:true});
+     return;
+    }
     console.error('Unable to load question detail.',error);
     if(hasData)setTranslationError(loadError(error));
     else setState({status:'error',reason:loadError(error)});
@@ -227,7 +251,7 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
   retryDetail.current=load;
   load();
   return ()=>{active=false;retryDetail.current=()=>{};likeContext.current+=1;if(timer)clearTimeout(timer)};
- },[accessToken,language,questionId,onUnauthorized]);
+ },[accessToken,language,questionId,onUnauthorized,navigate]);
  const toggleLike=async(target:'question'|'answer',targetId:number,liked:boolean)=>{
   if(likeBusyRef.current||needsLikeSync)return;
   likeBusyRef.current=true;
@@ -289,6 +313,46 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
  };
  const renderLikeError=(target:'question'|'answer',id:number)=>likeError?.target===target&&likeError.id===id&&<p className="qa02-like-error" role="alert">{t(likeError.message)} {needsLikeSync&&<button type="button" disabled={likeBusy} onClick={()=>void syncLikes()}>{t('qnaRead.likes.refresh')}</button>}</p>;
  const question=state.status==='ready'?state.data.question:null;
+ const deleteContent=async(target:'question'|'answer',targetId:number):Promise<boolean>=>{
+  if(likeBusyRef.current||deleteFailure?.blocked)return false;
+  likeBusyRef.current=true;
+  likeEpoch.current+=1;
+  setLikeBusy(true);
+  deleteFailureRef.current=null;
+  setDeleteFailure(null);
+  const context=likeContext.current;
+  let deleted=false;
+  let shouldRefresh=false;
+  try{
+   await deleteQnaContent(accessToken,target,targetId);
+   if(context!==likeContext.current)return false;
+   deleted=true;
+   if(target==='question')navigate('/qna',{replace:true});
+   else setState(current=>current.status!=='ready'?current:{status:'ready',data:{
+    ...current.data,
+    question:{...current.data.question,answerCount:Math.max(0,current.data.question.answerCount-1)},
+    answers:current.data.answers.filter(answer=>answer.id!==targetId)
+   }});
+   return true;
+  }catch(error){
+   if(context!==likeContext.current)return false;
+   if(error instanceof ApiError&&error.code==='unauthorized'){onUnauthorized('unauthorized');return false}
+   console.error('Unable to delete content.',error);
+   const uncertain=!(error instanceof ApiError)||error.code==='network'||error.code==='invalid_response'||error.status===undefined||error.status>=500||error.status===404;
+   const failure={target,id:targetId,message:uncertain?'qnaEdit.deleteUnknown':qnaMutationError(error),blocked:uncertain};
+   deleteFailureRef.current=failure;
+   setDeleteFailure(failure);
+   shouldRefresh=uncertain;
+   return false;
+  }finally{
+   if(context===likeContext.current){
+    likeEpoch.current+=1;
+    likeBusyRef.current=false;
+    setLikeBusy(false);
+    if(shouldRefresh||(deleted&&target==='answer'))retryDetail.current();
+   }
+  }
+ };
  const canAccept=role==='exchange'&&question!==null&&userId!==undefined&&String(userId)===String(question.author.id);
  const selectedAnswer=state.status==='ready'?state.data.answers.find(answer=>answer.id===selectedAnswerId):undefined;
  const submitAcceptance=async()=>{
@@ -371,7 +435,8 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
  };
  return <main className={role==='local'?'qa02-student-page':'qa02-exchange-page'}>
   <div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div>
-  <div className="qa02-student-scroll"><header className="qa02-topbar"><Link to="/qna" className="qa02-back" aria-label={t('qa02.back')}><img src={backIcon} alt=""/></Link><strong>{question?(category?t(category):question.category):t('qa02.detailTitle')}</strong>{question?<div className="qa02-topbar-actions"><button type="button" className="qa02-share" aria-label={t('qa02.share')} onClick={()=>void shareQuestion()}><img src={shareIcon} alt=""/></button>{question.isMine&&question.acceptedAnswerId===null&&<Qa02ActionMenu target="question" unavailable onEdit={()=>false} onConfirmDelete={()=>false}/>}</div>:<span className="qa02-share-space"/>}</header>
+  <div className="qa02-student-scroll"><header className="qa02-topbar"><Link to="/qna" className="qa02-back" aria-label={t('qa02.back')}><img src={backIcon} alt=""/></Link><strong>{question?(category?t(category):question.category):t('qa02.detailTitle')}</strong>{question?<div className="qa02-topbar-actions"><button type="button" className="qa02-share" aria-label={t('qa02.share')} onClick={()=>void shareQuestion()}><img src={shareIcon} alt=""/></button>{question.isMine===true&&<Qa02ActionMenu target="question" unavailable={question.answerCount>0||likeBusy||Boolean(deleteFailure?.blocked)} restrictionMessage={deleteFailure?.blocked?'qnaEdit.deleteUnknown':'qnaEdit.questionRestricted'} deleteError={deleteFailure?.target==='question'?deleteFailure.message:undefined} deleteBlocked={deleteFailure?.blocked} onRefresh={()=>retryDetail.current()} onEdit={()=>{navigate(`/qna/${question.id}/edit`);return true}} onConfirmDelete={()=>deleteContent('question',question.id)}/>}</div>:<span className="qa02-share-space"/>}</header>
+   {deleteFailure?.blocked&&<p className="qa02-not-found"><span className="qa02-like-error" role="alert">{t('qnaEdit.deleteUnknown')} <button type="button" disabled={translationRefreshing} onClick={()=>retryDetail.current()}>{t('qnaEdit.refresh')}</button></span></p>}
    {shareStatus==='error'&&<p className="qa02-not-found"><span className="qa02-like-error" role="alert">{t('qa02.shareFailed')}</span></p>}
    {state.status==='loading'?<p className="qa02-not-found" role="status">{t('qnaRead.loading')}</p>:state.status==='error'?<p className="qa02-not-found"><span className="qa02-like-error" role="alert">{t(`qnaRead.loadErrors.${state.reason??'generic'}`)} {Number.isSafeInteger(questionId)&&questionId>0&&<button type="button" onClick={()=>retryDetail.current()}>{t('qnaRead.retry')}</button>}</span></p>:question&&questionCopy&&<>
     <section className="qa02-question">
@@ -385,7 +450,7 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
      <div className="qa02-answer-heading"><h2>{t('qa02.answerLabel')} <span>{state.data.answers.length}</span></h2>{state.data.answers.some(answer=>answer.translationStatus==='translated'&&answer.translated)&&<TranslationToggle original={answersOriginal} onChange={setAnswersOriginal}/>}</div>
      {state.data.answers.map(answer=>{const time=relativeTime(answer.createdAt);return <article className={`qa02-answer-card qa02-server-answer-card${role==='exchange'?' qa02-exchange-answer-card':''}${answer.isAccepted?' accepted':''}`} key={answer.id}>
       {answer.isAccepted&&<span className="qa02-accepted-label"><img src={checkIcon} alt=""/>{t('qa02.adoptedBadge')}</span>}
-      <div className="qa02-answer-author qa02-server-answer-author"><span className="qa02-answer-avatar">{Array.from(publicAuthorName(answer.author))[0]}</span><div><strong>{t(answer.author.role==='local'?'qa02.studentAuthor':'qa02.exchangeAuthor',{name:publicAuthorName(answer.author)})}</strong><span>{t(time.key,{count:time.count})}</span></div>{canAccept&&question.acceptedAnswerId===null&&!answer.isAccepted&&<button type="button" className="qa02-adopt-button" disabled={likeBusy||Boolean(acceptOutcome&&acceptPendingId!==answer.id)} onClick={()=>{setSelectedAnswerId(answer.id);if(!acceptOutcome)setAcceptError(null)}}>{t(acceptOutcome&&acceptPendingId===answer.id?'qnaRead.accept.refresh':'qa02.adopt')}</button>}{userId!==undefined&&String(userId)===String(answer.author.id)&&!answer.isAccepted&&<Qa02ActionMenu target="answer" unavailable onEdit={()=>false} onConfirmDelete={()=>false}/>}</div>
+      <div className="qa02-answer-author qa02-server-answer-author"><span className="qa02-answer-avatar">{Array.from(publicAuthorName(answer.author))[0]}</span><div><strong>{t(answer.author.role==='local'?'qa02.studentAuthor':'qa02.exchangeAuthor',{name:publicAuthorName(answer.author)})}</strong><span>{t(time.key,{count:time.count})}</span></div>{canAccept&&question.acceptedAnswerId===null&&!answer.isAccepted&&<button type="button" className="qa02-adopt-button" disabled={likeBusy||Boolean(acceptOutcome&&acceptPendingId!==answer.id)} onClick={()=>{setSelectedAnswerId(answer.id);if(!acceptOutcome)setAcceptError(null)}}>{t(acceptOutcome&&acceptPendingId===answer.id?'qnaRead.accept.refresh':'qa02.adopt')}</button>}{userId!==undefined&&String(userId)===String(answer.author.id)&&<Qa02ActionMenu target="answer" unavailable={answer.isAccepted||likeBusy||Boolean(deleteFailure?.blocked)} restrictionMessage={deleteFailure?.blocked?'qnaEdit.deleteUnknown':'qnaEdit.answerRestricted'} deleteError={deleteFailure?.target==='answer'&&deleteFailure.id===answer.id?deleteFailure.message:undefined} deleteBlocked={deleteFailure?.blocked} onRefresh={()=>retryDetail.current()} onEdit={()=>{navigate(`/qna/${question.id}/answer/${answer.id}/edit`);return true}} onConfirmDelete={()=>deleteContent('answer',answer.id)}/>}</div>
       <AnnotatedText content={!answersOriginal&&answer.translationStatus==='translated'&&answer.translated?answer.translated.body:answer.original.body} notes={!answersOriginal&&answer.translationStatus==='translated'&&answer.translated?answer.translated.notes:[]} kind="answer"/><AnswerComments key={`${questionId}-${answer.id}-${language}`} answerId={answer.id} count={answer.commentCount} language={language} showOriginal={answersOriginal} allowLocalToggle={!state.data.answers.some(item=>item.translationStatus==='translated'&&item.translated)} source={{kind:'server',accessToken,onUnauthorized,state:commentDrafts[`${draftScope}:${answer.id}`]??{draft:'',submission:null},onStateChange:update=>onCommentDraftChange(answer.id,update)}}><TranslationBadge status={answer.translationStatus}/><button type="button" className={`qa02-answer-reaction qa02-server-answer-reaction qa02-reaction-button${answer.likedByMe?' qa02-like-active':''}`} aria-pressed={answer.likedByMe} aria-label={t('qnaRead.likes.answer',{count:answer.likeCount})} disabled={likeBusy||needsLikeSync} onClick={()=>void toggleLike('answer',answer.id,answer.likedByMe)}><img src={heartIcon} alt=""/>{answer.likeCount}</button></AnswerComments>
       {renderLikeError('answer',answer.id)}
      </article>})}
@@ -479,4 +544,73 @@ export function ServerAnswerPage({accessToken,language,onUnauthorized,drafts,dra
  const copy=question.translationStatus==='translated'&&question.translated?question.translated:question.original;
  const translationStatus=question.translationStatus==='pending'||question.translationStatus==='failed'?question.translationStatus:undefined;
  return <AnswerEditor question={{author:publicAuthorName(question.author),title:copy.title,body:copy.body}} backTo={`/qna/${questionId}`} answer={draft} onChange={value=>onDraftChange(questionId,value)} onSubmit={()=>void submit()} language={language} server pending={submitting} translationStatus={translationStatus} error={error??undefined}/>;
+}
+
+export function ServerAnswerEditPage({accessToken,language,onUnauthorized,userId,draft,onDraftInit,onDraftChange,onSaved}:Omit<Props,'role'>&{
+ userId?:string|number;draft?:string;onDraftInit:(value:string)=>void;onDraftChange:(value:string)=>void;onSaved:()=>void;
+}){
+ const {t}=useTranslation();
+ const {id,answerId:answerParam}=useParams();
+ const questionId=Number(id),answerId=Number(answerParam);
+ const navigate=useNavigate();
+ const [state,setState]=useState<LoadState<Awaited<ReturnType<typeof getQuestionDetail>>>>({status:'loading'});
+ const [error,setError]=useState<string|null>(null);
+ const [pending,setPending]=useState(false);
+ const [reload,setReload]=useState(0);
+ const busy=useRef(false);
+ const mounted=useRef(false);
+ const initDraft=useRef(onDraftInit);
+ initDraft.current=onDraftInit;
+ useEffect(()=>{
+  let active=true;
+  mounted.current=true;
+  setState({status:'loading'});
+  if(!Number.isSafeInteger(questionId)||questionId<=0||!Number.isSafeInteger(answerId)||answerId<=0){
+   setState({status:'error',notFound:true});
+   return ()=>{active=false;mounted.current=false};
+  }
+  void getQuestionDetail(accessToken,language,questionId).then(data=>{
+   if(!active)return;
+   const answer=data.answers.find(item=>item.id===answerId);
+   if(!answer){setState({status:'error',notFound:true});return}
+   if(userId===undefined||String(userId)!==String(answer.author.id)||answer.isAccepted){setState({status:'error',reason:'forbidden'});return}
+   initDraft.current(answer.original.body);
+   setState({status:'ready',data});
+  }).catch((loadFailure:unknown)=>{
+   if(!active)return;
+   if(loadFailure instanceof ApiError&&loadFailure.code==='unauthorized'){onUnauthorized('unauthorized');return}
+   console.error('Unable to load answer for editing.',loadFailure);
+   setState({status:'error',reason:loadError(loadFailure)});
+  });
+  return ()=>{active=false;mounted.current=false};
+ },[accessToken,language,questionId,answerId,userId,onUnauthorized,reload]);
+ const submit=async()=>{
+  if(busy.current||draft===undefined||draft.trim().length<10||draft.length>1000)return;
+  busy.current=true;
+  setPending(true);
+  setError(null);
+  try{
+   await updateAnswer(accessToken,questionId,answerId,draft.trim());
+   if(!mounted.current)return;
+   onSaved();
+   navigate(`/qna/${questionId}`,{replace:true});
+  }catch(failure){
+   if(!mounted.current)return;
+   if(failure instanceof ApiError&&failure.code==='unauthorized'){onUnauthorized('unauthorized');return}
+   console.error('Unable to update answer.',failure);
+   setError(qnaMutationError(failure));
+  }finally{
+   busy.current=false;
+   if(mounted.current)setPending(false);
+  }
+ };
+ if(state.status!=='ready'||draft===undefined)return <main className="qa04-student-page">
+  <div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div>
+  <div className="qa04-student-scroll"><header className="qa04-topbar"><Link to={`/qna/${questionId}`} className="qa04-back" aria-label={t('qa02.back')}><img src={backIcon} alt=""/></Link><strong>{t('qa04.editTitle')}</strong><span className="qa04-topbar-space"/></header>
+   <p className="qa04-not-found" role={state.status==='error'?'alert':'status'}>{t(state.status==='error'?(state.notFound?'qnaEdit.notFound':state.reason==='forbidden'?'qnaEdit.unavailable':'qnaRead.error'):'qnaRead.loading')} {state.status==='error'&&<button type="button" onClick={()=>setReload(value=>value+1)}>{t('qnaRead.retry')}</button>}</p>
+  </div><div className="qa04-home-indicator" aria-hidden="true"/>
+ </main>;
+ const question=state.data.question;
+ const copy=question.translationStatus==='translated'&&question.translated?question.translated:question.original;
+ return <AnswerEditor question={{author:publicAuthorName(question.author),title:copy.title,body:copy.body}} backTo={`/qna/${questionId}`} answer={draft} onChange={onDraftChange} onSubmit={()=>void submit()} language={language} server isEditing pending={pending} error={error??undefined}/>;
 }

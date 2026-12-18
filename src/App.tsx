@@ -4,10 +4,10 @@ import type {TFunction} from 'i18next';
 import {Link,NavLink,Navigate,Route,Routes,useLocation,useNavigate,useParams} from 'react-router-dom';
 import {ChevronLeft,MessageCircle,X} from 'lucide-react';
 import {initialQuestions,languageNames,sampleCourses,supportedLanguages,type Course,type Language,type Question,type Role} from './data';
-import {ApiError,clearStoredAuthSession,completeOnboarding,createQuestion,createQuestionAnswer,devLoginAndGetCurrentUser,getCurrentUser,getHomeQuestions,getMyActivity,getNotifications,getUnreadNotifications,googleLoginAndGetCurrentUser,markServerNotificationRead,persistAuthSession,previewQuestionTranslation,readStoredAuthSession,sendChatbotMessage,updateUserLanguage,type ApiErrorCode,type ApiUser,type AuthResult,type AuthSource,type ChatbotHistoryMessage,type ChatbotLanguage,type CreateQuestionInput,type HomeQuestion,type MyActivityEntry,type MyActivityPage as MyActivityResult,type NotificationPage,type ServerNotification,type StoredAuthSession,type TranslationStatus} from './api';
+import {ApiError,clearStoredAuthSession,completeOnboarding,createQuestion,createQuestionAnswer,devLoginAndGetCurrentUser,getCurrentUser,getHomeQuestions,getMyActivity,getNotifications,getQuestionDetail,getUnreadNotifications,googleLoginAndGetCurrentUser,markServerNotificationRead,persistAuthSession,previewQuestionTranslation,readStoredAuthSession,sendChatbotMessage,updateQuestion,updateUserLanguage,type ApiErrorCode,type ApiUser,type AuthResult,type AuthSource,type ChatbotHistoryMessage,type ChatbotLanguage,type CreateQuestionInput,type HomeQuestion,type MyActivityEntry,type MyActivityPage as MyActivityResult,type NotificationPage,type ServerNotification,type StoredAuthSession,type TranslationStatus} from './api';
 import ChatbotConversationPage from './ChatbotConversationPage';
 import ChatbotStartPage from './ChatbotStartPage';
-import {ServerAnswerPage,ServerQuestionDetail,ServerQuestionList} from './QnaServerPages';
+import {qnaMutationError,ServerAnswerEditPage,ServerAnswerPage,ServerQuestionDetail,ServerQuestionList} from './QnaServerPages';
 import Qa01Card from './Qa01QuestionCard';
 import AnswerPreview from './AnswerPreview';
 import AnswerComments,{mockAnswerComments,type ServerCommentState} from './AnswerComments';
@@ -230,6 +230,8 @@ function App(){
  const [questionSubmitting,setQuestionSubmitting]=useState(false);
  const questionSubmittingRef=useRef(false);
  const [answerDrafts,setAnswerDrafts]=useState<Record<string,string>>({});
+ const [questionEditDrafts,setQuestionEditDrafts]=useState<Record<string,QuestionDraft>>({});
+ const [answerEditDrafts,setAnswerEditDrafts]=useState<Record<string,string>>({});
  const [commentDrafts,setCommentDrafts]=useState<Record<string,ServerCommentState>>({});
  const [answerSubmitting,setAnswerSubmitting]=useState(false);
  const answerSubmittingRef=useRef(false);
@@ -266,7 +268,7 @@ function App(){
   setLanguageSaving(false);
   setLanguageError(null);
   setOwnedQuestionDraft(current=>reason==='unauthorized'&&current?.recoverable?current:null);
-  if(reason==='logout')setAnswerDrafts({});
+  if(reason==='logout'){setAnswerDrafts({});setQuestionEditDrafts({});setAnswerEditDrafts({})}
   chatbotSessionRef.current++;
   chatbotSendingRef.current=false;
   setChatbotSending(false);
@@ -508,10 +510,10 @@ function App(){
  const on02Active=Boolean(!session&&location.pathname==='/role');
  const on03Active=Boolean(!session&&location.pathname==='/login');
  const qa01Active=Boolean(session&&(location.pathname==='/qna'||location.pathname==='/qna/search'));
- const qa03Active=Boolean(session&&(location.pathname==='/qna/new'||/^\/qna\/mock\/\d+\/edit$/.test(location.pathname)));
+ const qa03Active=Boolean(session&&(location.pathname==='/qna/new'||/^\/qna\/(?:mock\/)?\d+\/edit$/.test(location.pathname)));
  const qa02StudentActive=Boolean(session?.role==='local'&&/^\/qna\/(?:mock\/)?\d+$/.test(location.pathname));
  const qa02ExchangeActive=Boolean(session?.role==='exchange'&&/^\/qna\/(?:mock\/)?\d+$/.test(location.pathname));
- const qa04StudentActive=Boolean(session&&/^\/qna\/(?:\d+\/answer|mock\/\d+\/answer(?:\/\d+\/edit)?)$/.test(location.pathname));
+ const qa04StudentActive=Boolean(session&&/^\/qna\/(?:mock\/)?\d+\/answer(?:\/\d+\/edit)?$/.test(location.pathname));
  const chatbotActive=Boolean(session&&location.pathname.startsWith('/chatbot'));
  const chatbotLanguage:ChatbotLanguage|null=session?.language==='ko'||session?.language==='en'?session.language:selectedChatbotLanguage;
  useEffect(()=>{setSelectedChatbotLanguage(null)},[chatbotActive,session?.language,session?.userId]);
@@ -689,6 +691,8 @@ function App(){
         ?<StudentQnaDetail questions={questions} language={session.language} user={identity(session)} isSameUser={(author,authorId)=>ownsCurrentRecord(author,authorId)} onDeleteQuestion={deleteQuestion} onDeleteAnswer={deleteAnswer}/>
         :<ForeignQnaDetail questions={questions} language={session.language} onAdopt={adopt} onLike={like} user={identity(session)} isSameUser={(author,_user,authorId)=>ownsCurrentRecord(author,authorId)} onDeleteQuestion={deleteQuestion} onDeleteAnswer={deleteAnswer}/>}/>
        <Route path="/qna/:id/answer" element={role==='local'&&authState?<ServerAnswerPage key={`${location.pathname}:${session.language}`} accessToken={authState.accessToken} language={session.language} onUnauthorized={clearAuthAndRedirect} drafts={answerDrafts} draftScope={sessionUserId(session)} onDraftChange={(questionId,value)=>setAnswerDrafts(previous=>({...previous,[`${sessionUserId(session)}:${questionId}`]:value}))} onSubmit={submitServerAnswer} submitting={answerSubmitting}/>:<Navigate to="/qna" replace/>}/>
+       <Route path="/qna/:id/edit" element={authState?<ServerQuestionEditPage key={`${location.pathname}:${session.language}`} accessToken={authState.accessToken} language={session.language} userName={identity(session)} onUnauthorized={clearAuthAndRedirect} drafts={questionEditDrafts} draftScope={sessionUserId(session)} setDrafts={setQuestionEditDrafts}/>:<WelcomeRedirect to="/login"/>}/>
+       <Route path="/qna/:id/answer/:answerId/edit" element={authState?<ServerAnswerEditRoute key={`${location.pathname}:${session.language}`} accessToken={authState.accessToken} language={session.language} userId={authState.user?.id} onUnauthorized={clearAuthAndRedirect} drafts={answerEditDrafts} draftScope={sessionUserId(session)} setDrafts={setAnswerEditDrafts}/>:<WelcomeRedirect to="/login"/>}/>
        <Route path="/qna/:id" element={authState?<ServerQuestionDetail key={`${location.pathname}:${session.language}`} accessToken={authState.accessToken} language={session.language} role={role} userId={authState.user?.id} commentDrafts={commentDrafts} draftScope={sessionUserId(session)} onCommentDraftChange={(answerId,update)=>setCommentDrafts(previous=>{const key=`${sessionUserId(session)}:${answerId}`;return {...previous,[key]:update(previous[key]??{draft:'',submission:null})}})} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
        <Route path="/course/*" element={<CoursePractice basket={basket} setBasket={setBasket}/>}/>
        <Route path="/library/rules" element={<LibraryRulesPage/>}/>
@@ -1011,6 +1015,43 @@ function Qa01QuestionCard({question,role}:{question:Question;role:Role}) {
 }
 function Qa03StatusBar(){return <div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div>}
 function Qa03HomeIndicator(){return <div className="qa03-home-indicator" aria-hidden="true"/>}
+function ServerAnswerEditRoute({accessToken,language,userId,onUnauthorized,drafts,draftScope,setDrafts}:{accessToken:string;language:Language;userId?:string|number;onUnauthorized:(reason:'unauthorized')=>void;drafts:Record<string,string>;draftScope:string;setDrafts:React.Dispatch<React.SetStateAction<Record<string,string>>>}){
+ const {id,answerId}=useParams();
+ const key=JSON.stringify([draftScope,id,answerId]);
+ return <ServerAnswerEditPage accessToken={accessToken} language={language} userId={userId} onUnauthorized={onUnauthorized} draft={drafts[key]} onDraftInit={value=>setDrafts(previous=>Object.hasOwn(previous,key)?previous:{...previous,[key]:value})} onDraftChange={value=>setDrafts(previous=>({...previous,[key]:value}))} onSaved={()=>setDrafts(previous=>{const next={...previous};delete next[key];return next})}/>;
+}
+function ServerQuestionEditPage({accessToken,language,userName,onUnauthorized,drafts,draftScope,setDrafts}:{accessToken:string;language:Language;userName:string;onUnauthorized:(reason:'unauthorized')=>void;drafts:Record<string,QuestionDraft>;draftScope:string;setDrafts:React.Dispatch<React.SetStateAction<Record<string,QuestionDraft>>>}){
+ const {t}=useTranslation();
+ const {id}=useParams();
+ const questionId=Number(id),key=JSON.stringify([draftScope,id]);
+ const [state,setState]=useState<{status:'loading'}|{status:'error';message:string}|{status:'ready';sourceLanguage:Language}>({status:'loading'});
+ const [reload,setReload]=useState(0);
+ useEffect(()=>{
+  let active=true;
+  setState({status:'loading'});
+  if(!Number.isSafeInteger(questionId)||questionId<=0){setState({status:'error',message:'qnaEdit.notFound'});return ()=>{active=false}}
+  void getQuestionDetail(accessToken,language,questionId).then(({question})=>{
+   if(!active)return;
+   if(question.isMine!==true||question.answerCount>0){setState({status:'error',message:'qnaEdit.unavailable'});return}
+   if(question.category!=='학사'&&question.category!=='생활'&&question.category!=='수강신청'){setState({status:'error',message:'qnaEdit.invalid'});return}
+   setDrafts(previous=>Object.hasOwn(previous,key)?previous:{...previous,[key]:{category:question.category,title:question.original.title,body:question.original.body}});
+   setState({status:'ready',sourceLanguage:question.sourceLanguage});
+  }).catch((failure:unknown)=>{
+   if(!active)return;
+   if(failure instanceof ApiError&&failure.code==='unauthorized'){onUnauthorized('unauthorized');return}
+   console.error('Unable to load question for editing.',failure);
+   setState({status:'error',message:qnaMutationError(failure)});
+  });
+  return ()=>{active=false};
+ },[accessToken,language,questionId,key,onUnauthorized,setDrafts,reload]);
+ const draft=drafts[key];
+ if(state.status!=='ready'||!draft)return <main className="qa03-page">
+  <Qa03StatusBar/><div className="qa03-content"><header className="qa03-topbar"><Link to={`/qna/${questionId}`} className="qa03-back" aria-label={t('qa02.back')}><img src={on02BackIcon} alt=""/></Link><strong>{t('qa03.editTitle')}</strong><span className="qa03-topbar-space"/></header>
+   <p role={state.status==='error'?'alert':'status'}>{t(state.status==='error'?state.message:'qnaRead.loading')} {state.status==='error'&&<button type="button" onClick={()=>setReload(value=>value+1)}>{t('qnaRead.retry')}</button>}</p>
+  </div><Qa03HomeIndicator/>
+ </main>;
+ return <NewQuestion draft={draft} onDraftChange={value=>setDrafts(previous=>({...previous,[key]:value}))} language={language} userName={userName} onUnauthorized={onUnauthorized} serverEdit={{id:questionId,sourceLanguage:state.sourceLanguage,save:input=>updateQuestion(accessToken,questionId,input),onSaved:()=>setDrafts(previous=>{const next={...previous};delete next[key];return next})}}/>;
+}
 function QuestionEditPage({questions,canEditQuestion,language,userName,onUpdateQuestion}:{questions:Question[];canEditQuestion:(question:Question)=>boolean;language:Language;userName:string;onUpdateQuestion:(questionId:number,draft:QuestionDraft,translation:QuestionTranslationResult)=>boolean}){
  const {id}=useParams();
  const question=questions.find(item=>item.id===Number(id));
@@ -1035,7 +1076,7 @@ function QuestionEditPage({questions,canEditQuestion,language,userName,onUpdateQ
   onUpdateQuestion={onUpdateQuestion}
  />;
 }
-function NewQuestion({draft,onDraftChange,language,userName,accessToken,submitting=false,onUnauthorized,onCreate,editQuestion,onUpdateQuestion}:{draft:QuestionDraft;onDraftChange:(draft:QuestionDraft)=>void;language:Language;userName:string;accessToken?:string;submitting?:boolean;onUnauthorized?:(reason:'unauthorized')=>void;onCreate?:(input:CreateQuestionInput)=>Promise<{id:number;translationStatus:TranslationStatus}>;editQuestion?:Question;onUpdateQuestion?:(questionId:number,draft:QuestionDraft,translation:QuestionTranslationResult)=>boolean}){
+function NewQuestion({draft,onDraftChange,language,userName,accessToken,submitting=false,onUnauthorized,onCreate,editQuestion,onUpdateQuestion,serverEdit}:{draft:QuestionDraft;onDraftChange:(draft:QuestionDraft)=>void;language:Language;userName:string;accessToken?:string;submitting?:boolean;onUnauthorized?:(reason:'unauthorized')=>void;onCreate?:(input:CreateQuestionInput)=>Promise<{id:number;translationStatus:TranslationStatus}>;editQuestion?:Question;onUpdateQuestion?:(questionId:number,draft:QuestionDraft,translation:QuestionTranslationResult)=>boolean;serverEdit?:{id:number;sourceLanguage:Language;save:(input:CreateQuestionInput)=>Promise<void>;onSaved:()=>void}}){
  const {t}=useTranslation();
  const nav=useNavigate();
  const [stage,setStage]=useState<'form'|'loading'|'submitting'|'preview'|'failure'|'complete'>('form');
@@ -1048,10 +1089,11 @@ function NewQuestion({draft,onDraftChange,language,userName,accessToken,submitti
  const requestVersion=useRef(0);
  const previewStarted=useRef(false);
  const registrationStarted=useRef(false);
- const sourceLanguage=detectedLanguage??editQuestion?.sourceLanguage??language;
+ const editing=Boolean(editQuestion||serverEdit);
+ const sourceLanguage=detectedLanguage??serverEdit?.sourceLanguage??editQuestion?.sourceLanguage??language;
  const category=draft.category;
  const input:CreateQuestionInput|null=category==='학사'||category==='생활'||category==='수강신청'?{category,title:draft.title,body:draft.body}:null;
- const canPreview=Boolean(draft.title.trim())&&draft.body.trim().length>=30&&(Boolean(editQuestion)||(input!==null&&draft.body.length<=1000));
+ const canPreview=Boolean(draft.title.trim())&&draft.body.trim().length>=(serverEdit?1:30)&&(Boolean(editQuestion)||(input!==null&&draft.body.length<=1000&&draft.title.length<=(serverEdit?100:80)));
 
  useEffect(()=>()=>{requestVersion.current+=1},[]);
  useEffect(()=>{
@@ -1076,6 +1118,28 @@ function NewQuestion({draft,onDraftChange,language,userName,accessToken,submitti
  };
  const startTranslation=async()=>{
   if(!canPreview||submitting||previewStarted.current)return;
+  if(serverEdit){
+   if(!input||registrationStarted.current)return;
+   registrationStarted.current=true;
+   const requestId=++requestVersion.current;
+   setRequestError(null);
+   setStage('submitting');
+   try{
+    await serverEdit.save(input);
+    if(requestId!==requestVersion.current)return;
+    serverEdit.onSaved();
+    nav(`/qna/${serverEdit.id}`,{replace:true});
+   }catch(error){
+    if(requestId!==requestVersion.current)return;
+    if(error instanceof ApiError&&error.code==='unauthorized'&&onUnauthorized){onUnauthorized('unauthorized');return}
+    console.error('Unable to update question.',error);
+    setRequestError(qnaMutationError(error));
+    setStage('form');
+   }finally{
+    registrationStarted.current=false;
+   }
+   return;
+  }
   previewStarted.current=true;
   const requestId=++requestVersion.current;
   setTranslation(null);
@@ -1156,7 +1220,7 @@ function NewQuestion({draft,onDraftChange,language,userName,accessToken,submitti
   <Qa03StatusBar/>
   <div className="qa03-loading-content">
    <div className="qa03-loading-title">
-    <h1>{posting?t('qa03.loading.submitting'):<>{t('qa03.loading.titleFirst',{name:userName})}<br/>{t('qa03.loading.titleSecond')}</>}</h1>
+    <h1>{posting?t(serverEdit?'qnaEdit.saving':'qa03.loading.submitting'):<>{t('qa03.loading.titleFirst',{name:userName})}<br/>{t('qa03.loading.titleSecond')}</>}</h1>
     {!posting&&<span className="qa03-translation-chip"><img src={qa01SparkIcon} alt=""/>{t('qa01.card.aiTranslation')}</span>}
     <div className="qa03-loading-mascot-space" aria-hidden="true"/>
     <img className="qa03-loading-mascot" src={qa01MascotStudy} alt=""/>
@@ -1256,8 +1320,8 @@ function NewQuestion({draft,onDraftChange,language,userName,accessToken,submitti
   <Qa03StatusBar/>
   <div className="qa03-content">
    <header className="qa03-topbar">
-    <Link to={editQuestion?`/qna/mock/${editQuestion.id}`:'/qna'} className="qa03-back" aria-label={editQuestion?t('qa02.back'):t('qa03.backToQuestions')}><img src={on02BackIcon} alt=""/></Link>
-    <strong>{editQuestion?t('qa03.editTitle'):t('qa03.title')}</strong>
+    <Link to={serverEdit?`/qna/${serverEdit.id}`:editQuestion?`/qna/mock/${editQuestion.id}`:'/qna'} className="qa03-back" aria-label={editing?t('qa02.back'):t('qa03.backToQuestions')}><img src={on02BackIcon} alt=""/></Link>
+    <strong>{editing?t('qa03.editTitle'):t('qa03.title')}</strong>
     <span className="qa03-topbar-space" aria-hidden="true"/>
    </header>
    <div className="qa03-header-space" aria-hidden="true"/>
@@ -1270,23 +1334,23 @@ function NewQuestion({draft,onDraftChange,language,userName,accessToken,submitti
     </section>
     <section className="qa03-field-group">
      <label htmlFor="qa03-title">{t('qa03.titleLabel')}</label>
-     <input id="qa03-title" className="qa03-title-input" type="text" value={draft.title} maxLength={80} placeholder={t('qa03.titlePlaceholder')} onChange={event=>onDraftChange({...draft,title:event.target.value})}/>
+     <input id="qa03-title" className="qa03-title-input" type="text" value={draft.title} maxLength={serverEdit?100:80} placeholder={t('qa03.titlePlaceholder')} onChange={event=>onDraftChange({...draft,title:event.target.value})}/>
      <div className="qa03-title-rule" aria-hidden="true"/>
-     <p className="qa03-character-count">{t('qa03.titleCount',{count:draft.title.length,max:80})}</p>
+     <p className="qa03-character-count">{t('qa03.titleCount',{count:draft.title.length,max:serverEdit?100:80})}</p>
     </section>
     <section className="qa03-field-group qa03-body-group">
      <label htmlFor="qa03-body">{t('qa03.bodyLabel')}</label>
-     <textarea id="qa03-body" className="qa03-body-input" value={draft.body} rows={2} maxLength={editQuestion?undefined:Math.max(1000,draft.body.length)} aria-invalid={!editQuestion&&draft.body.length>1000} aria-describedby={!editQuestion&&draft.body.length>1000?'qa03-body-too-long':undefined} placeholder={t('qa03.bodyPlaceholder',{min:30})} onChange={event=>onDraftChange({...draft,body:event.target.value})}/>
+     <textarea id="qa03-body" className="qa03-body-input" value={draft.body} rows={2} maxLength={editQuestion?undefined:Math.max(1000,draft.body.length)} aria-invalid={!editQuestion&&draft.body.length>1000} aria-describedby={!editQuestion&&draft.body.length>1000?'qa03-body-too-long':undefined} placeholder={t('qa03.bodyPlaceholder',{min:serverEdit?1:30})} onChange={event=>onDraftChange({...draft,body:event.target.value})}/>
      <div className="qa03-body-rule" aria-hidden="true"/>
-     <p className="qa03-character-count">{t(editQuestion?'qa03.bodyCount':'qa03.bodyCountWithMax',{count:draft.body.length,min:30,max:1000})}</p>
+     <p className="qa03-character-count">{t(editQuestion?'qa03.bodyCount':'qa03.bodyCountWithMax',{count:draft.body.length,min:serverEdit?1:30,max:1000})}</p>
      {!editQuestion&&draft.body.length>1000&&<p id="qa03-body-too-long" className="qa03-body-error" role="alert">{t('qa03.bodyTooLong',{max:1000})}</p>}
     </section>
-    <div className="qa03-language-notice"><img src={qa03SparkIcon} alt=""/><p>{t(editQuestion?'qa03.editTranslationNotice':'qa03.languageNotice')}</p></div>
+    <div className="qa03-language-notice"><img src={qa03SparkIcon} alt=""/><p>{t(serverEdit?'qnaEdit.questionTranslation':editQuestion?'qa03.editTranslationNotice':'qa03.languageNotice')}</p></div>
    </div>
   </div>
   {editError&&<p className="qa03-edit-error" role="alert">{t('qa03.editUnavailable')}</p>}
   {requestError&&<p className="qa03-edit-error" role="alert">{t(requestError)}</p>}
-  <button type="button" className="qa03-preview-button" disabled={!canPreview} onClick={()=>void startTranslation()}>{t(editQuestion?'qa03.saveChanges':'qa03.previewButton')}</button>
+  <button type="button" className="qa03-preview-button" disabled={!canPreview} onClick={()=>void startTranslation()}>{t(editing?'qa03.saveChanges':'qa03.previewButton')}</button>
   <Qa03HomeIndicator/>
  </main>;
 }

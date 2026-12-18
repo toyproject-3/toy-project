@@ -711,6 +711,15 @@
 }
 
 @media (max-width: 350px) {
+  .qa01-categories {
+    gap: 6px;
+  }
+
+  .qa01-category {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
   .qa01-search-page .qa01-intro-copy h1 {
     font-size: 19px;
     letter-spacing: -0.38px;

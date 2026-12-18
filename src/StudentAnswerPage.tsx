@@ -35,7 +35,7 @@ export function AnswerEditor({question,backTo,answer,onChange,onSubmit,language,
   <div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div>
   <div className="qa04-student-scroll">
    <header className="qa04-topbar">
-    <Link to={backTo} className="qa04-back" aria-label={t('qa02.back')}><img src={on02BackIcon} alt=""/></Link>
+    <Link to={backTo} className="qa04-back" aria-label={t('qa02.back')} aria-disabled={pending&&isEditing} onClick={event=>{if(pending&&isEditing)event.preventDefault()}}><img src={on02BackIcon} alt=""/></Link>
     <strong>{t(isEditing?'qa04.editTitle':'qa04.title')}</strong>
     <span className="qa04-topbar-space"/>
    </header>
@@ -55,7 +55,7 @@ export function AnswerEditor({question,backTo,answer,onChange,onSubmit,language,
     {error&&<p className="qa04-edit-error" role="alert">{t(error)}</p>}
    </div>
   </div>
-  <button type="button" className="qa04-submit" disabled={!valid||pending} onClick={onSubmit}>{t(pending?'qa04.submitting':isEditing?'qa04.saveChanges':'qa04.submit')}</button>
+  <button type="button" className="qa04-submit" disabled={!valid||pending} onClick={onSubmit}>{t(pending?(isEditing?'qnaEdit.saving':'qa04.submitting'):isEditing?'qa04.saveChanges':'qa04.submit')}</button>
   <div className="qa04-home-indicator" aria-hidden="true"/>
  </main>;
 }

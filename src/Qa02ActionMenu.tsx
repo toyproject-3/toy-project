@@ -5,12 +5,14 @@ import qa02MoreIcon from './assets/figma/qa02-more.svg';
 
 type Target='question'|'answer';
 type Mode='closed'|'menu'|'confirm';
-type Props={target:Target;onEdit:()=>boolean;onConfirmDelete:()=>boolean;unavailable?:boolean};
+type Props={target:Target;onEdit:()=>boolean;onConfirmDelete:()=>boolean|Promise<boolean>;unavailable?:boolean;restrictionMessage?:string;deleteError?:string;deleteBlocked?:boolean;onRefresh?:()=>void};
 
-export default function Qa02ActionMenu({target,onEdit,onConfirmDelete,unavailable=false}:Props){
+export default function Qa02ActionMenu({target,onEdit,onConfirmDelete,unavailable=false,restrictionMessage,deleteError,deleteBlocked=false,onRefresh}:Props){
  const {t}=useTranslation();
  const [mode,setMode]=useState<Mode>('closed');
  const [actionError,setActionError]=useState<'editUnavailable'|'deleteUnavailable'|null>(null);
+ const [busy,setBusy]=useState(false);
+ const busyRef=useRef(false);
  const triggerRef=useRef<HTMLButtonElement>(null);
  const dialogRef=useRef<HTMLElement|null>(null);
  const wasOpenRef=useRef(false);
@@ -29,7 +31,7 @@ export default function Qa02ActionMenu({target,onEdit,onConfirmDelete,unavailabl
   }
   wasOpenRef.current=true;
   const handleKeyDown=(event:KeyboardEvent)=>{
-   if(event.key==='Escape'){
+   if(event.key==='Escape'&&!busyRef.current){
     event.preventDefault();
     setMode('closed');
     return;
@@ -52,14 +54,26 @@ export default function Qa02ActionMenu({target,onEdit,onConfirmDelete,unavailabl
   return ()=>document.removeEventListener('keydown',handleKeyDown);
  },[mode]);
 
- const close=()=>{setActionError(null);setMode('closed')};
+ const close=()=>{if(busyRef.current)return;setActionError(null);setMode('closed')};
  const edit=()=>{
   if(!unavailable&&onEdit()){close();return}
   setActionError('editUnavailable');
  };
- const confirmDelete=()=>{
-  if(!unavailable&&onConfirmDelete()){close();return}
-  setActionError('deleteUnavailable');
+ const confirmDelete=async()=>{
+  if(unavailable||deleteBlocked||busyRef.current)return;
+  busyRef.current=true;
+  setBusy(true);
+  setActionError(null);
+  try{
+   if(await onConfirmDelete()){setMode('closed');return}
+   setActionError('deleteUnavailable');
+  }catch(error){
+   console.error('Unable to delete content.',error);
+   setActionError('deleteUnavailable');
+  }finally{
+   busyRef.current=false;
+   setBusy(false);
+  }
  };
  const overlay=mode==='closed'?null:createPortal(
   <div className="qa02-action-overlay" onClick={close}>
@@ -75,8 +89,9 @@ export default function Qa02ActionMenu({target,onEdit,onConfirmDelete,unavailabl
      <h2 className="qa02-action-sr-only" id={menuTitleId}>{t('qa02.actions.menuTitle')}</h2>
      <span className="qa02-action-handle" aria-hidden="true"/>
      <span className="qa02-action-spacer" aria-hidden="true"/>
-     <button type="button" className="qa02-action-menu-item" onClick={edit}>{t('qa02.actions.edit')}</button>
-     <button type="button" className="qa02-action-menu-item delete" onClick={()=>{if(unavailable)setActionError('deleteUnavailable');else{setActionError(null);setMode('confirm')}}}>{t('qa02.actions.delete')}</button>
+     <button type="button" className="qa02-action-menu-item" disabled={unavailable||busy} onClick={edit}>{t('qa02.actions.edit')}</button>
+     <button type="button" className="qa02-action-menu-item delete" disabled={unavailable||busy} onClick={()=>{setActionError(null);setMode('confirm')}}>{t('qa02.actions.delete')}</button>
+     {unavailable&&restrictionMessage&&<p className="qa02-action-error" role="status">{t(restrictionMessage)}</p>}
      {actionError&&<p className="qa02-action-error" role="alert">{t(`qa02.actions.${actionError}`)}</p>}
     </section>:<section
      ref={dialogRef}
@@ -89,10 +104,11 @@ export default function Qa02ActionMenu({target,onEdit,onConfirmDelete,unavailabl
     >
      <h2 id={confirmTitleId}>{t(`qa02.actions.${target}DeleteTitle`)}</h2>
      <p id={confirmDescriptionId}>{t('qa02.actions.deleteWarning')}</p>
-     {actionError&&<p className="qa02-action-error" role="alert">{t(`qa02.actions.${actionError}`)}</p>}
+     {actionError&&<p className="qa02-action-error" role="alert">{t(deleteError??`qa02.actions.${actionError}`)}</p>}
+     {deleteBlocked&&onRefresh&&<button type="button" onClick={()=>{close();onRefresh()}}>{t('qnaEdit.refresh')}</button>}
      <div className="qa02-action-confirm-buttons">
-      <button type="button" className="cancel" onClick={close}>{t('qa02.cancel')}</button>
-      <button type="button" className="delete" onClick={confirmDelete}>{t('qa02.actions.confirmDelete')}</button>
+      <button type="button" className="cancel" disabled={busy} onClick={close}>{t('qa02.cancel')}</button>
+      <button type="button" className="delete" disabled={busy||deleteBlocked} onClick={()=>void confirmDelete()}>{t('qa02.actions.confirmDelete')}</button>
      </div>
     </section>}
    </div>

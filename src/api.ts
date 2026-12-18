@@ -81,7 +81,7 @@ function getKnownApiError(payload:JsonRecord):ApiErrorCode|null{
  return null;
 }
 
-async function requestData(path:string,init:RequestInit,accessToken?:string):Promise<unknown>{
+async function requestData(path:string,init:RequestInit,accessToken?:string,allowMissingData=false):Promise<unknown>{
  const baseUrl=getApiBaseUrl();
  const headers=new Headers(init.headers);
  if(accessToken)headers.set('Authorization',`Bearer ${accessToken}`);
@@ -110,7 +110,7 @@ async function requestData(path:string,init:RequestInit,accessToken?:string):Pro
  if(knownError)throw new ApiError(knownError,response.status,serverCode);
  if(!response.ok)throw new ApiError('http',response.status,serverCode);
  if(payload.success!==true)throw new ApiError('rejected');
- if(!Object.hasOwn(payload,'data'))throw new ApiError('invalid_response');
+ if(!Object.hasOwn(payload,'data')&&!allowMissingData)throw new ApiError('invalid_response');
  return payload.data;
 }
 
@@ -244,6 +244,19 @@ export async function createQuestion(accessToken:string,input:CreateQuestionInpu
   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)
  },accessToken);
  return {id:identifier(data.id),translationStatus:translationStatus(data.translationStatus)};
+}
+export async function updateQuestion(accessToken:string,id:number,input:CreateQuestionInput):Promise<void>{
+ const data=await requestJson(`/api/questions/${id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)},accessToken);
+ if(identifier(data.id)!==id)throw new ApiError('invalid_response');
+ translationStatus(data.translationStatus);
+}
+export async function updateAnswer(accessToken:string,questionId:number,id:number,body:string):Promise<void>{
+ const data=await requestJson(`/api/answers/${id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({body})},accessToken);
+ if(identifier(data.id)!==id||identifier(data.questionId)!==questionId)throw new ApiError('invalid_response');
+ translationStatus(data.translationStatus);
+}
+export async function deleteQnaContent(accessToken:string,target:'question'|'answer',id:number):Promise<void>{
+ await requestData(`/api/${target==='question'?'questions':'answers'}/${id}`,{method:'DELETE'},accessToken,true);
 }
 export async function createQuestionAnswer(accessToken:string,questionId:number,body:string):Promise<void>{
  const data=await requestJson(`/api/questions/${questionId}/answers`,{
