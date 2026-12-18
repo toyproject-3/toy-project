@@ -1,0 +1,51 @@
+server:
+  port: ${PORT:8080}                    # 배포 서비스가 정해주는 포트가 있으면 그걸 사용
+  forward-headers-strategy: framework   # https 주소(터널·배포)에서 Swagger가 제대로 동작하게
+
+spring:
+  datasource:
+    # 로컬은 기본값 그대로, 배포 서버에서는 환경변수 DB_URL·DB_USERNAME으로 바꿔 끼운다
+    url: ${DB_URL:jdbc:mysql://localhost:3306/sungshin_guide?characterEncoding=UTF-8&serverTimezone=Asia/Seoul}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD}            # 비밀번호는 코드에 쓰지 말고 환경변수로
+  jpa:
+    hibernate:
+      ddl-auto: validate                # 테이블은 schema.sql로 만들고, JPA는 엔티티와 맞는지 검사만
+    show-sql: ${SHOW_SQL:true}
+    properties:
+      hibernate.format_sql: true
+      hibernate.jdbc.time_zone: Asia/Seoul
+    open-in-view: false                 # DB 연결은 서비스(@Transactional) 안에서만 쓴다
+  jackson:
+    time-zone: Asia/Seoul
+
+app:
+  jwt:
+    # 32자 이상. 배포할 때는 반드시 환경변수 JWT_SECRET으로 바꾸기
+    secret: ${JWT_SECRET:local-dev-secret-change-me-0123456789abcdef}
+    expiry-days: 7
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}     # FE와 같은 Google OAuth Client ID
+  dev-login:
+    enabled: ${DEV_LOGIN_ENABLED:true}  # 배포 전에 false
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
+  ai:
+    mode: ${AI_MODE:mock}               # mock = 가짜 번역/챗봇, http = AI 서버 호출
+    base-url: ${AI_BASE_URL:http://localhost:8000}
+    timeout-seconds: 10
+  translation:
+    retry-interval-ms: 60000            # 번역 실패 재시도 주기 (1분)
+  dday:
+    # 수강신청 D-day 알림 일정. 형식 "날짜=이름,날짜=이름"
+    # ※ 아래 날짜는 예시! 학교 학사일정 공지를 확인해서 고치기
+    default-schedules: 2027-02-09=관심강좌 담기,2027-02-16=본 수강신청
+    # 환경변수 DDAY_SCHEDULES가 있으면 위 대신 사용 (시연: 오늘 날짜로 설정하고 재시작)
+    schedules: ${DDAY_SCHEDULES:}
+    days-before: 7,1,0                  # 7일 전, 1일 전, 당일
+    cron: "0 0 9-22 * * *"              # 매일 9시~22시 정각에 확인 (중복 생성 안 됨)
+
+springdoc:
+  swagger-ui:
+    tags-sorter: alpha                  # Swagger 그룹을 1. 로그인 → 8. 챗봇 순서로
+    operations-sorter: method
