@@ -657,6 +657,7 @@
       "prompt": "Enter a question to search.",
       "accessibilityLabel": "Search Q&A questions",
       "submit": "Search",
+      "clear": "Clear search",
       "resultCount_one": "\"{{term}}\" — {{count}} result",
       "resultCount_other": "\"{{term}}\" — {{count}} results",
       "noResults": "No search results",
@@ -701,9 +702,13 @@
     "answerInput": "Write an answer",
     "commentInput": "Write a comment",
     "commentSubmit": "Post comment",
+    "noAnswers": {
+      "exchange": "No answers have been posted yet.",
+      "local": "No answers have been posted yet. Be the first to answer!"
+    },
     "comments": {
       "loading": "Loading comments…",
-      "empty": "No comments yet.",
+      "empty": "No comments yet. Leave the first one!",
       "network": "Check your network connection.",
       "invalid": "Check your comment and its length.",
       "forbidden": "You cannot view or post comments.",

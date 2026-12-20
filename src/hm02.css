@@ -61,6 +61,12 @@
   height: 24px;
 }
 
+button.hm02-back {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
 .hm02-topbar-space {
   width: 24px;
   height: 24px;

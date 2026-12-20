@@ -35,7 +35,7 @@ function relativeTime(createdAt:string):{key:string;count?:number}{
 
 export default function AnswerComments({answerId,count,language,showOriginal,allowLocalToggle=false,source,children}:Props){
  const {t}=useTranslation();
- const [open,setOpen]=useState(false);
+ const [open,setOpen]=useState(true);
  const [comments,setComments]=useState<AnswerComment[]|null>(source.kind==='mock'?source.initial:null);
  const [mockDraft,setMockDraft]=useState('');
  const [loading,setLoading]=useState(false);

@@ -653,6 +653,7 @@
       "prompt": "검색할 질문을 입력해 주세요.",
       "accessibilityLabel": "Q&A 질문 검색",
       "submit": "검색",
+      "clear": "검색어 지우기",
       "resultCount_one": "\"{{term}}\" 검색 결과 {{count}}개",
       "resultCount_other": "\"{{term}}\" 검색 결과 {{count}}개",
       "noResults": "검색 결과가 없어요",
@@ -697,9 +698,13 @@
     "answerInput": "답변을 입력하세요",
     "commentInput": "댓글을 입력하세요",
     "commentSubmit": "댓글 등록",
+    "noAnswers": {
+      "exchange": "아직 등록된 답변이 없어요.",
+      "local": "아직 등록된 답변이 없어요. 첫 번째 답변을 남겨주세요!"
+    },
     "comments": {
       "loading": "댓글을 불러오고 있어요…",
-      "empty": "아직 댓글이 없어요.",
+      "empty": "아직 댓글이 없어요. 첫 댓글을 남겨보세요!",
       "network": "네트워크 연결을 확인해 주세요.",
       "invalid": "댓글 내용과 길이를 확인해 주세요.",
       "forbidden": "댓글을 작성하거나 조회할 권한이 없어요.",

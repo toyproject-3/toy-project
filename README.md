@@ -76,14 +76,15 @@ VITE_NOTIFICATION_SETTINGS_ENABLED=false
 | 인증·사용자 | `POST /api/auth/google`, `GET /api/users/me`, `PATCH /api/users/me/onboarding`, `PATCH /api/users/me/language` |
 | 홈·Q&A | `/api/questions`, `/api/questions/unanswered`, `/api/questions/popular` 조회 및 질문·답변 작성·수정·삭제 |
 | 번역·반응 | `POST /api/translations/preview`, 질문·답변 좋아요 및 취소, 답변 채택 |
-| 답변별 댓글 | `GET`·`POST /api/answers/{answerId}/comments`, 접기·펼치기, 등록 후 목록 재조회 |
-| 알림 | `GET /api/notifications`, `GET /api/notifications/unread-count`, `PATCH /api/notifications/{notificationId}/read`, 질문으로 이동 |
+| 답변별 댓글 | `GET`·`POST /api/answers/{answerId}/comments`, 기본 펼침 및 접기·펼치기, 등록 후 목록 재조회 |
+| 알림 | `GET /api/notifications`, `GET /api/notifications/unread-count`, `PATCH /api/notifications/{notificationId}/read`, 질문으로 이동 및 진입 화면 복귀 |
 | 마이페이지 | `GET /api/users/me/questions`, `GET /api/users/me/answers`, 내 프로필 조회 |
 | 챗봇 | `POST /api/chatbot/messages`에 메시지와 최근 완료된 대화 이력을 전송하고 서버 답변·출처를 표시 |
 
 - 질문 카드의 답변 미리보기는 BE가 선택한 `answerPreview`를 사용합니다. 전체 질문과 내 질문의 답변 완료 필터는 서버에 `hasAnswer=true`를 전달하며, 채택 여부를 기준으로 하는 `answered`와 구분됩니다.
+- Q&A 목록의 검색창은 기존 목록을 유지한 채 입력하며 300ms 디바운스로 `/api/questions`의 `q`를 갱신합니다. X 버튼으로 검색어를 지우면 카테고리와 답변 완료 필터를 유지한 기본 목록으로 복원합니다.
 - 댓글 등록 후 목록 재조회에 실패하면 등록 완료를 안내하고 목록만 재시도합니다. 전송 결과가 불확실할 때는 자동으로 다시 등록하지 않으며 목록 확인 전 재전송을 막습니다. 댓글 초안과 확인 상태는 현재 탭의 앱 메모리에만 유지됩니다.
-- 알림 화면이 열려 있는 동안 읽지 않은 수를 30초마다 조회합니다. D-day는 수강신청 연습으로, 질문 관련 알림은 질문 ID가 있을 때만 상세로 이동합니다.
+- 알림 화면이 열려 있는 동안 읽지 않은 수를 30초마다 조회합니다. D-day는 수강신청 연습으로, 질문 관련 알림은 질문 ID가 있을 때만 상세로 이동합니다. 앱 안에서 진입한 경우 화면 내 뒤로가기는 브라우저 이력을 통해 실제 이전 화면으로 복귀하고, 직접 접속한 경우 홈으로 이동합니다.
 - 본인 질문은 답변이 달리기 전, 본인 답변은 채택 전에 수정·삭제할 수 있습니다. 질문은 저장 시 재번역하고 답변은 저장 후 번역합니다. 댓글 수정·삭제는 지원하지 않습니다.
 - 수정 초안은 현재 탭의 앱 메모리에 보존됩니다. 삭제 결과가 불확실하면 상세를 자동으로 다시 조회합니다. 질문이 404이면 목록으로 이동하고, 답변은 상세에서 사라졌는지 확인합니다. 조회에 실패하면 다시 확인하기 전까지 삭제를 재시도하지 않습니다.
 - 알림 설정은 서버 GET·PATCH에 연결되어 있으며 `VITE_NOTIFICATION_SETTINGS_ENABLED=true`일 때 MY-03에 표시됩니다. 기본적으로 숨겨져 있으며 MVP 노출 여부는 검토 중입니다.

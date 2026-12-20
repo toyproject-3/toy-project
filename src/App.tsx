@@ -867,7 +867,7 @@ function HomePage({accessToken,language,onUnauthorized}:{accessToken?:string;lan
  return <main className="home-page">
   <header className="home-header">
    <div className="home-status-bar" aria-hidden="true"><strong>9:41</strong><span className="home-status-icons"><span className="home-signal"><i/><i/><i/><i/></span><span className="home-battery"><i/></span></span></div>
-   <div className="home-header-row"><Link to="/" className="home-brand"><img src={logoWhite} alt=""/><strong>{t('home.brand')}</strong><span className="home-brand-divider"/><span>{t('home.qnaLabel')}</span></Link><div className="home-header-actions"><Link to="/notifications" aria-label={t('home.notifications')}><img src={headerBellIcon} alt=""/></Link></div></div>
+   <div className="home-header-row"><Link to="/" className="home-brand"><img src={logoWhite} alt=""/><strong>{t('home.brand')}</strong><span className="home-brand-divider"/><span>{t('home.qnaLabel')}</span></Link><div className="home-header-actions"><Link to="/notifications" state={{notificationFrom:'/'}} aria-label={t('home.notifications')}><img src={headerBellIcon} alt=""/></Link></div></div>
   </header>
   <div className="home-main">
    <Link to="/course" className="home-banner">
@@ -952,10 +952,11 @@ function StudentQnaPage({questions,notification,notificationQuestion,onNotificat
 }
 function Qa01Header({titleFirst,titleSecond,description,searchPlaceholder,searchTerm,onSearchTermChange,onSearchSubmit,onSearchBack}:{titleFirst:string;titleSecond:string;description:string;searchPlaceholder:string;searchTerm?:string;onSearchTermChange?:(value:string)=>void;onSearchSubmit?:()=>void;onSearchBack?:()=>void}) {
  const {t}=useTranslation();
+ const location=useLocation();
  return <>
   <header className="qa01-header">
    <div className="home-status-bar" aria-hidden="true"><strong>9:41</strong><span className="home-status-icons"><span className="home-signal"><i/><i/><i/><i/></span><span className="home-battery"><i/></span></span></div>
-   <div className="qa01-heading-row"><strong>{t('qa01.brand')}</strong><Link to="/notifications" aria-label={t('home.notifications')}><img src={qa01BellIcon} alt=""/></Link></div>
+   <div className="qa01-heading-row"><strong>{t('qa01.brand')}</strong><Link to="/notifications" state={{notificationFrom:`${location.pathname}${location.search}`}} aria-label={t('home.notifications')}><img src={qa01BellIcon} alt=""/></Link></div>
    <div className="qa01-intro"><div className="qa01-intro-copy"><h1>{titleFirst}<br/>{titleSecond}</h1><p>{description}</p></div><div className="qa01-mascot-circle"><img src={qa01MascotStudy} alt={t('common.mascotAlt')}/></div></div>
   </header>
   <div className="qa01-search-row">{searchTerm!==undefined&&onSearchTermChange?<form className="qa01-search qa01-search-form" role="search" onSubmit={event=>{event.preventDefault();onSearchSubmit?.()}}><input className="qa01-search-input" type="text" value={searchTerm} autoFocus placeholder={searchPlaceholder} aria-label={t('qa01.search.accessibilityLabel')} onChange={event=>onSearchTermChange(event.target.value)} onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();onSearchBack?.()}}}/><button type="submit" className="qa01-search-submit" aria-label={t('qa01.search.submit')}><img src={qa01SearchIcon} alt=""/></button></form>:<Link to="/qna/search" className="qa01-search"><span>{searchPlaceholder}</span><img src={qa01SearchIcon} alt=""/></Link>}</div>
@@ -1400,6 +1401,7 @@ function StudentQnaDetail({questions,language,user,isSameUser,onDeleteQuestion,o
    <div className="qa02-section-divider"/>
    <section className="qa02-answers">
     <h2>{t('qa02.answerLabel')} <span>{answers.length}</span></h2>
+    {answers.length===0&&<p className="qa02-answer-empty">{t('qa02.noAnswers.local')}</p>}
     {answers.map((answer,index)=>{
      const accepted=answer.id===question.acceptedId;
      const canEditAnswer=isSameUser(answer.author,answer.authorId)&&!accepted;
@@ -1424,6 +1426,8 @@ function StudentQnaDetail({questions,language,user,isSameUser,onDeleteQuestion,o
 function Notifications({accessToken,language,role,onUnauthorized}:{accessToken:string;language:Language;role:Role;onUnauthorized:(reason:'unauthorized')=>void}){
  const {t}=useTranslation();
  const navigate=useNavigate();
+ const location=useLocation();
+ const notificationFrom=location.state&&typeof location.state==='object'&&'notificationFrom' in location.state&&typeof location.state.notificationFrom==='string'&&location.state.notificationFrom.startsWith('/')&&!location.state.notificationFrom.startsWith('/notifications')?location.state.notificationFrom:null;
  const [page,setPage]=useState(0);
  const [reload,setReload]=useState(0);
  const [state,setState]=useState<{status:'loading'}|{status:'error'}|{status:'ready';data:NotificationPage}>({status:'loading'});
@@ -1504,7 +1508,7 @@ function Notifications({accessToken,language,role,onUnauthorized}:{accessToken:s
  return <main className="hm02-page">
   <div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div>
   <div className="hm02-scroll">
-   <header className="hm02-topbar"><Link to="/" className="hm02-back" aria-label={t('qa02.back')}><img src={on02BackIcon} alt=""/></Link><h1>{t('notifications.title')}</h1><span className="hm02-topbar-space" aria-hidden="true"/></header>
+   <header className="hm02-topbar"><button type="button" className="hm02-back" aria-label={t('qa02.back')} onClick={()=>notificationFrom?navigate(-1):navigate('/',{replace:true})}><img src={on02BackIcon} alt=""/></button><h1>{t('notifications.title')}</h1><span className="hm02-topbar-space" aria-hidden="true"/></header>
    {unreadCount!==null&&<span className="hm02-sr-only" role="status">{t('notifications.unreadCount',{total:unreadCount})}</span>}
    {countError&&<p className="hm02-status" role="alert">{t('notifications.countError')} <button type="button" onClick={()=>refreshCount.current()}>{t('notifications.retry')}</button></p>}
    {readError&&<p className="hm02-status" role="alert">{t('notifications.readError')}</p>}
@@ -2198,7 +2202,7 @@ function LibraryPage(){
  return <main className="lb01-page">
   <header className="lb01-header">
    <div className="home-status-bar" aria-hidden="true"><strong>9:41</strong><span className="home-status-icons"><span className="home-signal"><i/><i/><i/><i/></span><span className="home-battery"><i/></span></span></div>
-   <div className="lb01-title-row"><h1>{t('library.title')}</h1><Link to="/notifications" aria-label={t('home.notifications')}><img src={lb01BellIcon} alt=""/></Link></div>
+   <div className="lb01-title-row"><h1>{t('library.title')}</h1><Link to="/notifications" state={{notificationFrom:'/library'}} aria-label={t('home.notifications')}><img src={lb01BellIcon} alt=""/></Link></div>
    <div className="lb01-intro">
     <div className="lb01-intro-copy"><h2><span>{t('library.introFirst')}</span><span>{t('library.introSecond')}</span></h2><p>{t('library.branch')}</p></div>
     <div className="lb01-hero-icon"><img src={lb01HeroBookIcon} alt=""/></div>
@@ -2335,10 +2339,10 @@ function MyPage({session,accessToken,onProfile,onUnauthorized,onLogout,error}:{s
  const isLocal=session.role==='local';
  const activity=useMyActivity(accessToken,session.language,isLocal?'answers':'questions',0,onUnauthorized);
  const activityRows=activity.state.status==='ready'?activity.state.data.content.slice(0,2):[];
- const shortcuts:{label:string;icon:string;to?:string}[]=[
+ const shortcuts:{label:string;icon:string;to?:string;state?:{notificationFrom:string}}[]=[
   {label:t('myPage.shortcuts.questions'),icon:my01ShortcutChatIcon,to:'/my/activity'},
   {label:t('myPage.shortcuts.language'),icon:my01GlobeIcon,to:'/my/language'},
-  {label:t('myPage.shortcuts.notifications'),icon:my01BellIcon,to:'/notifications'}
+  {label:t('myPage.shortcuts.notifications'),icon:my01BellIcon,to:'/notifications',state:{notificationFrom:'/my'}}
  ];
  return <main className="my-page">
   <div className="my-status-bar" aria-hidden="true">
@@ -2356,7 +2360,7 @@ function MyPage({session,accessToken,onProfile,onUnauthorized,onLogout,error}:{s
     {shortcuts.map(shortcut=>{
      const content=<><span className="my-shortcut-icon"><img src={shortcut.icon} alt=""/></span><span className="my-shortcut-label">{shortcut.label}</span></>;
      return shortcut.to
-      ?<Link className="my-shortcut" key={shortcut.label} to={shortcut.to}>{content}</Link>
+      ?<Link className="my-shortcut" key={shortcut.label} to={shortcut.to} state={shortcut.state}>{content}</Link>
       :<div className="my-shortcut" key={shortcut.label}>{content}</div>;
     })}
    </div>

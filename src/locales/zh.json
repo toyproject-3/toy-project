@@ -653,6 +653,7 @@
       "prompt": "请输入要搜索的问题。",
       "accessibilityLabel": "搜索问答问题",
       "submit": "搜索",
+      "clear": "清除搜索词",
       "resultCount_one": "\"{{term}}\" 搜索结果：{{count}}",
       "resultCount_other": "\"{{term}}\" 搜索结果：{{count}}",
       "noResults": "没有搜索结果",
@@ -697,9 +698,13 @@
     "answerInput": "填写回答",
     "commentInput": "写下评论",
     "commentSubmit": "发布评论",
+    "noAnswers": {
+      "exchange": "暂时还没有回答。",
+      "local": "暂时还没有回答。快来发表第一个回答吧！"
+    },
     "comments": {
       "loading": "正在加载评论…",
-      "empty": "暂无评论。",
+      "empty": "暂无评论，快来发表第一条吧！",
       "network": "请检查网络连接。",
       "invalid": "请检查评论内容和长度。",
       "forbidden": "您没有查看或发表评论的权限。",
