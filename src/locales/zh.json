@@ -380,6 +380,7 @@
     "emptyPage": "当前页没有可显示的内容。",
     "accepted": "已采纳",
     "questionPrefix": "Q.",
+    "answerPrefix": "A.",
     "answerCount_one": "回答 {{count}}",
     "answerCount_other": "回答 {{count}}",
     "emptyQuestionsTitle": "还没有提过问题",

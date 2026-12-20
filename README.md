@@ -39,7 +39,7 @@ npm run preview
 | --- | --- |
 | `VITE_API_BASE_URL` | BE 서버 주소. `/api` 경로를 제외한 주소를 설정합니다. |
 | `VITE_GOOGLE_CLIENT_ID` | Google OAuth 웹 클라이언트 ID |
-| `VITE_NOTIFICATION_SETTINGS_ENABLED` | `true`이면 MY-03 알림 설정을 표시합니다. 기본값은 비활성화입니다. |
+| `VITE_NOTIFICATION_SETTINGS_ENABLED` | 기존 배포용 플래그입니다. MY-03 최종 디자인에서는 알림 설정을 항상 표시하므로 값과 무관하게 동작합니다. |
 
 ```env
 VITE_API_BASE_URL=https://api.example.com
@@ -87,7 +87,7 @@ VITE_NOTIFICATION_SETTINGS_ENABLED=false
 - 알림 화면이 열려 있는 동안 읽지 않은 수를 30초마다 조회합니다. D-day는 수강신청 연습으로, 질문 관련 알림은 질문 ID가 있을 때만 상세로 이동합니다. 앱 안에서 진입한 경우 화면 내 뒤로가기는 브라우저 이력을 통해 실제 이전 화면으로 복귀하고, 직접 접속한 경우 홈으로 이동합니다.
 - 본인 질문은 답변이 달리기 전, 본인 답변은 채택 전에 수정·삭제할 수 있습니다. 질문은 저장 시 재번역하고 답변은 저장 후 번역합니다. 댓글 수정·삭제는 지원하지 않습니다.
 - 수정 초안은 현재 탭의 앱 메모리에 보존됩니다. 삭제 결과가 불확실하면 상세를 자동으로 다시 조회합니다. 질문이 404이면 목록으로 이동하고, 답변은 상세에서 사라졌는지 확인합니다. 조회에 실패하면 다시 확인하기 전까지 삭제를 재시도하지 않습니다.
-- 알림 설정은 서버 GET·PATCH에 연결되어 있으며 `VITE_NOTIFICATION_SETTINGS_ENABLED=true`일 때 MY-03에 표시됩니다. 기본적으로 숨겨져 있으며 MVP 노출 여부는 검토 중입니다.
+- 알림 설정은 최신 MY-03 최종 디자인에 따라 항상 표시되며 서버 GET·PATCH에 연결되어 있습니다. 기존 `VITE_NOTIFICATION_SETTINGS_ENABLED` 값은 하위 호환을 위해 환경에 남아 있을 수 있지만 표시 여부에 사용하지 않습니다.
 - 챗봇이 답할 수 없는 질문은 유학생의 질문 작성 본문으로 전체 전달하고, 80자 이하면 제목에도 넣습니다. 기존 질문 초안은 유지하거나 교체할 수 있습니다. 재학생은 Q&A 목록으로 이동합니다. 실제 AI 응답 여부는 서버의 응답에 따라 달라집니다.
 
 ### 인증과 초안
@@ -113,7 +113,7 @@ VITE_NOTIFICATION_SETTINGS_ENABLED=false
 | `/qna/new`, `/qna/:id/answer` | 질문 작성, 답변 작성 |
 | `/chatbot`, `/chatbot/conversation` | 챗봇 |
 | `/notifications` | 알림 목록 |
-| `/my`, `/my/activity`, `/my/language` | 마이페이지, 내 활동, 언어 설정 |
+| `/my`, `/my/activity`, `/my/language`, `/my/settings` | 마이페이지, 역할별 내 활동, 언어 설정, 알림 설정 |
 | `/course/*` | 수강신청 연습 |
 | `/library`, `/library/rules`, `/library/seat-guide` | 도서관 안내 |
 

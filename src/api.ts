@@ -24,7 +24,7 @@ export type NotificationPage={content:ServerNotification[];page:number;size:numb
 export type UnreadNotifications={unreadCount:number;latest:ServerNotification|null};
 export type NotificationSettings={answer:boolean;commentLike:boolean;dday:boolean};
 export type QuestionPage={content:QuestionSummary[];page:number;size:number;totalElements:number;hasNext:boolean};
-export type MyActivityEntry={question:QuestionSummary;answerId:number|null;isAccepted:boolean};
+export type MyActivityEntry={question:QuestionSummary;answerId:number|null;answerText:string|null;answerCreatedAt:string|null;isAccepted:boolean};
 export type MyActivityPage={content:MyActivityEntry[];page:number;size:number;totalElements:number;hasNext:boolean};
 export type CreateQuestionInput={category:'학사'|'생활'|'수강신청';title:string;body:string};
 export type QuestionPreview={sourceLanguage:Language;status:'translated'|'same-language';translated:{title:string;body:string}|null};
@@ -311,12 +311,18 @@ export async function getMyActivity(accessToken:string,language:Language,kind:'q
  const content=data.content.map((value:unknown):MyActivityEntry=>{
   if(kind==='questions'){
    const question=summary(value);
-   return {question,answerId:null,isAccepted:question.acceptedAnswerId!==null};
+   return {question,answerId:null,answerText:null,answerCreatedAt:null,isAccepted:question.acceptedAnswerId!==null};
   }
   const entry=record(value),answer=record(entry.myAnswer),original=record(answer.original);
-  text(original.body);
-  timestamp(answer.createdAt);
-  return {question:summary(entry.question),answerId:identifier(answer.id),isAccepted:boolean(answer.isAccepted)};
+  const translated=answer.translated==null?null:record(answer.translated);
+  const answerText=translated?text(translated.body):text(original.body);
+  return {
+   question:summary(entry.question),
+   answerId:identifier(answer.id),
+   answerText,
+   answerCreatedAt:timestamp(answer.createdAt),
+   isAccepted:boolean(answer.isAccepted)
+  };
  });
  return {content,page:count(data.page),size:count(data.size),totalElements:count(data.totalElements),hasNext:data.hasNext};
 }

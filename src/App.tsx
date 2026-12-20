@@ -73,9 +73,7 @@ import crMainBellIcon from './assets/figma/cr-main-bell.svg';
 import crMainChevronRightIcon from './assets/figma/cr-main-chevron-right.svg';
 import my01BellIcon from './assets/figma/my01-bell.svg';
 import my01ChevronRightIcon from './assets/figma/my01-chevron-right.svg';
-import my01GearIcon from './assets/figma/my01-gear.svg';
-import my01GlobeIcon from './assets/figma/my01-globe.svg';
-import my01ShortcutChatIcon from './assets/figma/my01-shortcut-chat.svg';
+import my01GearIcon from './assets/figma/my01-gear-v4.svg';
 import my03BackIcon from './assets/figma/my03-back.svg';
 import my03ChevronRightIcon from './assets/figma/my03-chevron-right.svg';
 import crMainLookupIcon from './assets/figma/cr-main-lookup.svg';
@@ -503,6 +501,7 @@ function App(){
  const myActive=Boolean(session&&location.pathname==='/my');
  const myActivityActive=Boolean(session&&location.pathname==='/my/activity');
  const myLanguageActive=Boolean(session&&location.pathname==='/my/language');
+ const mySettingsActive=Boolean(session&&location.pathname==='/my/settings');
  const notificationsActive=Boolean(session&&location.pathname==='/notifications');
  const libraryActive=Boolean(session&&location.pathname.startsWith('/library'));
  const libraryRulesActive=Boolean(session&&location.pathname==='/library/rules');
@@ -664,7 +663,7 @@ function App(){
   navigate('/qna/new');
   return false;
  };
- return <div className={`app-shell${homeActive?' home-shell':''}${myActive?' my-shell':''}${myActivityActive?' my02-shell':''}${myLanguageActive?' my03-shell':''}${notificationsActive?' hm02-shell':''}${libraryActive&&!libraryRulesActive&&!librarySeatGuideActive?' lb01-shell':''}${libraryRulesActive?' lb02-shell':''}${librarySeatGuideActive?' lb03-shell':''}${on01Active?' on01-shell':''}${on02Active?' on02-shell':''}${on03Active?' on03-shell':''}${qa01Active?' qa01-shell':''}${qa03Active?' qa03-shell':''}${qa02StudentActive?' qa02-student-shell':''}${qa02ExchangeActive?' qa02-exchange-shell':''}${qa04StudentActive?' qa04-student-shell':''}${chatbotActive?' cb01-shell':''}`}>
+ return <div className={`app-shell${homeActive?' home-shell':''}${myActive?' my-shell':''}${myActivityActive?' my02-shell':''}${myLanguageActive||mySettingsActive?' my03-shell':''}${notificationsActive?' hm02-shell':''}${libraryActive&&!libraryRulesActive&&!librarySeatGuideActive?' lb01-shell':''}${libraryRulesActive?' lb02-shell':''}${librarySeatGuideActive?' lb03-shell':''}${on01Active?' on01-shell':''}${on02Active?' on02-shell':''}${on03Active?' on03-shell':''}${qa01Active?' qa01-shell':''}${qa03Active?' qa03-shell':''}${qa02StudentActive?' qa02-student-shell':''}${qa02ExchangeActive?' qa02-exchange-shell':''}${qa04StudentActive?' qa04-student-shell':''}${chatbotActive?' cb01-shell':''}`}>
   {authRestoring
    ?<AuthLoading/>
    :authRestoreError
@@ -699,11 +698,12 @@ function App(){
        <Route path="/library/rules" element={<LibraryRulesPage/>}/>
        <Route path="/library/*" element={<LibraryPage/>}/>
        <Route path="/my/activity" element={authState?<MyActivityPage session={session} accessToken={authState.accessToken} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
-       <Route path="/my/language" element={<MyLanguageSettingsPage language={session.language} onLanguageChange={changeServerLanguage} saving={languageSaving} error={languageError} accessToken={authState?.accessToken} onUnauthorized={clearAuthAndRedirect}/>}/>
-       <Route path="/my" element={authState?<MyPage session={session} accessToken={authState.accessToken} onProfile={applyServerProfile} onUnauthorized={clearAuthAndRedirect} onLogout={logout} error={authError}/>:<WelcomeRedirect to="/login"/>}/>
+       <Route path="/my/language" element={<MyLanguageSettingsPage language={session.language} onLanguageChange={changeServerLanguage} saving={languageSaving} error={languageError}/>}/>
+       <Route path="/my/settings" element={authState?<MySettingsPage accessToken={authState.accessToken} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
+       <Route path="/my" element={authState?<MyPage session={session} accessToken={authState.accessToken} onProfile={applyServerProfile} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
        <Route path="/chatbot" element={<ChatbotStartPage value={chatbotDraft} userName={identity(session)} language={chatbotLanguage} sending={chatbotSending} onSelectLanguage={setSelectedChatbotLanguage} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion}/>}/>
        <Route path="/chatbot/conversation" element={chatbotMessages.length&&chatbotLanguage?<ChatbotConversationPage messages={chatbotMessages} role={role} value={chatbotDraft} sending={chatbotSending} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion} onRetry={retryChatbotQuestion} onAskInQna={askQuestionInQna}/>:<Navigate to="/chatbot" replace/>}/>
-      </Routes>{!(qa03Active||qa02StudentActive||qa02ExchangeActive||qa04StudentActive||myActivityActive||myLanguageActive||notificationsActive||libraryRulesActive||chatbotActive)&&<BottomNav/>}</>:<WelcomeRedirect to={forceLoginRedirect?'/login':'/welcome'}/>}/>
+      </Routes>{!(qa03Active||qa02StudentActive||qa02ExchangeActive||qa04StudentActive||myActivityActive||myLanguageActive||mySettingsActive||notificationsActive||libraryRulesActive||chatbotActive)&&<BottomNav/>}</>:<WelcomeRedirect to={forceLoginRedirect?'/login':'/welcome'}/>}/>
      </Routes>
      {deleteNotice&&<p key={deleteNotice.id} className="qa02-delete-success" role="status">{t(`qa02.actions.${deleteNotice.target}DeleteSuccess`)}</p>}
     </>}
@@ -2342,10 +2342,11 @@ function useMyActivity(accessToken:string,language:Language,kind:'questions'|'an
  },[accessToken,language,kind,page,hasAnswer,key,onUnauthorized]);
  return {state:state.key===key?state:{status:'loading',key} as const,retry:()=>setRevision(value=>value+1)};
 }
-function MyPage({session,accessToken,onProfile,onUnauthorized,onLogout,error}:{session:Session;accessToken:string;onProfile:(user:ApiUser)=>void;onUnauthorized:(reason:'unauthorized')=>void;onLogout:()=>void;error:ApiErrorCode|null}){
+function MyPage({session,accessToken,onProfile,onUnauthorized}:{session:Session;accessToken:string;onProfile:(user:ApiUser)=>void;onUnauthorized:(reason:'unauthorized')=>void}){
  const {t}=useTranslation();
  const [profile,setProfile]=useState<'loading'|'ready'|'error'>('loading');
  const [profileRetry,setProfileRetry]=useState(0);
+ const [hasUnread,setHasUnread]=useState(false);
  useEffect(()=>{
   let active=true;
   setProfile('loading');
@@ -2362,34 +2363,38 @@ function MyPage({session,accessToken,onProfile,onUnauthorized,onLogout,error}:{s
   });
   return ()=>{active=false};
  },[accessToken,onProfile,onUnauthorized,profileRetry]);
+ useEffect(()=>{
+  let active=true;
+  void getUnreadNotifications(accessToken).then(data=>{
+   if(active)setHasUnread(data.unreadCount>0);
+  }).catch((error:unknown)=>{
+   if(!active)return;
+   if(error instanceof ApiError&&error.code==='unauthorized'){onUnauthorized('unauthorized');return}
+   console.error('Unable to load unread notification count for my page.',error);
+  });
+  return ()=>{active=false};
+ },[accessToken,onUnauthorized]);
  const isLocal=session.role==='local';
  const activity=useMyActivity(accessToken,session.language,isLocal?'answers':'questions',0,onUnauthorized);
  const activityRows=activity.state.status==='ready'?activity.state.data.content.slice(0,2):[];
- const shortcuts:{label:string;icon:string;to?:string;state?:{notificationFrom:string}}[]=[
-  {label:t('myPage.shortcuts.questions'),icon:my01ShortcutChatIcon,to:'/my/activity'},
-  {label:t('myPage.shortcuts.language'),icon:my01GlobeIcon,to:'/my/language'},
-  {label:t('myPage.shortcuts.notifications'),icon:my01BellIcon,to:'/notifications',state:{notificationFrom:'/my'}}
- ];
  return <main className="my-page">
   <div className="my-status-bar" aria-hidden="true">
    <strong>9:41</strong>
    <span className="my-status-icons"><span className="my-signal"><i/><i/><i/><i/></span><span className="my-battery"><i/></span></span>
   </div>
-  <span className="my-settings-icon" aria-hidden="true"><img src={my01GearIcon} alt=""/></span>
+  <div className="my-top-actions">
+   <Link to="/notifications" state={{notificationFrom:'/my'}} className="my-header-icon" aria-label={t('home.notifications')}>
+    <img src={my01BellIcon} alt=""/>
+    {hasUnread&&<span className="my-unread-dot" aria-label={t('notifications.unread')}/>}
+   </Link>
+   <Link to="/my/settings" className="my-header-icon" aria-label={t('myPage.settingsTitle')}><img src={my01GearIcon} alt=""/></Link>
+  </div>
   <img className="my-mascot" src={qa01MascotStudy} alt=""/>
   <div className="my-page-content">
    <section className="my-profile">
     {profile==='ready'?<><h1 className="my-greeting"><span><strong>{session.name}</strong>{session.language==='ko'?t('myPage.nameSuffix'):''}</span><span>{t('myPage.greetingLine')}</span></h1>
     <div className="my-profile-meta"><span className="my-role-badge">{t(`myPage.roles.${session.role}`)}</span><span className="my-email">{session.email??''}</span></div></>:<p className="my-activity-empty" role={profile==='error'?'alert':'status'}>{t(profile==='error'?'myPage.profileError':'myPage.loading')}{profile==='error'&&<> <button type="button" onClick={()=>setProfileRetry(value=>value+1)}>{t('myPage.retry')}</button></>}</p>}
    </section>
-   <div className="my-shortcuts">
-    {shortcuts.map(shortcut=>{
-     const content=<><span className="my-shortcut-icon"><img src={shortcut.icon} alt=""/></span><span className="my-shortcut-label">{shortcut.label}</span></>;
-     return shortcut.to
-      ?<Link className="my-shortcut" key={shortcut.label} to={shortcut.to} state={shortcut.state}>{content}</Link>
-      :<div className="my-shortcut" key={shortcut.label}>{content}</div>;
-    })}
-   </div>
    <section className="my-activity-card">
     <div className="my-activity-heading"><h2><span>{t(isLocal?'myPage.activity.answers':'myPage.activity.questions')}</span>{activity.state.status==='ready'&&<strong>{activity.state.data.totalElements}</strong>}</h2><Link to="/my/activity" className="my-view-all">{t('myPage.viewAll')}</Link></div>
     <p className="my-activity-recent">{t('myPage.recentItems')}</p>
@@ -2398,12 +2403,10 @@ function MyPage({session,accessToken,onProfile,onUnauthorized,onLogout,error}:{s
     </div>
    </section>
     <Link to="/my/language" className="my-language-card"><strong>{t('myPage.translationLanguage')}</strong><span>{languageNames[session.language]}<img src={my01ChevronRightIcon} alt=""/></span></Link>
-    {error&&<p className="my-logout-error" role="alert">{t(`auth.errors.${error}`)}</p>}
-    <button type="button" className="my-logout-button" onClick={onLogout}>{t('myPage.logout')}</button>
   </div>
  </main>;
 }
-function MyLanguageSettingsPage({language,onLanguageChange,saving,error,accessToken,onUnauthorized}:{language:Language;onLanguageChange:(language:Language)=>Promise<boolean>;saving:boolean;error:string|null;accessToken?:string;onUnauthorized:(reason:'unauthorized')=>void}){
+function MyLanguageSettingsPage({language,onLanguageChange,saving,error}:{language:Language;onLanguageChange:(language:Language)=>Promise<boolean>;saving:boolean;error:string|null}){
   const {t}=useTranslation();
   const [pickerOpen,setPickerOpen]=useState(false);
   useEffect(()=>{
@@ -2421,7 +2424,7 @@ function MyLanguageSettingsPage({language,onLanguageChange,saving,error,accessTo
     <header className="my03-topbar">
      <Link to="/my" className="my03-back" aria-label={t('myPage.backToMy')}><img src={my03BackIcon} alt=""/></Link>
     </header>
-    <section className="my03-title"><h1>{t('myPage.settingsTitle')}</h1></section>
+    <section className="my03-title"><h1>{t('myPage.translationLanguage')}</h1></section>
     <section className="my03-language-section">
      <button type="button" className="my03-language-row" onClick={()=>setPickerOpen(true)} aria-haspopup="dialog" aria-expanded={pickerOpen} aria-label={`${t('myPage.translationLanguage')}: ${languageNames[language]}`}>
       <strong>{t('myPage.translationLanguage')}</strong>
@@ -2432,8 +2435,6 @@ function MyLanguageSettingsPage({language,onLanguageChange,saving,error,accessTo
       <p>{t('myPage.translationNoticeFirst')}<br/>{t('myPage.translationNoticeSecond')}</p>
      </div>
     </section>
-    <div className="my03-divider" aria-hidden="true"/>
-    {import.meta.env.VITE_NOTIFICATION_SETTINGS_ENABLED==='true'&&accessToken&&<NotificationSettings accessToken={accessToken} onUnauthorized={onUnauthorized}/>}
    </div>
    <div className="my03-home-indicator" aria-hidden="true"/>
    {pickerOpen&&<div className="my03-picker-shade" onClick={()=>{if(!saving)setPickerOpen(false)}}>
@@ -2453,21 +2454,33 @@ function MyLanguageSettingsPage({language,onLanguageChange,saving,error,accessTo
    </div>}
   </main>;
 }
+function MySettingsPage({accessToken,onUnauthorized}:{accessToken:string;onUnauthorized:(reason:'unauthorized')=>void}){
+ const {t}=useTranslation();
+ return <main className="my03-page">
+  <div className="my-status-bar" aria-hidden="true">
+   <strong>9:41</strong>
+   <span className="my-status-icons"><span className="my-signal"><i/><i/><i/><i/></span><span className="my-battery"><i/></span></span>
+  </div>
+  <div className="my03-scroll">
+   <header className="my03-topbar">
+    <Link to="/my" className="my03-back" aria-label={t('myPage.backToMy')}><img src={my03BackIcon} alt=""/></Link>
+   </header>
+   <section className="my03-title"><h1>{t('myPage.settingsTitle')}</h1></section>
+   <NotificationSettings accessToken={accessToken} onUnauthorized={onUnauthorized}/>
+  </div>
+  <div className="my03-home-indicator" aria-hidden="true"/>
+ </main>;
+}
 function activityTitle(entry:MyActivityEntry):string{
  const question=entry.question;
  return question.translationStatus==='translated'&&question.translated?question.translated.title:question.original.title;
 }
 function MyActivityPage({session,accessToken,onUnauthorized}:{session:Session;accessToken:string;onUnauthorized:(reason:'unauthorized')=>void}){
  const {t}=useTranslation();
- const [activeTab,setActiveTab]=useState<'questions'|'answers'>(session.role==='local'?'answers':'questions');
+ const activeTab=session.role==='local'?'answers':'questions';
  const [answeredOnly,setAnsweredOnly]=useState(false);
- const [questionPage,setQuestionPage]=useState(0);
- const [answerPage,setAnswerPage]=useState(0);
- const questions=useMyActivity(accessToken,session.language,'questions',questionPage,onUnauthorized,answeredOnly);
- const answers=useMyActivity(accessToken,session.language,'answers',answerPage,onUnauthorized);
- const active=activeTab==='questions'?questions:answers;
- const activePage=activeTab==='questions'?questionPage:answerPage;
- const setPage=activeTab==='questions'?setQuestionPage:setAnswerPage;
+ const [activePage,setPage]=useState(0);
+ const active=useMyActivity(accessToken,session.language,activeTab,activePage,onUnauthorized,answeredOnly);
  const data=active.state.status==='ready'?active.state.data:null;
  const visibleItems=data?.content??[];
  const showFilter=activeTab==='questions';
@@ -2478,15 +2491,12 @@ function MyActivityPage({session,accessToken,onUnauthorized}:{session:Session;ac
   <div className="my02-scroll">
    <header className="my02-topbar">
     <Link to="/my" className="my02-back" aria-label={t('qa02.back')}><img src={on02BackIcon} alt=""/></Link>
-    <h1>{t('myActivity.title')}</h1>
+    <h1>{t(`myActivity.tabs.${activeTab}`)}</h1>
     <span className="my02-header-placeholder" aria-hidden="true"/>
    </header>
-   <div className="my02-tabs" role="tablist" aria-label={t('myActivity.title')}>
-    {(['questions','answers'] as const).map(tab=>{const state=tab==='questions'?questions.state:answers.state;return <button type="button" role="tab" aria-selected={activeTab===tab} className={`my02-tab${activeTab===tab?' active':''}`} key={tab} onClick={()=>setActiveTab(tab)}><span>{t(`myActivity.tabs.${tab}`)}</span>{state.status==='ready'&&<strong>{state.data.totalElements}</strong>}</button>})}
-   </div>
-   {showFilter&&<div className="my02-filter"><button type="button" className="qa01-completed-filter" aria-pressed={answeredOnly} onClick={()=>{setQuestionPage(0);setAnsweredOnly(value=>!value)}}><span className={`qa01-checkbox${answeredOnly?' selected':''}`}><img src={qa01CheckIcon} alt=""/></span><span>{t('myActivity.answeredOnly')}</span></button></div>}
+   {showFilter&&<div className="my02-filter"><button type="button" className="qa01-completed-filter" aria-pressed={answeredOnly} onClick={()=>{setPage(0);setAnsweredOnly(value=>!value)}}><span className={`qa01-checkbox${answeredOnly?' selected':''}`}><img src={qa01CheckIcon} alt=""/></span><span>{t('myActivity.answeredOnly')}</span></button></div>}
    {active.state.status==='loading'?<p className="my02-filter-empty" role="status">{t('myPage.loading')}</p>:active.state.status==='error'?<p className="my02-filter-empty" role="alert">{t('myPage.activityError')} <button type="button" onClick={active.retry}>{t('myPage.retry')}</button></p>:visibleItems.length>0
-    ?<section className="my02-list">{visibleItems.map(entry=><MyActivityQuestionCard key={entry.answerId??entry.question.id} entry={entry} language={session.language}/>)}</section>
+    ?<section className="my02-list">{visibleItems.map(entry=><MyActivityQuestionCard key={entry.answerId??entry.question.id} entry={entry} tab={activeTab}/>)}</section>
     :filterEmpty
      ?<p className="my02-filter-empty">{t('myActivity.emptyFilteredPage')}</p>
      :data&&data.totalElements>0?<p className="my02-filter-empty">{t('myActivity.emptyPage')}</p>:<MyActivityEmpty tab={activeTab}/>}
@@ -2495,18 +2505,18 @@ function MyActivityPage({session,accessToken,onUnauthorized}:{session:Session;ac
   <Qa03HomeIndicator/>
  </main>;
 }
-function MyActivityQuestionCard({entry,language}:{entry:MyActivityEntry;language:Language}){
+function MyActivityQuestionCard({entry,tab}:{entry:MyActivityEntry;tab:'questions'|'answers'}){
  const {t}=useTranslation();
  const question=entry.question;
  const categoryKeys:Record<string,string>={'학사':'qa01.categories.academic','생활':'qa01.categories.life','수강신청':'qa01.categories.courseRegistration'};
  const category=categoryKeys[question.category]?t(categoryKeys[question.category]):question.category;
- const time=getNotificationRelativeTime(question.createdAt);
+ const time=getNotificationRelativeTime(entry.answerCreatedAt??question.createdAt);
  const createdAt=time.count===undefined?t(time.key):t(time.key,{count:time.count});
 
  return <Link to={`/qna/${question.id}`} className="qa01-card my02-card">
-  <div className="qa01-card-tags"><span className="qa01-tag">{category}</span>{question.translationStatus==='translated'&&<span className="qa01-translation-tag"><img src={qa01SparkIcon} alt=""/><span>{t('qa01.card.aiTranslation')}</span></span>}{(question.translationStatus==='pending'||question.translationStatus==='failed')&&<span className="translation-pending-tag">{t(question.translationStatus==='pending'?'qa01.card.translationPending':'qnaRead.translationFailed')}</span>}<span className="my02-tag-spacer"/>{entry.isAccepted&&<span className="my02-accepted-tag">{t('myActivity.accepted')}</span>}</div>
+  <div className="qa01-card-tags"><span className="qa01-tag">{category}</span>{question.translationStatus==='translated'&&<span className="qa01-translation-tag"><img src={qa01SparkIcon} alt=""/><span>{t('qa01.card.aiTranslation')}</span></span>}{(question.translationStatus==='pending'||question.translationStatus==='failed')&&<span className="translation-pending-tag">{t(question.translationStatus==='pending'?'qa01.card.translationPending':'qnaRead.translationFailed')}</span>}<span className="my02-tag-spacer"/>{entry.isAccepted&&<span className="my02-accepted-tag">{t(tab==='questions'?'myPage.acceptedQuestion':'myPage.acceptedAnswer')}</span>}</div>
   <h2 className="qa01-question-title"><span>{t('myActivity.questionPrefix')}</span> {activityTitle(entry)}</h2>
-  <AnswerPreview preview={question.answerPreview} language={language}/>
+  {entry.answerText!==null&&<p className="my02-answer-copy"><span>{t('myActivity.answerPrefix')}</span> {entry.answerText}</p>}
   <div className="qa01-card-info my02-card-info"><span>{category} · {createdAt} · {t('myActivity.answerCount',{count:question.answerCount})}</span></div>
  </Link>;
 }

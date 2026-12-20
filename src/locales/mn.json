@@ -380,6 +380,7 @@
     "emptyPage": "Энэ хуудсанд харуулах зүйл алга.",
     "accepted": "Зөвшөөрсөн",
     "questionPrefix": "Q.",
+    "answerPrefix": "A.",
     "answerCount_one": "{{count}} хариулт",
     "answerCount_other": "{{count}} хариулт",
     "emptyQuestionsTitle": "Асуулт асуугаагүй байна",

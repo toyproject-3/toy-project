@@ -380,6 +380,7 @@
     "emptyPage": "현재 페이지에 표시할 항목이 없어요.",
     "accepted": "채택 완료",
     "questionPrefix": "Q.",
+    "answerPrefix": "A.",
     "answerCount_one": "답변 {{count}}",
     "answerCount_other": "답변 {{count}}",
     "emptyQuestionsTitle": "아직 쓴 질문이 없어요",

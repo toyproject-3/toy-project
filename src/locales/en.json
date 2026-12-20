@@ -380,6 +380,7 @@
     "emptyPage": "There are no items on this page.",
     "accepted": "Accepted",
     "questionPrefix": "Q.",
+    "answerPrefix": "A.",
     "answerCount_one": "{{count}} reply",
     "answerCount_other": "{{count}} replies",
     "emptyQuestionsTitle": "You haven't asked a question yet",
