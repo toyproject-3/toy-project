@@ -274,16 +274,6 @@
   color: #191919;
 }
 
-@media (max-width: 389px) {
-  .on03-page .on01-signal {
-    left: calc(100% - 94px);
-  }
-
-  .on03-page .on01-battery {
-    left: calc(100% - 60px);
-  }
-}
-
 .dev-login-page {
   display: flex;
   width: 100%;
