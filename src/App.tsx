@@ -4,13 +4,13 @@ import type {TFunction} from 'i18next';
 import {Link,NavLink,Navigate,Route,Routes,useLocation,useNavigate,useParams} from 'react-router-dom';
 import {ChevronLeft,MessageCircle,X} from 'lucide-react';
 import {initialQuestions,languageNames,sampleCourses,supportedLanguages,type Course,type Language,type Question,type Role} from './data';
-import {ApiError,clearStoredAuthSession,completeOnboarding,createQuestion,createQuestionAnswer,devLoginAndGetCurrentUser,getCurrentUser,getHomeQuestions,getMyActivity,getNotifications,getQuestionDetail,getUnreadNotifications,googleLoginAndGetCurrentUser,markServerNotificationRead,persistAuthSession,previewQuestionTranslation,readStoredAuthSession,sendChatbotMessage,updateQuestion,updateUserLanguage,type ApiErrorCode,type ApiUser,type AuthResult,type AuthSource,type ChatbotHistoryMessage,type ChatbotLanguage,type CreateQuestionInput,type HomeQuestion,type MyActivityEntry,type MyActivityPage as MyActivityResult,type NotificationPage,type ServerNotification,type StoredAuthSession,type TranslationStatus} from './api';
+import {ApiError,clearStoredAuthSession,completeOnboarding,createQuestion,createQuestionAnswer,devLoginAndGetCurrentUser,getCurrentUser,getHomeQuestions,getMyActivity,getNotifications,getQuestionDetail,getUnreadNotifications,googleLoginAndGetCurrentUser,markServerNotificationRead,persistAuthSession,previewQuestionTranslation,readStoredAuthSession,sendChatbotMessage,updateQuestion,updateUserLanguage,type AnswerComment,type ApiErrorCode,type ApiUser,type AuthResult,type AuthSource,type ChatbotHistoryMessage,type ChatbotLanguage,type CreateQuestionInput,type HomeQuestion,type MyActivityEntry,type MyActivityPage as MyActivityResult,type NotificationPage,type ServerNotification,type StoredAuthSession,type TranslationStatus} from './api';
 import ChatbotConversationPage from './ChatbotConversationPage';
 import ChatbotStartPage from './ChatbotStartPage';
 import {qnaMutationError,ServerAnswerEditPage,ServerAnswerPage,ServerQuestionDetail,ServerQuestionList} from './QnaServerPages';
 import Qa01Card from './Qa01QuestionCard';
 import AnswerPreview from './AnswerPreview';
-import AnswerComments,{mockAnswerComments,type ServerCommentState} from './AnswerComments';
+import AnswerComments,{AnswerCommentDock,mockAnswerComments,type ServerCommentState} from './AnswerComments';
 import GoogleIdentityButton from './GoogleIdentityButton';
 import {chatbotHistory,type ChatbotMessage} from './chatbot';
 import {libraryInformationVerification} from './libraryVerification';
@@ -269,7 +269,7 @@ function App(){
   setLanguageSaving(false);
   setLanguageError(null);
   setOwnedQuestionDraft(current=>reason==='unauthorized'&&current?.recoverable?current:null);
-  if(reason==='logout'){setAnswerDrafts({});setQuestionEditDrafts({});setAnswerEditDrafts({})}
+  if(reason==='logout'){setAnswerDrafts({});setQuestionEditDrafts({});setAnswerEditDrafts({});setCommentDrafts({})}
   chatbotSessionRef.current++;
   chatbotSendingRef.current=false;
   setChatbotSending(false);
@@ -1361,6 +1361,16 @@ function StudentQnaDetail({questions,language,user,isSameUser,onDeleteQuestion,o
  const {id}=useParams();
  const navigate=useNavigate();
  const question=questions.find(item=>item.id===Number(id));
+ const [openCommentAnswerId,setOpenCommentAnswerId]=useState<number|null>(null);
+ const [commentTargetId,setCommentTargetId]=useState<number|null>(null);
+ const [commentDrafts,setCommentDrafts]=useState<Record<number,string>>({});
+ const [commentsByAnswer,setCommentsByAnswer]=useState<Record<number,AnswerComment[]>>(()=>Object.fromEntries((question?.answers??[]).map(answer=>[answer.id,mockAnswerComments(question!.id,answer.id,language)])));
+ useEffect(()=>{
+  setOpenCommentAnswerId(null);
+  setCommentTargetId(null);
+  setCommentDrafts({});
+  setCommentsByAnswer(Object.fromEntries((question?.answers??[]).map(answer=>[answer.id,mockAnswerComments(question!.id,answer.id,language)])));
+ },[id,language]);
 
  if(!question)return <main className="qa02-student-page"><div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div><div className="qa02-student-scroll"><header className="qa02-topbar"><Link to="/qna" className="qa02-back" aria-label={t('qa02.back')}><img src={on02BackIcon} alt=""/></Link><strong>{t('qa02.detailTitle')}</strong><span className="qa02-share-space"/></header><p className="qa02-not-found">{t('qa02.questionNotFound')}</p></div><div className="qa02-home-indicator" aria-hidden="true"/></main>;
 
@@ -1372,6 +1382,16 @@ function StudentQnaDetail({questions,language,user,isSameUser,onDeleteQuestion,o
  const category=categoryKeys[question.category]?t(categoryKeys[question.category]):question.category;
  const timeParts=question.createdAt.match(/^(\d+)(분|시간|일) 전$/);
  const createdAt=timeParts?t(`qa01.time.${timeParts[2]==='분'?'minutesAgo':timeParts[2]==='시간'?'hoursAgo':'daysAgo'}`,{count:Number(timeParts[1])}):question.createdAt==='어제'?t('qa01.time.yesterday'):question.createdAt==='방금 전'?t('qa01.time.justNow'):question.createdAt;
+ const selectedCommentAnswer=answers.find(answer=>answer.id===commentTargetId);
+ const selectedCommentIndex=selectedCommentAnswer?answers.findIndex(answer=>answer.id===selectedCommentAnswer.id)+1:0;
+ const submitComment=()=>{
+  if(!selectedCommentAnswer)return;
+  const body=(commentDrafts[selectedCommentAnswer.id]??'').trim();
+  if(!body)return;
+  const created:AnswerComment={id:Date.now(),answerId:selectedCommentAnswer.id,author:{id:1,name:user,role:'local'},sourceLanguage:language,original:{body},translated:null,translationStatus:'same-language',createdAt:new Date().toISOString()};
+  setCommentsByAnswer(current=>({...current,[selectedCommentAnswer.id]:[...(current[selectedCommentAnswer.id]??mockAnswerComments(question.id,selectedCommentAnswer.id,language)),created]}));
+  setCommentDrafts(current=>({...current,[selectedCommentAnswer.id]:''}));
+ };
 
  return <main className="qa02-student-page">
   <div className="on01-status" aria-hidden="true"><strong>9:41</strong><span className="on01-status-symbols"><span className="on01-signal"><i/><i/><i/><i/></span><span className="on01-battery"><i/></span></span></div>
@@ -1412,14 +1432,20 @@ function StudentQnaDetail({questions,language,user,isSameUser,onDeleteQuestion,o
        {canEditAnswer&&<Qa02ActionMenu target="answer" onEdit={()=>{navigate(`/qna/mock/${question.id}/answer/${answer.id}/edit`);return true}} onConfirmDelete={()=>onDeleteAnswer(question.id,answer.id)}/>}
       </div>
       <p className="qa02-answer-text">{answer.text}</p>
-      <AnswerComments key={`${question.id}-${answer.id}-${language}`} answerId={answer.id} count={0} language={language} showOriginal={false} source={{kind:'mock',user,role:'local',initial:mockAnswerComments(question.id,answer.id,language)}}><div className="qa02-answer-reaction" aria-label={t('qa01.card.likes',{count:answer.likes})}><img src={qa01HeartIcon} alt=""/><span>{answer.likes}</span></div></AnswerComments>
+      <AnswerComments key={`${question.id}-${answer.id}-${language}`} answerId={answer.id} count={(commentsByAnswer[answer.id]??[]).length} language={language} showOriginal={false} open={openCommentAnswerId===answer.id} onSelect={()=>{setOpenCommentAnswerId(answer.id);setCommentTargetId(answer.id)}} source={{kind:'mock',user,role:'local',initial:commentsByAnswer[answer.id]??[]}}><div className="qa02-answer-reaction" aria-label={t('qa01.card.likes',{count:answer.likes})}><img src={qa01HeartIcon} alt=""/><span>{answer.likes}</span></div></AnswerComments>
      </article>;
     })}
    </section>
   </div>
-  <div className="qa02-answer-dock">
+  {selectedCommentAnswer?<AnswerCommentDock
+   answerNumber={selectedCommentIndex}
+   draft={commentDrafts[selectedCommentAnswer.id]??''}
+   onChange={value=>setCommentDrafts(current=>({...current,[selectedCommentAnswer.id]:value}))}
+   onSubmit={submitComment}
+   onClose={()=>setCommentTargetId(null)}
+  />:<div className="qa02-answer-dock">
    <Link to={`/qna/mock/${question.id}/answer`} className="qa02-answer-placeholder">{t('qa02.answerInput')}</Link>
-  </div>
+  </div>}
   <div className="qa02-home-indicator" aria-hidden="true"/>
  </main>;
 }

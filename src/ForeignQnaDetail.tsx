@@ -3,8 +3,9 @@ import {useTranslation} from 'react-i18next';
 import {Link,useNavigate,useParams} from 'react-router-dom';
 import {Info,X} from 'lucide-react';
 import Qa02ActionMenu from './Qa02ActionMenu';
-import AnswerComments,{mockAnswerComments} from './AnswerComments';
+import AnswerComments,{AnswerCommentDock,mockAnswerComments} from './AnswerComments';
 import type {Answer,Language,Question} from './data';
+import type {AnswerComment} from './api';
 import {answerCopyForLanguage,hasAnswerTranslationForLanguage,hasQuestionTranslationForLanguage,questionCopyForLanguage} from './qnaTranslations';
 import on02BackIcon from './assets/figma/on02-back.svg';
 import qa01HeartIcon from './assets/figma/qa01-heart.svg';
@@ -44,12 +45,20 @@ export default function ForeignQnaDetail({questions,language,onAdopt,onLike,user
  const [showRepliesOriginal,setShowRepliesOriginal]=useState(false);
  const [cultureTipExpanded,setCultureTipExpanded]=useState(false);
  const [confirm,setConfirm]=useState<number|null>(null);
+ const [openCommentAnswerId,setOpenCommentAnswerId]=useState<number|null>(null);
+ const [commentTargetId,setCommentTargetId]=useState<number|null>(null);
+ const [commentDrafts,setCommentDrafts]=useState<Record<number,string>>({});
+ const [commentsByAnswer,setCommentsByAnswer]=useState<Record<number,AnswerComment[]>>(()=>Object.fromEntries((question?.answers??[]).map(answer=>[answer.id,mockAnswerComments(question!.id,answer.id,language)])));
 
  useEffect(()=>{
   setShowQuestionOriginal(false);
   setShowRepliesOriginal(false);
   setCultureTipExpanded(false);
   setConfirm(null);
+  setOpenCommentAnswerId(null);
+  setCommentTargetId(null);
+  setCommentDrafts({});
+  setCommentsByAnswer(Object.fromEntries((question?.answers??[]).map(answer=>[answer.id,mockAnswerComments(question!.id,answer.id,language)])));
  },[id,language]);
 
  if(!question)return <main className="qa02-exchange-page">
@@ -76,6 +85,16 @@ export default function ForeignQnaDetail({questions,language,onAdopt,onLike,user
   if(confirm===null)return;
   onAdopt(question.id,confirm);
   setConfirm(null);
+ };
+ const selectedCommentAnswer=sortedAnswers.find(answer=>answer.id===commentTargetId);
+ const selectedCommentIndex=selectedCommentAnswer?sortedAnswers.findIndex(answer=>answer.id===selectedCommentAnswer.id)+1:0;
+ const submitComment=()=>{
+  if(!selectedCommentAnswer)return;
+  const body=(commentDrafts[selectedCommentAnswer.id]??'').trim();
+  if(!body)return;
+  const created:AnswerComment={id:Date.now(),answerId:selectedCommentAnswer.id,author:{id:1,name:user,role:'exchange'},sourceLanguage:language,original:{body},translated:null,translationStatus:'same-language',createdAt:new Date().toISOString()};
+  setCommentsByAnswer(current=>({...current,[selectedCommentAnswer.id]:[...(current[selectedCommentAnswer.id]??mockAnswerComments(question.id,selectedCommentAnswer.id,language)),created]}));
+  setCommentDrafts(current=>({...current,[selectedCommentAnswer.id]:''}));
  };
 
  return <main className="qa02-exchange-page">
@@ -131,7 +150,7 @@ export default function ForeignQnaDetail({questions,language,onAdopt,onLike,user
        <div className="qa02-cultural-tip-heading"><Info size={16}/><strong>{t('qa02.culture.title')}</strong><button type="button" aria-label={t('qa02.culture.close')} onClick={()=>setCultureTipExpanded(false)}><X size={14}/></button></div>
        <p>{t('qa02.culture.description')}</p>
       </div>}
-      <AnswerComments key={`${question.id}-${answer.id}-${language}`} answerId={answer.id} count={0} language={language} showOriginal={showRepliesOriginal} allowLocalToggle={!showRepliesTranslationControls} source={{kind:'mock',user,role:'exchange',initial:mockAnswerComments(question.id,answer.id,language)}}>
+      <AnswerComments key={`${question.id}-${answer.id}-${language}`} answerId={answer.id} count={(commentsByAnswer[answer.id]??[]).length} language={language} showOriginal={showRepliesOriginal} allowLocalToggle={!showRepliesTranslationControls} open={openCommentAnswerId===answer.id} onSelect={()=>{setOpenCommentAnswerId(answer.id);setCommentTargetId(answer.id)}} source={{kind:'mock',user,role:'exchange',initial:commentsByAnswer[answer.id]??[]}}>
        {answer.translationStatus==='pending'&&answer.sourceLanguage!==language?<span className="translation-pending-tag">{t('qa01.card.translationPending')}</span>:hasAnswerTranslationForLanguage(answer,language)&&<span className="qa02-translation-tag"><img src={qa01SparkIcon} alt=""/>{t('qa01.card.aiTranslation')}</span>}
        <button type="button" className="qa02-answer-reaction qa02-reaction-button" aria-label={t('qa01.card.likes',{count:answer.likes})} onClick={()=>onLike(question.id,answer.id)}><img src={qa01HeartIcon} alt=""/><span>{answer.likes}</span></button>
       </AnswerComments>
@@ -139,6 +158,13 @@ export default function ForeignQnaDetail({questions,language,onAdopt,onLike,user
     })}
    </section>
   </div>
+  {selectedCommentAnswer&&<AnswerCommentDock
+   answerNumber={selectedCommentIndex}
+   draft={commentDrafts[selectedCommentAnswer.id]??''}
+   onChange={value=>setCommentDrafts(current=>({...current,[selectedCommentAnswer.id]:value}))}
+   onSubmit={submitComment}
+   onClose={()=>setCommentTargetId(null)}
+  />}
   <div className="qa02-home-indicator" aria-hidden="true"/>
   {selectedAnswer&&<div className="qa02-adopt-backdrop">
    <section className="qa02-adopt-dialog" role="dialog" aria-modal="true" aria-labelledby="qa02-adopt-title">

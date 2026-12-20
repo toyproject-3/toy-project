@@ -696,6 +696,9 @@
     "studentAuthor": "Оюутан {{name}}",
     "exchangeAuthor": "Гадаад оюутан {{name}}",
     "answerInput": "Хариулт бичих",
+    "commentWrite": "Сэтгэгдэл бичих",
+    "commentTarget": "{{answer}}-р хариултад сэтгэгдэл бичиж байна",
+    "closeComments": "Сэтгэгдлийн горимыг хаах",
     "commentInput": "Сэтгэгдэл бичих",
     "commentSubmit": "Сэтгэгдэл нийтлэх",
     "noAnswers": {

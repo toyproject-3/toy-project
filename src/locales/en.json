@@ -700,6 +700,9 @@
     "studentAuthor": "Student {{name}}",
     "exchangeAuthor": "International student {{name}}",
     "answerInput": "Write an answer",
+    "commentWrite": "Add a comment",
+    "commentTarget": "Writing on answer {{answer}}",
+    "closeComments": "Close comment mode",
     "commentInput": "Write a comment",
     "commentSubmit": "Post comment",
     "noAnswers": {

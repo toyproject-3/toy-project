@@ -696,6 +696,9 @@
     "studentAuthor": "재학생 {{name}}",
     "exchangeAuthor": "유학생 {{name}}",
     "answerInput": "답변을 입력하세요",
+    "commentWrite": "댓글 달기",
+    "commentTarget": "답변 {{answer}}에 댓글 작성",
+    "closeComments": "댓글 작성 모드 닫기",
     "commentInput": "댓글을 입력하세요",
     "commentSubmit": "댓글 등록",
     "noAnswers": {

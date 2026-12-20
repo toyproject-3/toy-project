@@ -696,6 +696,9 @@
     "studentAuthor": "在校生 {{name}}",
     "exchangeAuthor": "留学生 {{name}}",
     "answerInput": "填写回答",
+    "commentWrite": "发表评论",
+    "commentTarget": "正在评论第 {{answer}} 个回答",
+    "closeComments": "关闭评论模式",
     "commentInput": "写下评论",
     "commentSubmit": "发布评论",
     "noAnswers": {

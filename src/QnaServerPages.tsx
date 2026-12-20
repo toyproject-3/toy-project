@@ -2,12 +2,12 @@ import {Fragment,useEffect,useRef,useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {Link,useLocation,useNavigate,useParams} from 'react-router-dom';
 import {X} from 'lucide-react';
-import {acceptQuestionAnswer,ApiError,deleteQnaContent,getQuestionDetail,getQuestions,setLike,updateAnswer,type QuestionPage,type QuestionSummary,type TranslationNote,type TranslationStatus} from './api';
+import {acceptQuestionAnswer,ApiError,createAnswerComment,deleteQnaContent,getQuestionDetail,getQuestions,setLike,updateAnswer,type QuestionPage,type QuestionSummary,type TranslationNote,type TranslationStatus} from './api';
 import type {Language,Role} from './data';
 import {AnswerEditor} from './StudentAnswerPage';
 import Qa01QuestionCard from './Qa01QuestionCard';
 import Qa02ActionMenu from './Qa02ActionMenu';
-import AnswerComments,{type ServerCommentState} from './AnswerComments';
+import AnswerComments,{answerCommentErrorKey,AnswerCommentDock,type ServerCommentState} from './AnswerComments';
 import {publicAuthorName} from './qnaAuthors';
 import backIcon from './assets/figma/on02-back.svg';
 import bellIcon from './assets/figma/qa01-bell.svg';
@@ -181,6 +181,9 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
  const [translationRefreshing,setTranslationRefreshing]=useState(false);
  const [shareStatus,setShareStatus]=useState<'shared'|'copied'|'error'|null>(null);
  const [deleteFailure,setDeleteFailure]=useState<{target:'question'|'answer';id:number;message:string;blocked:boolean}|null>(null);
+ const [openCommentAnswerId,setOpenCommentAnswerId]=useState<number|null>(null);
+ const [commentTargetId,setCommentTargetId]=useState<number|null>(null);
+ const [commentErrors,setCommentErrors]=useState<Record<number,string>>({});
  const deleteFailureRef=useRef<typeof deleteFailure>(null);
  const shareBusyRef=useRef(false);
  const retryDetail=useRef<()=>void>(()=>{});
@@ -188,6 +191,7 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
  const likeBusyRef=useRef(false);
  const likeEpoch=useRef(0);
  const likeContext=useRef(0);
+ const commentPosting=useRef(new Set<number>());
  useEffect(()=>{
   if(shareStatus!=='shared'&&shareStatus!=='copied')return;
   const timer=window.setTimeout(()=>setShareStatus(null),2600);
@@ -213,6 +217,9 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
   setTranslationRefreshing(false);
   deleteFailureRef.current=null;
   setDeleteFailure(null);
+  setOpenCommentAnswerId(null);
+  setCommentTargetId(null);
+  setCommentErrors({});
   setState({status:'loading'});
   setQuestionOriginal(false);
   setAnswersOriginal(false);
@@ -359,6 +366,34 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
   }
  };
  const canAccept=role==='exchange'&&question!==null&&userId!==undefined&&String(userId)===String(question.author.id);
+ const submitComment=async(answerId:number)=>{
+  const stateKey=`${draftScope}:${answerId}`;
+  const commentState=commentDrafts[stateKey]??{draft:'',submission:null};
+  const body=commentState.draft.trim();
+  if(!body||commentState.submission||commentPosting.current.has(answerId))return;
+  commentPosting.current.add(answerId);
+  setCommentErrors(current=>{const next={...current};delete next[answerId];return next});
+  onCommentDraftChange(answerId,current=>({...current,submission:{kind:'posting'}}));
+  try{
+   const created=await createAnswerComment(accessToken,answerId,body);
+   onCommentDraftChange(answerId,current=>current.submission?.kind==='posting'?{draft:'',submission:{kind:'confirmed',id:created.id,comment:created}}:current);
+  }catch(error){
+   if(error instanceof ApiError&&error.code==='unauthorized'){
+    onCommentDraftChange(answerId,current=>current.submission?.kind==='posting'?{...current,submission:null}:current);
+    onUnauthorized('unauthorized');
+    return;
+   }
+   console.error('Unable to post answer comment.',error);
+   if(!(error instanceof ApiError)||error.code==='network'||error.code==='invalid_response'||error.status===undefined||error.status>=500){
+    onCommentDraftChange(answerId,current=>current.submission?.kind==='posting'?{...current,submission:{kind:'unknown'}}:current);
+   }else{
+    onCommentDraftChange(answerId,current=>current.submission?.kind==='posting'?{...current,submission:null}:current);
+    setCommentErrors(current=>({...current,[answerId]:answerCommentErrorKey(error)}));
+   }
+  }finally{
+   commentPosting.current.delete(answerId);
+  }
+ };
  const selectedAnswer=state.status==='ready'?state.data.answers.find(answer=>answer.id===selectedAnswerId):undefined;
  const submitAcceptance=async()=>{
   if(likeBusyRef.current||!question||!canAccept||!selectedAnswer||(!acceptOutcome&&question.acceptedAnswerId!==null))return;
@@ -457,13 +492,23 @@ export function ServerQuestionDetail({accessToken,language,role,onUnauthorized,u
      {state.data.answers.map(answer=>{const time=relativeTime(answer.createdAt);return <article className={`qa02-answer-card qa02-server-answer-card${role==='exchange'?' qa02-exchange-answer-card':''}${answer.isAccepted?' accepted':''}`} key={answer.id}>
       {answer.isAccepted&&<span className="qa02-accepted-label"><img src={checkIcon} alt=""/>{t('qa02.adoptedBadge')}</span>}
       <div className="qa02-answer-author qa02-server-answer-author"><span className="qa02-answer-avatar">{Array.from(publicAuthorName(answer.author))[0]}</span><div><strong>{t(answer.author.role==='local'?'qa02.studentAuthor':'qa02.exchangeAuthor',{name:publicAuthorName(answer.author)})}</strong><span>{t(time.key,{count:time.count})}</span></div>{canAccept&&question.acceptedAnswerId===null&&!answer.isAccepted&&<button type="button" className="qa02-adopt-button" disabled={likeBusy||Boolean(acceptOutcome&&acceptPendingId!==answer.id)} onClick={()=>{setSelectedAnswerId(answer.id);if(!acceptOutcome)setAcceptError(null)}}>{t(acceptOutcome&&acceptPendingId===answer.id?'qnaRead.accept.refresh':'qa02.adopt')}</button>}{userId!==undefined&&String(userId)===String(answer.author.id)&&<Qa02ActionMenu target="answer" unavailable={answer.isAccepted||likeBusy||Boolean(deleteFailure?.blocked)} restrictionMessage={deleteFailure?.blocked?'qnaEdit.deleteUnknown':'qnaEdit.answerRestricted'} deleteError={deleteFailure?.target==='answer'&&deleteFailure.id===answer.id?deleteFailure.message:undefined} deleteBlocked={deleteFailure?.blocked} onRefresh={()=>retryDetail.current()} onEdit={()=>{navigate(`/qna/${question.id}/answer/${answer.id}/edit`);return true}} onConfirmDelete={()=>deleteContent('answer',answer.id)}/>}</div>
-      <AnnotatedText content={!answersOriginal&&answer.translationStatus==='translated'&&answer.translated?answer.translated.body:answer.original.body} notes={!answersOriginal&&answer.translationStatus==='translated'&&answer.translated?answer.translated.notes:[]} kind="answer"/><AnswerComments key={`${questionId}-${answer.id}-${language}`} answerId={answer.id} count={answer.commentCount} language={language} showOriginal={answersOriginal} allowLocalToggle={!state.data.answers.some(item=>item.translationStatus==='translated'&&item.translated)} source={{kind:'server',accessToken,onUnauthorized,state:commentDrafts[`${draftScope}:${answer.id}`]??{draft:'',submission:null},onStateChange:update=>onCommentDraftChange(answer.id,update)}}><TranslationBadge status={answer.translationStatus}/><button type="button" className={`qa02-answer-reaction qa02-server-answer-reaction qa02-reaction-button${answer.likedByMe?' qa02-like-active':''}`} aria-pressed={answer.likedByMe} aria-label={t('qnaRead.likes.answer',{count:answer.likeCount})} disabled={likeBusy||needsLikeSync} onClick={()=>void toggleLike('answer',answer.id,answer.likedByMe)}><img src={heartIcon} alt=""/>{answer.likeCount}</button></AnswerComments>
+      <AnnotatedText content={!answersOriginal&&answer.translationStatus==='translated'&&answer.translated?answer.translated.body:answer.original.body} notes={!answersOriginal&&answer.translationStatus==='translated'&&answer.translated?answer.translated.notes:[]} kind="answer"/><AnswerComments key={`${questionId}-${answer.id}-${language}`} answerId={answer.id} count={answer.commentCount} language={language} showOriginal={answersOriginal} allowLocalToggle={!state.data.answers.some(item=>item.translationStatus==='translated'&&item.translated)} open={openCommentAnswerId===answer.id} onSelect={()=>{setOpenCommentAnswerId(answer.id);setCommentTargetId(answer.id);setCommentErrors(current=>{const next={...current};delete next[answer.id];return next})}} source={{kind:'server',accessToken,onUnauthorized,state:commentDrafts[`${draftScope}:${answer.id}`]??{draft:'',submission:null},onStateChange:update=>onCommentDraftChange(answer.id,update)}}><TranslationBadge status={answer.translationStatus}/><button type="button" className={`qa02-answer-reaction qa02-server-answer-reaction qa02-reaction-button${answer.likedByMe?' qa02-like-active':''}`} aria-pressed={answer.likedByMe} aria-label={t('qnaRead.likes.answer',{count:answer.likeCount})} disabled={likeBusy||needsLikeSync} onClick={()=>void toggleLike('answer',answer.id,answer.likedByMe)}><img src={heartIcon} alt=""/>{answer.likeCount}</button></AnswerComments>
       {renderLikeError('answer',answer.id)}
      </article>})}
     </section>
    </>}
   </div>
-  {role==='local'&&state.status==='ready'&&<div className="qa02-answer-dock"><Link to={`/qna/${questionId}/answer`} className="qa02-answer-placeholder">{t('qa02.answerInput')}</Link></div>}
+  {state.status==='ready'&&commentTargetId!==null&&state.data.answers.some(answer=>answer.id===commentTargetId)?<AnswerCommentDock
+   answerNumber={state.data.answers.findIndex(answer=>answer.id===commentTargetId)+1}
+   draft={(commentDrafts[`${draftScope}:${commentTargetId}`]??{draft:'',submission:null}).draft}
+   busy={commentPosting.current.has(commentTargetId)||Boolean(commentDrafts[`${draftScope}:${commentTargetId}`]?.submission)}
+   disabled={commentDrafts[`${draftScope}:${commentTargetId}`]?.submission?.kind==='unknown'}
+   error={commentErrors[commentTargetId]??null}
+   status={(commentDrafts[`${draftScope}:${commentTargetId}`]?.submission?.kind==='unknown')?t('qa02.comments.unknown'):null}
+   onChange={value=>{setCommentErrors(current=>{const next={...current};delete next[commentTargetId];return next});onCommentDraftChange(commentTargetId,current=>({...current,draft:value}))}}
+   onSubmit={()=>submitComment(commentTargetId)}
+   onClose={()=>setCommentTargetId(null)}
+  />:role==='local'&&state.status==='ready'&&<div className="qa02-answer-dock"><Link to={`/qna/${questionId}/answer`} className="qa02-answer-placeholder">{t('qa02.answerInput')}</Link></div>}
   {shareStatus&&shareStatus!=='error'&&<p className="qa02-delete-success" role="status">{t(shareStatus==='copied'?'qa02.shareCopied':'qa02.shareOpened')}</p>}
   <div className="qa02-home-indicator" aria-hidden="true"/>
   {selectedAnswer&&<div className="qa02-adopt-backdrop">
