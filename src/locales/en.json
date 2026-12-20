@@ -706,7 +706,10 @@
     "commentInput": "Write a comment",
     "commentSubmit": "Post comment",
     "noAnswers": {
-      "exchange": "No answers have been posted yet.",
+      "exchange": {
+        "empty": "No answers have been posted yet.",
+        "restricted": "Only current students can write answers."
+      },
       "local": "No answers have been posted yet. Be the first to answer!"
     },
     "comments": {

@@ -702,7 +702,10 @@
     "commentInput": "댓글을 입력하세요",
     "commentSubmit": "댓글 등록",
     "noAnswers": {
-      "exchange": "아직 등록된 답변이 없어요.",
+      "exchange": {
+        "empty": "아직 등록된 답변이 없어요.",
+        "restricted": "답변은 재학생만 작성할 수 있습니다."
+      },
       "local": "아직 등록된 답변이 없어요. 첫 번째 답변을 남겨주세요!"
     },
     "comments": {

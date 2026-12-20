@@ -132,7 +132,7 @@ export default function ForeignQnaDetail({questions,language,onAdopt,onLike,user
       <button type="button" className={!showRepliesOriginal?'selected':''} aria-pressed={!showRepliesOriginal} onClick={()=>{setShowRepliesOriginal(false);setCultureTipExpanded(false)}}>{t('qa02.translation')}</button>
      </div>}
     </div>
-    {question.answers.length===0&&<p className="qa02-answer-empty">{t('qa02.noAnswers.exchange')}</p>}
+    {question.answers.length===0&&<p className="qa02-answer-empty">{t('qa02.noAnswers.exchange.empty')}<br/>{t('qa02.noAnswers.exchange.restricted')}</p>}
     {sortedAnswers.map(answer=>{
      const accepted=answer.id===question.acceptedId;
      const canEditAnswer=isSameUser(answer.author,user,answer.authorId)&&!accepted;

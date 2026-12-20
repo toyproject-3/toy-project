@@ -702,7 +702,10 @@
     "commentInput": "写下评论",
     "commentSubmit": "发布评论",
     "noAnswers": {
-      "exchange": "暂时还没有回答。",
+      "exchange": {
+        "empty": "暂时还没有回答。",
+        "restricted": "仅在校生可以回答。"
+      },
       "local": "暂时还没有回答。快来发表第一个回答吧！"
     },
     "comments": {
