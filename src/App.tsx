@@ -20,6 +20,7 @@ import {answerCopyForLanguage,hasAnswerTranslationForLanguage,hasQuestionTransla
 import {publicAuthorName} from './qnaAuthors';
 import chatbotIcon from './assets/figma/chatbot.svg';
 import Qa02ActionMenu from './Qa02ActionMenu';
+import MyLanguagePicker from './MyLanguagePicker';
 import NotificationSettings from './NotificationSettings';
 import chevronRightIcon from './assets/figma/chevron-right.svg';
 import chevronSectionIcon from './assets/figma/chevron-section.svg';
@@ -72,10 +73,8 @@ import crMainGearIcon from './assets/figma/cr-main-gear.svg';
 import crMainBellIcon from './assets/figma/cr-main-bell.svg';
 import crMainChevronRightIcon from './assets/figma/cr-main-chevron-right.svg';
 import my01BellIcon from './assets/figma/my01-bell.svg';
-import my01ChevronRightIcon from './assets/figma/my01-chevron-right.svg';
 import my01GearIcon from './assets/figma/my01-gear-v4.svg';
 import my03BackIcon from './assets/figma/my03-back.svg';
-import my03ChevronRightIcon from './assets/figma/my03-chevron-right.svg';
 import crMainLookupIcon from './assets/figma/cr-main-lookup.svg';
 import crMainCartIcon from './assets/figma/cr-main-cart.svg';
 import crMainRegisterIcon from './assets/figma/cr-main-register.svg';
@@ -115,7 +114,6 @@ const QUESTIONS_STORAGE_KEY='sungshin-guide-mock-questions';
 const NOTIFICATIONS_STORAGE_KEY='sungshin-guide-mock-notifications';
 const AUTH_SOURCE_PREFIX:Record<AuthSource,string>={google:'google',dev:'dev'};
 const languageSubtitles:Record<Language,string>={en:'영어',zh:'중국어',mn:'몽골어',ko:'Korean'};
-const myLanguageOptions:readonly Language[]=['ko','en','zh','mn'];
 const identity=(s:Session)=>s.authSource==='mock'&&s.role==='local'?'김성신':s.name;
 const mockUserId=(name:string)=>name.trim().toLowerCase();
 const sameUser=(first:string,second:string)=>mockUserId(first)===mockUserId(second);
@@ -700,7 +698,7 @@ function App(){
        <Route path="/my/activity" element={authState?<MyActivityPage session={session} accessToken={authState.accessToken} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
        <Route path="/my/language" element={<MyLanguageSettingsPage language={session.language} onLanguageChange={changeServerLanguage} saving={languageSaving} error={languageError}/>}/>
        <Route path="/my/settings" element={authState?<MySettingsPage accessToken={authState.accessToken} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
-       <Route path="/my" element={authState?<MyPage session={session} accessToken={authState.accessToken} onProfile={applyServerProfile} onUnauthorized={clearAuthAndRedirect}/>:<WelcomeRedirect to="/login"/>}/>
+       <Route path="/my" element={authState?<MyPage session={session} accessToken={authState.accessToken} onProfile={applyServerProfile} onUnauthorized={clearAuthAndRedirect} onLanguageChange={changeServerLanguage} languageSaving={languageSaving} languageError={languageError}/>:<WelcomeRedirect to="/login"/>}/>
        <Route path="/chatbot" element={<ChatbotStartPage value={chatbotDraft} userName={identity(session)} language={chatbotLanguage} sending={chatbotSending} onSelectLanguage={setSelectedChatbotLanguage} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion}/>}/>
        <Route path="/chatbot/conversation" element={chatbotMessages.length&&chatbotLanguage?<ChatbotConversationPage messages={chatbotMessages} role={role} value={chatbotDraft} sending={chatbotSending} onChange={setChatbotDraft} onSubmit={submitChatbotQuestion} onRetry={retryChatbotQuestion} onAskInQna={askQuestionInQna}/>:<Navigate to="/chatbot" replace/>}/>
       </Routes>{!(qa03Active||qa02StudentActive||qa02ExchangeActive||qa04StudentActive||myActivityActive||myLanguageActive||mySettingsActive||notificationsActive||libraryRulesActive||chatbotActive)&&<BottomNav/>}</>:<WelcomeRedirect to={forceLoginRedirect?'/login':'/welcome'}/>}/>
@@ -2342,7 +2340,7 @@ function useMyActivity(accessToken:string,language:Language,kind:'questions'|'an
  },[accessToken,language,kind,page,hasAnswer,key,onUnauthorized]);
  return {state:state.key===key?state:{status:'loading',key} as const,retry:()=>setRevision(value=>value+1)};
 }
-function MyPage({session,accessToken,onProfile,onUnauthorized}:{session:Session;accessToken:string;onProfile:(user:ApiUser)=>void;onUnauthorized:(reason:'unauthorized')=>void}){
+function MyPage({session,accessToken,onProfile,onUnauthorized,onLanguageChange,languageSaving,languageError}:{session:Session;accessToken:string;onProfile:(user:ApiUser)=>void;onUnauthorized:(reason:'unauthorized')=>void;onLanguageChange:(language:Language)=>Promise<boolean>;languageSaving:boolean;languageError:string|null}){
  const {t}=useTranslation();
  const [profile,setProfile]=useState<'loading'|'ready'|'error'>('loading');
  const [profileRetry,setProfileRetry]=useState(0);
@@ -2402,19 +2400,12 @@ function MyPage({session,accessToken,onProfile,onUnauthorized}:{session:Session;
      {activity.state.status==='loading'?<p className="my-activity-empty" role="status">{t('myPage.loading')}</p>:activity.state.status==='error'?<p className="my-activity-empty" role="alert">{t('myPage.activityError')} <button type="button" onClick={activity.retry}>{t('myPage.retry')}</button></p>:activityRows.length?activityRows.map(row=><Link className="my-activity-row" key={row.answerId??row.question.id} to={`/qna/${row.question.id}`}><p>{activityTitle(row)}</p>{row.isAccepted&&<span className="my-accepted-badge">{t(isLocal?'myPage.acceptedAnswer':'myPage.acceptedQuestion')}</span>}</Link>):<p className="my-activity-empty">{t('myPage.emptyActivity')}</p>}
     </div>
    </section>
-    <Link to="/my/language" className="my-language-card"><strong>{t('myPage.translationLanguage')}</strong><span>{languageNames[session.language]}<img src={my01ChevronRightIcon} alt=""/></span></Link>
+    <MyLanguagePicker appearance="card" language={session.language} onLanguageChange={onLanguageChange} saving={languageSaving} error={languageError}/>
   </div>
  </main>;
 }
 function MyLanguageSettingsPage({language,onLanguageChange,saving,error}:{language:Language;onLanguageChange:(language:Language)=>Promise<boolean>;saving:boolean;error:string|null}){
   const {t}=useTranslation();
-  const [pickerOpen,setPickerOpen]=useState(false);
-  useEffect(()=>{
-   if(!pickerOpen)return;
-   const closeOnEscape=(event:KeyboardEvent)=>{if(event.key==='Escape'&&!saving)setPickerOpen(false)};
-   window.addEventListener('keydown',closeOnEscape);
-   return()=>window.removeEventListener('keydown',closeOnEscape);
-  },[pickerOpen,saving]);
   return <main className="my03-page">
    <div className="my-status-bar" aria-hidden="true">
     <strong>9:41</strong>
@@ -2426,32 +2417,13 @@ function MyLanguageSettingsPage({language,onLanguageChange,saving,error}:{langua
     </header>
     <section className="my03-title"><h1>{t('myPage.translationLanguage')}</h1></section>
     <section className="my03-language-section">
-     <button type="button" className="my03-language-row" onClick={()=>setPickerOpen(true)} aria-haspopup="dialog" aria-expanded={pickerOpen} aria-label={`${t('myPage.translationLanguage')}: ${languageNames[language]}`}>
-      <strong>{t('myPage.translationLanguage')}</strong>
-      <span>{languageNames[language]}</span>
-      <img src={my03ChevronRightIcon} alt=""/>
-     </button>
+     <MyLanguagePicker appearance="row" language={language} onLanguageChange={onLanguageChange} saving={saving} error={error}/>
      <div className="my03-language-note">
       <p>{t('myPage.translationNoticeFirst')}<br/>{t('myPage.translationNoticeSecond')}</p>
      </div>
     </section>
    </div>
    <div className="my03-home-indicator" aria-hidden="true"/>
-   {pickerOpen&&<div className="my03-picker-shade" onClick={()=>{if(!saving)setPickerOpen(false)}}>
-    <section className="my03-picker" role="dialog" aria-modal="true" aria-labelledby="my03-picker-title" onClick={event=>event.stopPropagation()}>
-     <header className="my03-picker-header">
-      <h2 id="my03-picker-title">{t('myPage.chooseLanguage')}</h2>
-      <button type="button" className="my03-picker-close" disabled={saving} aria-label={t('myPage.closeLanguageSelector')} onClick={()=>setPickerOpen(false)}><X size={20}/></button>
-     </header>
-     <div className="my03-language-options" role="radiogroup" aria-label={t('myPage.translationLanguage')}>
-      {myLanguageOptions.map(option=><button type="button" role="radio" disabled={saving} aria-checked={language===option} className={`my03-language-option${language===option?' selected':''}`} key={option} onClick={()=>{void onLanguageChange(option).then(success=>{if(success)setPickerOpen(false)})}}>
-       <span>{languageNames[option]}</span><span className="my03-radio" aria-hidden="true"/>
-      </button>)}
-     </div>
-     {saving&&<p className="my03-save-status" role="status">{t('myPage.savingLanguage')}</p>}
-     {error&&<p className="my03-save-status" role="alert">{t(error)}</p>}
-    </section>
-   </div>}
   </main>;
 }
 function MySettingsPage({accessToken,onUnauthorized}:{accessToken:string;onUnauthorized:(reason:'unauthorized')=>void}){
