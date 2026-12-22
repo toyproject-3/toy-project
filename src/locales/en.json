@@ -1,0 +1,841 @@
+{
+  "qnaEdit": {
+    "forbidden": "You can only edit or delete your own posts.",
+    "conflict": "This post has an answer or has been accepted and cannot be changed. Check the detail again.",
+    "notFound": "This post could not be found. Your draft is preserved.",
+    "invalid": "Check the content and its length.",
+    "network": "A network error prevented confirmation. Check the detail page.",
+    "unknown": "The result could not be confirmed. Check the detail page before retrying.",
+    "deleteUnknown": "Deletion could not be confirmed. Refresh before trying again.",
+    "refresh": "Refresh",
+    "unavailable": "This post is not yours or can no longer be edited.",
+    "questionRestricted": "Questions with answers cannot be edited or deleted.",
+    "answerRestricted": "Accepted answers cannot be edited or deleted.",
+    "questionTranslation": "Your edited question will be translated again when saved.",
+    "saving": "Saving..."
+  },
+  "notificationSettings": {
+    "title": "Notifications",
+    "answer": "Answers to my questions",
+    "commentLike": "Comments and likes",
+    "dday": "Course registration D-day",
+    "note": "We'll notify you only when needed.",
+    "loading": "Loading notification settings.",
+    "loadError": "Could not load notification settings.",
+    "saveError": "Could not save your change. Reload to check your settings.",
+    "retry": "Reload"
+  },
+  "common": {
+    "next": "Next",
+    "previousStep": "Previous step",
+    "mascotAlt": "Sungshin mascot"
+  },
+  "onboarding": {
+    "language": {
+      "titleFirst": "Choose your",
+      "titleSecond": "language",
+      "descriptionFirst": "Ask in your preferred language",
+      "descriptionSecond": "and get translated answers.",
+      "accessibilityLabel": "Choose a language"
+    },
+    "role": {
+      "title": "What type of student are you?",
+      "description": "Your selection changes the Q&A experience.",
+      "accessibilityLabel": "Student type",
+      "exchange": {
+        "title": "International student",
+        "descriptionFirst": "Ask in your native language",
+        "descriptionSecond": "Get translated answers"
+      },
+      "local": {
+        "title": "Current student",
+        "descriptionFirst": "Read translated questions",
+        "descriptionSecond": "Answer in Korean"
+      }
+    },
+    "login": {
+      "greeting": "Welcome!",
+      "title": "Get started with your Google account",
+      "descriptionFirst": "Anyone with a Google account",
+      "descriptionSecond": "can get started.",
+      "button": "Sign in with Google",
+      "accountNote": "All Google accounts, including Gmail",
+      "failureTitle": "Sign-in failed",
+      "failureHint": "Please try again in a moment.",
+      "retry": "Try again",
+      "retryInstruction": "Select the Google sign-in button to try again.",
+      "close": "Close"
+    }
+  },
+  "auth": {
+    "loading": "Checking your sign-in…",
+    "loginPending": "Completing Google sign-in…",
+    "completingOnboarding": "Saving your settings…",
+    "restore": {
+      "title": "Your sign-in session could not be restored",
+      "retry": "Try again",
+      "logout": "Return to sign in"
+    },
+    "errors": {
+      "configuration": "The API server URL is not configured.",
+      "network": "Could not connect to the server. Check your connection and try again.",
+      "http": "The server could not process the request. Please try again.",
+      "rejected": "Sign-in was not accepted by the server.",
+      "invalid_response": "The server returned an unexpected response.",
+      "google_not_configured": "Google sign-in is not configured. Contact the administrator.",
+      "google_sdk": "Google sign-in could not be loaded. Please try again.",
+      "google_credential": "Google did not provide an authentication credential.",
+      "google_cancelled": "Google sign-in was cancelled.",
+      "invalid_google_token": "The Google credential is invalid. Please sign in again.",
+      "unauthorized": "Your sign-in has expired. Please sign in again.",
+      "storage": "The sign-in session could not be stored in this browser."
+    }
+  },
+  "devLogin": {
+      "title": "Development login test",
+      "description": "Call the real login and profile APIs in development mode.",
+      "roleLabel": "Student role",
+      "languageLabel": "Language",
+      "button": "Sign in with development API",
+      "pending": "Signing in…",
+      "back": "Back to regular login",
+      "apiErrors": {
+        "configuration": "The API server URL is not configured.",
+        "network": "Could not connect to the API server.",
+        "http": "The API server rejected the request. Please try again.",
+        "rejected": "Development sign-in was not accepted by the server.",
+        "invalid_response": "The API server returned an unexpected response."
+      }
+  },
+  "home": {
+      "brand": "Sungshin Guide",
+      "qnaLabel": "Q&A",
+      "notifications": "Notifications",
+      "courseRegistration": "Course registration",
+      "banner": {
+        "titleFirst": "Course registration,",
+        "titleSecond": "practice ahead",
+        "description": "Practice queues & time limits",
+        "action": "Practice now"
+      },
+      "waitingTitle": "Questions waiting for answers",
+      "recentQuestions": "Recently posted",
+      "noQuestions": "There are no questions waiting for answers.",
+      "popularTitle": "Popular Sungshin Guide questions",
+      "popularDescription": "Questions students read most",
+      "noPopularQuestions": "There are no popular questions yet.",
+      "loadingQuestions": "Loading questions…",
+      "questionsError": "Couldn't load questions. Please try again later.",
+      "detailUnavailable": "Details for server questions are not available yet.",
+      "categoryFilterLabel": "Popular question categories",
+      "categories": {
+        "all": "All",
+        "academic": "Academics",
+        "life": "Campus life"
+      },
+      "repliesCount": "Replies: {{count}}",
+      "aiAsk": "Ask AI",
+      "tabs": {
+        "home": "Home",
+        "course": "Courses",
+        "campus": "Library",
+        "my": "My"
+      }
+  },
+  "chatbot": {
+    "title": "Suryong AI",
+    "languageSupport": "The chatbot supports Korean and English only. Please choose a language.",
+    "back": "Back",
+    "welcomeFirst": "Hi {{name}}! I'm Suryong AI.",
+    "welcomeSecond": "Ask me anything about school life at Sungshin.",
+    "suggestionHeading": "Here are a few things you can ask",
+    "suggestions": {
+      "libraryLaptop": "Where can I use my laptop in the library?",
+      "librarySeatReservation": "How do I reserve a seat in the library?",
+      "readingRoomClosing": "When does the reading room close?"
+    },
+    "notice": "AI answers may be inaccurate. Please check official school notices for important information.",
+    "inputLabel": "Enter a question",
+    "placeholder": "Ask me anything",
+    "send": "Send question",
+    "mockLabel": "Mock response",
+    "mockReply": "AI responses are being prepared. Please check the university's official notices for accurate information.",
+    "sourceLabel": "Source",
+    "viewLibraryRules": "View library rules",
+    "unanswerable": "I can't answer this question yet. Ask on Q&A and a current student will help.",
+    "askInQna": "Ask on Q&A",
+    "unanswerableLocal": "I can't answer this question yet. Browse Q&A for related questions.",
+    "browseQna": "Browse questions on Q&A",
+    "draftConflict": "You already have a question draft. Keep it or replace it with your chatbot question?",
+    "keepDraft": "Keep existing draft",
+    "replaceDraft": "Use chatbot question",
+    "responseError": "Couldn't load the answer. Please try again in a moment.",
+    "retry": "Try again"
+  },
+  "library": {
+    "title": "Sungshin Library",
+    "introFirst": "New to the library?",
+    "introSecond": "You'll be just fine.",
+    "branch": "Sujeong Campus Central Library",
+    "rulesTitle": "4 things to know",
+    "viewAll": "View all",
+    "rules": {
+      "checkIn": {
+        "title": "Scan your student ID to enter",
+        "description": "Screenshots of QR codes won't work"
+      },
+      "seatBreak": {
+        "title": "Return within 60 minutes",
+        "description": "Your seat will be canceled otherwise"
+      },
+      "returnItems": {
+        "title": "Return items yourself after use",
+        "description": "Your access may be restricted otherwise"
+      },
+      "lateEntry": {
+        "title": "No entry after 23:30",
+        "description": "Late arrivals won't be admitted"
+      }
+    },
+    "hoursTitle": "Operating hours",
+    "hours": {
+      "readingRooms": "Reading rooms",
+      "readingHours": "06:00 – 23:30",
+      "materialsLoans": "Materials & loans",
+      "weekdayHours": "Weekdays 09:00 – 19:00",
+      "weekends": "Weekends & holidays",
+      "closed": "Materials & loans closed",
+      "notice": "Hours may change during breaks and exam periods"
+    },
+    "activitiesTitle": "Find a place for what you want to do",
+    "activities": {
+      "laptop": {
+        "title": "Use a laptop",
+        "location": "1F Central Plaza",
+        "tag": "Typing OK"
+      },
+      "quietStudy": {
+        "title": "Study quietly",
+        "location": "3F Focus Reading Room",
+        "tag": "No keyboards"
+      },
+      "groupStudy": {
+        "title": "Group work · study",
+        "location": "4F–6F Study Rooms",
+        "tag": "Reserve in app"
+      },
+      "food": {
+        "title": "Have a meal",
+        "location": "3F Sumire (outdoor)",
+        "tag": "Food OK"
+      }
+    },
+    "seatBanner": {
+      "title": "Reserve your seat in the app",
+      "action": "View the seat reservation guide"
+    },
+    "rulesPage": {
+      "header": "Library rules",
+      "title": "8 common mistakes",
+      "description": "Know before you go to avoid surprises.",
+      "items": {
+        "leaveBelongings": {
+          "title": "Leaving your belongings too long",
+          "description": "Your seat is canceled after 60 minutes."
+        },
+        "leaveWithoutReturning": {
+          "title": "Leaving without checking out",
+          "description": "Please release your seat yourself."
+        },
+        "lateEntry": {
+          "title": "Entering late at night",
+          "description": "Entry is not allowed after 23:30."
+        },
+        "weekendBorrowing": {
+          "title": "Borrowing books on weekends",
+          "description": "The lending desk is open weekdays only."
+        },
+        "eatInWrongPlace": {
+          "title": "Eating snacks",
+          "description": "Drinks are OK; eat food only in designated areas."
+        },
+        "typeInQuietRoom": {
+          "title": "Typing in the quiet reading room",
+          "description": "Type in the 1F Central Plaza or other designated areas."
+        },
+        "soloStudyRoomBooking": {
+          "title": "Booking a study room alone",
+          "description": "More than half the room's capacity must attend."
+        },
+        "qrScreenshot": {
+          "title": "Entering with a QR screenshot",
+          "description": "Open the app and scan the code."
+        }
+      }
+    },
+    "seatGuide": {
+      "header": "Seat reservation guide",
+      "titleFirst": "Seat reservation,",
+      "titleSecond": "here's how",
+      "description": "Use the school app or a library seat-assignment kiosk",
+      "stepsTitle": "Reservation steps",
+      "stepLabel": "STEP {{number}}",
+      "steps": {
+        "install": {
+          "title": "Install the app · sign in",
+          "description": "You can use it in English, too"
+        },
+        "selectSeat": {
+          "title": "Choose a seat · get a ticket",
+          "description": "QR screenshots aren't accepted"
+        },
+        "enter": {
+          "title": "Enter within 20 minutes",
+          "description": "Pass through the gate within 20 minutes"
+        },
+        "useAndReturn": {
+          "title": "Use for 4 hours · return",
+          "description": "Be sure to return it when you're done"
+        }
+      },
+      "noteFirst": "For study rooms, before or after your reserved time,",
+      "noteEmphasis": "everyone must scan their student ID"
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "today": "Today",
+    "previous": "Earlier",
+    "answerReceived": "{{name}} replied to your question",
+    "commentReceived": "{{name}} commented on an answer.",
+    "questionLiked": "{{name}} liked your question.",
+    "answerLiked": "{{name}} liked your answer.",
+    "ddayRemaining": "{{name}} — D-{{days}}",
+    "ddayToday": "Today is {{name}}.",
+    "ddayUnknown": "{{name}} reminder",
+    "unknownAuthor": "Someone",
+    "unknownEvent": "Course registration",
+    "bannerTitle": "You have a new answer",
+    "emptyTitle": "No notifications yet",
+    "emptyDescription": "We'll let you know here when someone answers your question.",
+    "emptyDescriptionLocal": "We'll let you know here when you have a new notification.",
+    "browseQuestions": "View questions to answer",
+    "askQuestion": "Ask a question",
+    "questionUnavailable": "This question is no longer available.",
+    "unread": "Unread notification",
+    "unreadCount": "{{total}} unread notifications",
+    "loading": "Loading notifications…",
+    "loadError": "Could not load notifications.",
+    "countError": "Could not load the unread notification count.",
+    "readError": "Could not confirm the read status. Please try again.",
+    "retry": "Retry",
+    "unknownTime": "Time unavailable",
+    "answerCount_one": "{{count}} answer",
+    "answerCount_other": "{{count}} answers"
+  },
+  "myPage": {
+    "nameSuffix": "",
+    "greetingLine": "Have a great day on campus!",
+    "roles": {
+      "exchange": "International student",
+      "local": "Current student"
+    },
+    "shortcuts": {
+      "questions": "My Q&A",
+      "language": "Language",
+      "notifications": "Notifications"
+    },
+    "activity": {
+      "questions": "My questions",
+      "answers": "My answers"
+    },
+    "viewAll": "View all",
+    "recentItems": "Latest 2 items",
+    "acceptedQuestion": "Accepted",
+    "acceptedAnswer": "Accepted",
+    "emptyActivity": "No questions or answers yet.",
+    "translationLanguage": "Translation language",
+    "settingsTitle": "Settings",
+    "translationNoticeFirst": "Questions and answers are translated into this language :)",
+    "translationNoticeSecond": "You can change it anytime",
+    "chooseLanguage": "Choose a language",
+    "backToMy": "Back to My page",
+    "closeLanguageSelector": "Close language selector",
+    "loading": "Loading your information…",
+    "profileError": "Could not load your profile.",
+    "activityError": "Could not load your activity.",
+    "retry": "Retry",
+    "savingLanguage": "Saving language…",
+    "languageError": "Could not confirm the language change. Your previous language remains selected. Try again or refresh.",
+    "logout": "Sign out"
+  },
+  "myActivity": {
+    "title": "My questions · answers",
+    "tabs": {
+      "questions": "My questions",
+      "answers": "My answers"
+    },
+    "answeredOnly": "Show answered only",
+    "emptyFilteredPage": "There are no answered questions.",
+    "emptyPage": "There are no items on this page.",
+    "accepted": "Accepted",
+    "questionPrefix": "Q.",
+    "answerPrefix": "A.",
+    "answerCount_one": "{{count}} reply",
+    "answerCount_other": "{{count}} replies",
+    "emptyQuestionsTitle": "You haven't asked a question yet",
+    "emptyQuestionsDescription": "Ask us anything",
+    "askQuestion": "Ask a question",
+    "emptyAnswersTitle": "You haven't answered any questions yet",
+    "emptyAnswersDescription": "Explore questions waiting for an answer",
+    "browseQuestions": "Browse questions"
+  },
+  "coursePractice": {
+    "statusTime": "9:41",
+    "header": "Course registration practice",
+    "dday": "D-12",
+    "description": "Practice the real course registration flow",
+    "sequence": "Practice steps",
+    "steps": {
+      "search": {
+        "title": "Find courses",
+        "description": "Search courses from the course search menu",
+        "label": "STEP 1"
+      },
+      "basket": {
+        "title": "Save courses",
+        "description": "Save courses you plan to register for",
+        "label": "STEP 2"
+      },
+      "practice": {
+        "title": "Practice mode",
+        "description": "Time limits and queues, just like the real thing",
+        "label": "STEP 3"
+      }
+    },
+    "tipFirst": "Save courses ahead of time,",
+    "tipStrong": "then register faster",
+    "tipEnd": " in practice mode",
+    "start": "Start practicing",
+    "navigationLabel": "Bottom navigation",
+    "mode": {
+      "title": "How would you like to practice?",
+      "description": "Choose a course registration method",
+      "methodLabel": "Registration method",
+      "basket": "Register saved courses",
+      "basketDescription": "Register courses saved in your wishlist",
+      "courses": "Register offered courses",
+      "coursesDescription": "Search by course name (code) and register",
+      "difficulty": "Difficulty",
+      "difficultyDescription": "Queue size depends on the difficulty",
+      "difficultyLabel": "Practice difficulty",
+      "normalBadge": "Normal",
+      "normalQueue": "Dozens in queue",
+      "hardBadge": "Highly competitive",
+      "hardBadgeShort": "High",
+      "hardQueue": "Hundreds in queue",
+      "start": "Start practice"
+    },
+    "queue": {
+      "title": "Course registration opens soon",
+      "description": "You'll be taken to registration when it's your turn",
+      "positionLabel": "Queue position",
+      "ahead": "{{count}} people ahead",
+      "opening": "Opens in {{time}}",
+      "progressLabel": "Queue progress {{percent}}%"
+    },
+    "live": {
+      "summary": "Wishlist {{count}} courses",
+      "courseDetails": "{{day}} {{period}} · {{credits}} credits",
+      "period": "Periods {{start}}–{{end}}",
+      "finishPractice": "End practice / View results",
+      "apply": "Register",
+      "success": "Registered",
+      "failure": "Failed",
+      "registered": "Registered",
+      "applyButton": "Register",
+      "successButton": "Registered",
+      "failureButton": "Failed",
+      "registeredButton": "Registered",
+      "empty": "There are no courses in your wishlist.",
+      "direct": {
+        "searchPlaceholder": "Enter course code",
+        "searchPlaceholderShort": "Enter code",
+        "noResults": "No course found for this course code."
+      },
+      "history": {
+        "summary": "{{count}} courses registered · {{credits}} credits",
+        "remove": "Delete"
+      },
+      "alerts": {
+        "success": "[{{courseCode}}] {{courseName}}\nhas been registered.",
+        "capacityFailure": "[{{courseCode}}] {{courseName}}\nThe course is full and cannot be registered."
+      },
+      "tabsLabel": "Practice registration menu",
+      "tabs": {
+        "basket": "Wishlist\nregister",
+        "courses": "Offered courses\nregister",
+        "history": "Registration\nhistory"
+      },
+      "reasons": {
+        "capacity": "Class is full",
+        "timeout": "Time expired"
+      },
+      "result": {
+        "title": "Registration results",
+        "summary": "{{success}} successful · {{failure}} failed",
+        "elapsed": "Time taken {{time}}",
+        "restart": "Practice again",
+        "allSuccess": "All courses registered!",
+        "failureTitle_one": "{{count}} course failed",
+        "failureTitle_other": "{{count}} courses failed",
+        "successLabel": "Success",
+        "failureLabel": "Failed",
+        "successLabelCompact": "Success",
+        "failureLabelCompact": "Failed",
+        "courseCount_one": "{{count}} course",
+        "courseCount_other": "{{count}} courses",
+        "elapsedLabel": "Time elapsed",
+        "difficultyLabel": "Difficulty",
+        "elapsedLabelCompact": "Elapsed",
+        "difficultyLabelCompact": "Difficulty",
+        "scheduleTitle": "My timetable",
+        "days": {
+          "mon": "Mon",
+          "tue": "Tue",
+          "wed": "Wed",
+          "thu": "Thu",
+          "fri": "Fri"
+        },
+        "tipOneLabel": "Tip #1",
+        "tipOne": "Try another section",
+        "failureDetail": "{{courseName}} ({{courseCode}}) · {{reason}}",
+        "tipTwoLabel": "Tip #2",
+        "tipTwo": "Copy course codes in advance",
+        "copy": "Copy",
+        "copySuccess": "Course codes copied.",
+        "copyFailure": "Could not copy course codes.",
+        "back": "Back",
+        "home": "Home"
+      }
+    }
+  },
+  "courseSearch": {
+    "header": "Course wishlist",
+    "back": "Back",
+    "navigationLabel": "Course registration menu",
+    "tabs": {
+      "area": "By area",
+      "offered": "Courses",
+      "offeredShort": "Courses",
+      "retake": "Retake"
+    },
+    "searchPlaceholder": "Course name (code)",
+    "searchPlaceholderShort": "Name or code",
+    "add": "Add",
+    "added": "Added",
+    "empty": "No matching courses found.",
+    "categoryFilter": "Course areas",
+    "categories": {
+      "all": "All",
+      "major": "Major",
+      "general": "General"
+    },
+    "footer": {
+      "offered": "Courses",
+      "search": "Search",
+      "basket": "Wishlist",
+      "basketHistory": "History",
+      "registration": "Registration",
+      "registrationHistory": "History"
+    }
+  },
+  "courseBasket": {
+    "summary": "Wishlist {{count}} courses · {{credits}} credits",
+    "summary_one": "Wishlist {{count}} course · {{credits}} credits",
+    "summary_other": "Wishlist {{count}} courses · {{credits}} credits",
+    "courseCode": "Course code {{id}}",
+    "credit": "{{count}} credits",
+    "credit_one": "{{count}} credit",
+    "credit_other": "{{count}} credits",
+    "remove": "Cancel",
+    "empty": "There are no courses in your wishlist."
+  },
+  "courseMain": {
+    "header": "Course registration",
+    "studentInfo": "Student information",
+    "department": "School of Business Administration",
+    "semester": "{{year}} Winter Session",
+    "exchangeStudent": "Exchange student",
+    "menuLabel": "Course registration menu",
+    "noticeTitle": "Notices",
+    "noticeDescription": "Mobile course registration usage notices",
+    "noticeMessage": "There are no announcements yet.",
+    "lookupTitle": "Lookup",
+    "lookupDescription": "Offered course, wishlist, and registration lookup",
+    "lookupMessage": "Course lookup is coming soon.",
+    "basketTitle": "Add to wishlist",
+    "basketDescription": "View offered courses, add to wishlist, view or cancel saved courses",
+    "registrationTitle": "Registration",
+    "registrationDescription": "View or register wishlist and offered courses; view or cancel registration",
+    "confirm": "OK"
+  },
+  "qnaRead": {
+    "accept": {
+      "loading": "Checking acceptance status…",
+      "forbidden": "You cannot accept an answer to this question.",
+      "invalid": "Please check that this answer belongs to the question.",
+      "notFound": "The question or answer was not found. Check the status again.",
+      "unknown": "Could not confirm the result. Check the status again.",
+      "already": "An answer has already been accepted.",
+      "retry": "No answer is accepted. You can try again.",
+      "syncPending": "The acceptance is not visible yet. Check again.",
+      "refreshFailed": "Could not load the acceptance status. Check again.",
+      "refresh": "Check again"
+    },
+    "loading": "Loading questions…",
+    "error": "Couldn't load questions. Please try again later.",
+    "retry": "Try again",
+    "translationRefreshError": "Couldn't refresh the translation status.",
+    "loadErrors": {
+      "network": "Please check your network connection.",
+      "forbidden": "You don't have permission to view this information.",
+      "notFound": "The requested question information was not found.",
+      "server": "A server error occurred. Please try again later.",
+      "generic": "Couldn't load the information. Please try again later."
+    },
+    "likes": {
+      "question": "Question likes: {{count}}",
+      "answer": "Answer likes: {{count}}",
+      "stale": "The like state has changed. Please refresh it.",
+      "notFound": "The question or answer was not found.",
+      "forbidden": "You cannot change this like.",
+      "error": "Couldn't change the like. Please try again.",
+      "unknown": "Couldn't confirm the like change. Please refresh.",
+      "refreshFailed": "Couldn't refresh the like state.",
+      "refresh": "Refresh"
+    },
+    "translationFailed": "Translation unavailable",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "qa01": {
+    "brand": "Sungshin Q&A",
+    "bottomNavLabel": "Bottom navigation",
+    "foreign": {
+      "titleFirst": "Campus questions,",
+      "titleSecond": "ask in your language",
+      "description": "AI translates for students.",
+      "searchPlaceholder": "{{name}}, what would you like to know?"
+    },
+    "student": {
+      "titleFirst": "Student questions,",
+      "titleSecond": "answer in Korean",
+      "description": "Replies appear in your language.",
+      "searchPlaceholder": "{{name}}, what question are you looking for?"
+    },
+    "filter": {
+      "accessibilityLabel": "Question categories",
+      "questionCount_one": "{{count}} question",
+      "questionCount_other": "{{count}} questions",
+      "answeredOnly": "Show answered only"
+    },
+    "categories": {
+      "all": "All",
+      "academic": "Study",
+      "life": "Life",
+      "courseRegistration": "Courses"
+    },
+    "empty": {
+      "title": "No questions yet",
+      "description": "Ask anything in your native language",
+      "askButton": "Ask question",
+      "completed": "No answered questions yet",
+      "category": "No questions in this category"
+    },
+    "search": {
+      "placeholder": "Search for a question",
+      "prompt": "Enter a question to search.",
+      "accessibilityLabel": "Search Q&A questions",
+      "submit": "Search",
+      "clear": "Clear search",
+      "resultCount_one": "\"{{term}}\" — {{count}} result",
+      "resultCount_other": "\"{{term}}\" — {{count}} results",
+      "noResults": "No search results",
+      "noResultsDescription": "Try another word or ask your question directly."
+    },
+    "card": {
+      "aiTranslation": "AI translated",
+      "translationPending": "Translation pending",
+      "noAnswer": "No answers yet. Be the first to respond!",
+      "answers_one": "{{count}} answer",
+      "answers_other": "{{count}} answers",
+      "likes_one": "{{count}} like",
+      "likes_other": "{{count}} likes"
+    },
+    "time": {
+      "minutesAgo_one": "{{count}} minute ago",
+      "minutesAgo_other": "{{count}} minutes ago",
+      "hoursAgo_one": "{{count}} hour ago",
+      "hoursAgo_other": "{{count}} hours ago",
+      "daysAgo_one": "{{count}} day ago",
+      "daysAgo_other": "{{count}} days ago",
+      "yesterday": "Yesterday",
+      "justNow": "Just now"
+    }
+  },
+  "qa02": {
+    "detailTitle": "Question details",
+    "questionNotFound": "Question not found.",
+    "back": "Back",
+    "share": "Share",
+    "shareOpened": "Share sheet opened.",
+    "shareCopied": "Question link copied.",
+    "shareFailed": "Could not share. Check your browser settings and try again.",
+    "translationToggleLabel": "Original and translation",
+    "original": "Original",
+    "translation": "Translation",
+    "commentCount_one": "{{count}} comment",
+    "commentCount_other": "{{count}} comments",
+    "answerLabel": "Answers",
+    "studentAuthor": "Student {{name}}",
+    "exchangeAuthor": "International student {{name}}",
+    "answerInput": "Write an answer",
+    "commentWrite": "Add a comment",
+    "commentTarget": "Writing on answer {{answer}}",
+    "closeComments": "Close comment mode",
+    "commentInput": "Write a comment",
+    "commentSubmit": "Post comment",
+    "noAnswers": {
+      "exchange": {
+        "empty": "No answers have been posted yet.",
+        "restricted": "Only current students can write answers."
+      },
+      "local": "No answers have been posted yet. Be the first to answer!"
+    },
+    "comments": {
+      "loading": "Loading comments…",
+      "empty": "No comments yet. Leave the first one!",
+      "network": "Check your network connection.",
+      "invalid": "Check your comment and its length.",
+      "forbidden": "You cannot view or post comments.",
+      "notFound": "This answer could not be found.",
+      "generic": "Could not process comments. Please try again.",
+      "refresh": "Could not confirm the posted comment. Refresh the list.",
+      "postedRefresh": "Your comment was posted, but the list could not be confirmed. Refresh the list.",
+      "unknown": "Could not confirm whether your comment was posted. Check the list; starting a new comment clears this draft.",
+      "startNew": "I checked the list; write a new comment"
+    },
+    "adopt": "Accept",
+    "adoptedBadge": "Accepted answer",
+    "cancel": "Cancel",
+    "actions": {
+      "menuTitle": "Post options",
+      "moreOptions": "More options",
+      "edit": "Edit",
+      "editUnavailable": "This item can't be edited or has already changed.",
+      "delete": "Delete",
+      "questionDeleteTitle": "Delete this question?",
+      "answerDeleteTitle": "Delete this answer?",
+      "deleteWarning": "This can't be undone.",
+      "confirmDelete": "Delete",
+      "questionDeleteSuccess": "Question deleted.",
+      "answerDeleteSuccess": "Answer deleted.",
+      "deleteUnavailable": "This item can't be deleted or has already been deleted."
+    },
+    "culture": {
+      "title": "Cultural note",
+      "close": "Close cultural note",
+      "description": "Course add/drop period: the first week of classes when students can add or drop courses."
+    },
+    "adoption": {
+      "title": "Accept this answer?",
+      "descriptionFirst": "This answer will be highlighted",
+      "descriptionSecond": "for other students, too.",
+      "note": "This choice can't be changed later.",
+      "answerBy": "Answer from student {{name}}"
+    }
+  },
+  "qa04": {
+    "title": "Write an answer",
+    "editTitle": "Edit answer",
+    "questionBy": "International student {{name}}'s question",
+    "answerLabel": "Answer",
+    "answerPlaceholder": "Write your answer",
+    "characterCount": "{{count}} / {{min}} characters minimum",
+    "characterCountWithMax": "{{count}} / {{min}} minimum, {{max}} maximum",
+    "translationNote": "Automatically translated into the questioner's language ({{language}})",
+    "serverTranslationNote": "Your answer may be translated for the questioner.",
+    "editTranslationNote": "After editing, the answer's original text will be shown.",
+    "submit": "Post answer",
+    "submitting": "Posting...",
+    "saveChanges": "Save",
+    "editUnavailable": "This answer can't be edited or has already changed.",
+    "errors": {
+      "blocked": "This content cannot be posted. Please review your answer.",
+      "invalid": "Please check your answer and its length.",
+      "forbidden": "This account cannot post answers. Check your role and onboarding status.",
+      "notFound": "This question could not be found. Your draft has been preserved.",
+      "unknown": "Couldn't confirm whether your answer was posted. Check the question's answers before retrying to avoid duplicates."
+    }
+  },
+  "qa03": {
+    "title": "Write a question",
+    "editTitle": "Edit question",
+    "backToQuestions": "Back to questions",
+    "category": "Category",
+    "titleLabel": "Title",
+    "bodyLabel": "Question",
+    "titlePlaceholder": "Enter a question title",
+    "bodyPlaceholder": "Write your question (at least {{min}} characters)",
+    "titleCount": "{{count}} / {{max}} characters max",
+    "bodyCount": "{{count}} / {{min}} characters minimum",
+    "bodyCountWithMax": "{{count}} / {{min}} minimum, {{max}} maximum",
+    "bodyTooLong": "The body exceeds {{max}} characters. Shorten it before posting.",
+    "languageNotice": "Write in your native language; we'll translate it into Korean.",
+    "editTranslationNotice": "The edited original will be saved and shown instead of the previous translation.",
+    "previewButton": "Preview translation",
+    "saveChanges": "Save",
+    "editUnavailable": "This question can't be edited or has already changed.",
+    "errors": {
+      "blocked": "This content cannot be posted. Please review your question.",
+      "invalid": "Please check your input and its length.",
+      "forbidden": "This account cannot post questions. Check your role and onboarding status.",
+      "rateLimit": "Too many requests. Please try again later.",
+      "preview": "Couldn't load the translation preview. Please try again later.",
+      "createUnknown": "Couldn't confirm whether your question was posted. Check the list before retrying to avoid duplicates."
+    },
+    "preview": {
+      "title": "Translation preview",
+      "confirmTitle": "Review the translation",
+      "description": "Review the original question and its Korean translation.",
+      "backToForm": "Back to edit question",
+      "sourceLanguage": "Original · {{language}}",
+      "koreanTranslation": "Korean translation",
+      "unsupported": "Demo translation unavailable · Showing the original text.",
+      "sameLanguage": "Korean questions are shown as written without translation.",
+      "edit": "Edit",
+      "submit": "Post question"
+    },
+    "loading": {
+      "titleFirst": "Translating {{name}}'s question",
+      "titleSecond": "into Korean",
+      "progress": "Translation in progress",
+      "submitting": "Posting your question",
+      "cancel": "Cancel"
+    },
+    "failure": {
+      "title": "Couldn't translate",
+      "description": "Try again in a moment, or post the original question.",
+      "notice": "Translation failed. If you post the original, the server will retry the translation.",
+      "retry": "Try again",
+      "registerOriginal": "Post original"
+    },
+    "complete": {
+      "title": "Your question is posted!",
+      "description": "Current students can now read and answer it.",
+      "list": "Question list",
+      "detail": "View question"
+    }
+  }
+}
