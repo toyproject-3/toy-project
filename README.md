@@ -42,6 +42,15 @@ npm run preview
 
 `build`는 TypeScript 검사 후 `dist`에 프로덕션 빌드를 생성합니다. `preview`는 빌드 결과를 미리 보기 위한 명령입니다.
 
+### 백엔드 로컬 실행
+
+1. JDK 17과 MySQL 8을 준비합니다. 로컬 개발 DB에 `backend/schema.sql`의 테이블이 필요합니다. 기존 DB에 초기화 스크립트를 실행하지 마세요.
+2. Spring Boot 실행 환경에 `DB_PASSWORD`와 32자 이상의 `JWT_SECRET`을 설정합니다. Gradle로 직접 실행할 때는 루트 `.env`가 자동으로 로드되지 않으므로 셸이나 IDE에 환경변수를 등록하세요.
+3. `GOOGLE_CLIENT_ID`는 FE의 `VITE_GOOGLE_CLIENT_ID`와 동일하게, `CORS_ORIGINS`는 실제 Vite 주소로 설정합니다. 로컬 BE를 사용할 때 FE의 `VITE_API_BASE_URL`은 `http://localhost:8080`입니다.
+4. 별도 터미널에서 `backend` 폴더로 이동해 `./gradlew bootRun`을 실행합니다. Windows PowerShell에서는 `.\gradlew.bat bootRun`을 사용합니다. 실행 후 [Swagger UI](http://localhost:8080/swagger-ui/index.html)에서 API를 확인할 수 있습니다.
+
+기본 로컬 실행은 AI 모의 응답을 사용합니다. AI 서버 연결과 DB 설정은 [BE 실행 안내](backend/README.md#로컬-실행), Docker Compose와 HTTPS 설정은 [배포 문서](backend/docs/DEPLOY.md)를 참고하세요.
+
 ## 환경변수
 
 | 변수 | 용도 |

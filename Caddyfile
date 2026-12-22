@@ -1,0 +1,7 @@
+# HTTPS 앞단(리버스 프록시). Caddy가 Let's Encrypt 인증서를 자동으로 발급·갱신해요.
+# 도메인은 .env의 API_DOMAIN에서 읽어요 (서버 주소를 공개 레포에 적지 않기 위해)
+#   https://{API_DOMAIN}  →  backend:8080
+{$API_DOMAIN} {
+	encode gzip
+	reverse_proxy backend:8080
+}

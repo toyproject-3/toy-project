@@ -1,7 +1,20 @@
-﻿node_modules/
-dist/
-*.tsbuildinfo
+# Local settings
 .env
 .env.*
 !.env.example
 .vscode/
+backend/src/main/resources/application-local.*
+
+# Frontend
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Backend Gradle and IDE rules are in backend/.gitignore
+
+# AI
+ai/.env
+.venv/
+ai/tests/results/
+__pycache__/
+ai/CLAUDE_CODE_PROMPT.md
