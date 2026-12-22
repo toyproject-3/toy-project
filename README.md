@@ -1,13 +1,22 @@
-# 성신 가이드
+# 성신 가이드(수룡이랑)
 
-성신여대 유학생과 재학생을 위한 모바일 중심 학교생활 가이드입니다. Q&A, AI 챗봇, 수강신청 연습, 도서관 안내를 제공합니다.
+성신여대 교환학생과 재학생이 언어의 장벽을 줄이고 학교생활 정보를 쉽게 찾도록 만든 모바일 중심 웹 서비스입니다. 챗봇에서 궁금한 내용을 묻고, 추가 도움이 필요하면 Q&A에서 다른 학생과 질문과 답변을 나눌 수 있습니다.
+
+[배포 서비스 열기](https://sungshin-guide.vercel.app)
+
+## 핵심 기능
+
+- Google OAuth로 로그인하고 사용자 역할과 언어를 설정합니다.
+- Q&A에서 질문을 검색하고 원문과 번역문을 확인합니다. 질문과 답변에 좋아요를 누르고 답변별로 댓글을 남길 수 있습니다.
+- 챗봇에서 답변과 출처를 확인하고, 수강신청 연습과 도서관 안내를 이용합니다.
+- 마이페이지에서 내 활동을 확인하고 언어 선택 바텀시트와 알림 설정을 이용합니다.
 
 이 문서는 현재 프론트엔드 구현을 기준으로 합니다. 서버 연동 기능과 모의 기능은 아래에서 구분합니다.
 
 ## 기술 스택
 
 - React 19, TypeScript, Vite 6
-- React Router, i18next / react-i18next, Lucide React
+- React Router 7, i18next / react-i18next, Lucide React
 - npm
 
 ## 시작하기
@@ -39,33 +48,27 @@ npm run preview
 | --- | --- |
 | `VITE_API_BASE_URL` | BE 서버 주소. `/api` 경로를 제외한 주소를 설정합니다. |
 | `VITE_GOOGLE_CLIENT_ID` | Google OAuth 웹 클라이언트 ID |
-| `VITE_NOTIFICATION_SETTINGS_ENABLED` | 기존 배포용 플래그입니다. MY-03 최종 디자인에서는 알림 설정을 항상 표시하므로 값과 무관하게 동작합니다. |
+| `VITE_NOTIFICATION_SETTINGS_ENABLED` | 기존 배포용 플래그입니다. 현재 화면에서는 알림 설정을 항상 표시하므로 값과 무관하게 동작합니다. |
 
-```env
-VITE_API_BASE_URL=https://api.example.com
-VITE_GOOGLE_CLIENT_ID=your-google-oauth-web-client-id
-VITE_NOTIFICATION_SETTINGS_ENABLED=false
-```
-
-위 값은 예시이므로 실제 환경에 맞게 바꿔야 합니다. Google Cloud OAuth 설정의 Authorized JavaScript origins에 실제 FE origin을 등록하세요. `.env`를 변경한 뒤에는 Vite를 재시작합니다.
+Google Cloud OAuth 설정의 Authorized JavaScript origins에 실제 FE origin을 등록하세요. `.env`를 변경한 뒤에는 Vite를 재시작합니다.
 
 개발 서버는 `/api` 요청을 `VITE_API_BASE_URL`로 프록시합니다. 프로덕션 빌드는 해당 주소로 직접 요청하므로 BE의 CORS 설정이 필요합니다. `npm run preview`는 개발 서버의 프록시 설정을 대신하지 않습니다.
 
 ## 역할별 기능
 
-| 기능 | 유학생 (`exchange`) | 재학생 (`local`) |
+| 기능 | 교환학생 (`exchange`) | 재학생 (`local`) |
 | --- | --- | --- |
 | Q&A | 질문 작성 및 본인 질문의 답변 채택 | 답변 작성 |
 | 공통 | 질문 조회·검색, 좋아요, 답변별 댓글 조회·작성 | 질문 조회·검색, 좋아요, 답변별 댓글 조회·작성 |
 | 챗봇 답변 불가 시 | Q&A 질문 작성으로 이동 | Q&A 목록으로 이동 |
 
-실제 작성·채택 권한은 서버에서도 확인합니다. 로그인 후 홈, 알림, 마이페이지, 수강신청 연습과 도서관 안내를 이용할 수 있습니다.
+로그인 후 홈, 알림, 마이페이지, 수강신청 연습과 도서관 안내를 이용할 수 있습니다.
 
 ## 다국어
 
 - UI 및 Q&A: 한국어(`ko`), 영어(`en`), 중국어(`zh`), 몽골어(`mn`). Q&A는 서버 번역 상태에 따라 원문 또는 번역문을 표시합니다.
 - 챗봇: 한국어·영어. 서비스 언어가 중국어 또는 몽골어이면 챗봇에서 사용할 언어를 별도로 선택합니다. 이 선택은 서비스 및 Q&A 언어 설정을 변경하지 않습니다.
-- 마이페이지의 번역 언어 변경은 서버에 저장된 후 반영됩니다.
+- 마이페이지의 바텀시트에서 번역 언어를 선택하면 서버 저장에 성공한 뒤 변경 사항이 반영되고 바텀시트가 닫힙니다.
 
 ## BE 연동 현황
 
@@ -78,6 +81,7 @@ VITE_NOTIFICATION_SETTINGS_ENABLED=false
 | 번역·반응 | `POST /api/translations/preview`, 질문·답변 좋아요 및 취소, 답변 채택 |
 | 답변별 댓글 | `GET`·`POST /api/answers/{answerId}/comments`, 기본 펼침 및 접기·펼치기, 등록 후 목록 재조회 |
 | 알림 | `GET /api/notifications`, `GET /api/notifications/unread-count`, `PATCH /api/notifications/{notificationId}/read`, 질문으로 이동 및 진입 화면 복귀 |
+| 알림 설정 | GET·PATCH `/api/users/me/notification-settings`로 답변, 댓글·좋아요, D-day 알림 설정 조회 및 변경 |
 | 마이페이지 | `GET /api/users/me/questions`, `GET /api/users/me/answers`, 내 프로필 조회 |
 | 챗봇 | `POST /api/chatbot/messages`에 메시지와 최근 완료된 대화 이력을 전송하고 서버 답변·출처를 표시 |
 
@@ -87,8 +91,7 @@ VITE_NOTIFICATION_SETTINGS_ENABLED=false
 - 알림 화면이 열려 있는 동안 읽지 않은 수를 30초마다 조회합니다. D-day는 수강신청 연습으로, 질문 관련 알림은 질문 ID가 있을 때만 상세로 이동합니다. 앱 안에서 진입한 경우 화면 내 뒤로가기는 브라우저 이력을 통해 실제 이전 화면으로 복귀하고, 직접 접속한 경우 홈으로 이동합니다.
 - 본인 질문은 답변이 달리기 전, 본인 답변은 채택 전에 수정·삭제할 수 있습니다. 질문은 저장 시 재번역하고 답변은 저장 후 번역합니다. 댓글 수정·삭제는 지원하지 않습니다.
 - 수정 초안은 현재 탭의 앱 메모리에 보존됩니다. 삭제 결과가 불확실하면 상세를 자동으로 다시 조회합니다. 질문이 404이면 목록으로 이동하고, 답변은 상세에서 사라졌는지 확인합니다. 조회에 실패하면 다시 확인하기 전까지 삭제를 재시도하지 않습니다.
-- 알림 설정은 최신 MY-03 최종 디자인에 따라 항상 표시되며 서버 GET·PATCH에 연결되어 있습니다. 기존 `VITE_NOTIFICATION_SETTINGS_ENABLED` 값은 하위 호환을 위해 환경에 남아 있을 수 있지만 표시 여부에 사용하지 않습니다.
-- 챗봇이 답할 수 없는 질문은 유학생의 질문 작성 본문으로 전체 전달하고, 80자 이하면 제목에도 넣습니다. 기존 질문 초안은 유지하거나 교체할 수 있습니다. 재학생은 Q&A 목록으로 이동합니다. 실제 AI 응답 여부는 서버의 응답에 따라 달라집니다.
+- 챗봇이 답할 수 없는 질문은 교환학생의 질문 작성 본문으로 전체 전달하고, 80자 이하면 제목에도 넣습니다. 기존 질문 초안은 유지하거나 교체할 수 있습니다. 재학생은 Q&A 목록으로 이동합니다. 실제 AI 응답 여부는 서버의 응답에 따라 달라집니다.
 
 ### 인증과 초안
 
@@ -132,11 +135,17 @@ src/
   App.tsx                      인증, 라우팅 및 주요 화면
   QnaServerPages.tsx           서버 Q&A 목록·상세
   AnswerComments.tsx           답변별 댓글 UI
+  GoogleIdentityButton.tsx     Google 로그인 버튼
+  NotificationSettings.tsx     알림 설정 조회 및 변경
+  MyLanguagePicker.tsx         언어 선택 바텀시트
+  ChatbotConversationPage.tsx  챗봇 대화 화면
+  i18n.ts                      다국어 초기화
   data.ts                      모의 데이터와 공통 타입
   locales/                     ko/en/zh/mn UI 문구
   assets/                      이미지 및 Figma 에셋
   *.css                        화면별 스타일
 vite.config.ts                 Vite 개발 서버 및 API 프록시
+vercel.json                    직접 접근 시 index.html로 연결
 ```
 
 ## 배포 및 협업 시 확인
@@ -145,5 +154,60 @@ vite.config.ts                 Vite 개발 서버 및 API 프록시
 - React Router의 직접 접근과 새로고침이 동작하도록 호스팅 서버에서 앱 진입점으로 fallback을 설정합니다.
 - `sessionStorage`의 토큰은 JavaScript에서 읽을 수 있어 XSS에 노출될 수 있습니다. 현재 FE에는 refresh token / HttpOnly cookie 인증 계약이 없습니다.
 - 도서관 안내의 사실 확인, 알림 설정 범위, 서버 미지원 기능과 실제 배포 API의 호환성을 배포 전에 확인합니다.
-- 저장소: https://github.com/toyproject-3/toy-project. 팀 공용 `main`에 직접 push하기보다 각 작업 브랜치에서 작업하고 Pull Request로 통합합니다. 브랜치 이름과 통합 방식은 팀과 협의합니다.
-- 다른 파트의 작업을 임의로 덮어쓰거나 강제 push하지 않습니다. `.env`, API 키, 비밀번호와 `node_modules`, `dist` 등 생성 파일은 커밋하지 않습니다.
+
+## 팀원 GitHub 사용 안내
+
+### 1. 브랜치 운영
+
+현재 GitHub 저장소: https://github.com/toyproject-3/toy-project
+
+- `main`: 팀 공용 통합 브랜치
+- `frontend`: 프론트엔드 작업 브랜치
+- rontend-integration: FE 통합 브랜치
+- `backend`: 백엔드 작업 브랜치
+- AI 작업 브랜치는 팀에서 합의한 이름을 사용합니다.
+
+**각 파트는 자신의 작업 브랜치에 코드를 올리고, `main` 브랜치에는 직접 push하지 않는 것을 권장합니다.**
+
+브랜치 이름과 통합 방식은 팀원들과 협의 후 확정합니다.
+
+### 2. 처음 프로젝트를 가져오는 경우
+
+```bash
+git clone https://github.com/toyproject-3/toy-project.git
+cd toy-project
+```
+
+기존 브랜치 확인:
+
+```bash
+git branch -a
+```
+
+자신의 파트 브랜치가 아직 없다면:
+
+```bash
+git switch -c my-feature origin/main
+```
+
+위 명령어의 `my-feature`는 예시입니다. AI 파트라면 합의된 AI 브랜치 이름을 사용합니다.
+
+### 3. 작업 내용 업로드하기
+
+README만 변경한 경우의 예시입니다. 파일명과 브랜치 이름은 작업에 맞게 바꿉니다.
+
+```bash
+git add README.md
+git commit -m "feat: 작업 내용"
+git push -u origin 브랜치이름
+```
+
+최초 업로드 이후에는 `git push`만 사용해도 됩니다.
+
+### 4. 주의 사항
+
+- 다른 파트 브랜치의 코드를 임의로 수정하거나 덮어쓰지 않기
+- `git push --force` 사용하지 않기
+- `.env`, API 키, 비밀번호 등 민감한 정보 업로드 금지
+- `node_modules`, `dist`, 가상환경 폴더 등 생성 파일 업로드 금지
+- 공통 코드 통합은 팀원들과 협의 후 Pull Request로 진행하기
