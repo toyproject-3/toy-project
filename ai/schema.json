@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "properties": {
+    "source_lang": { "type": "string", "enum": ["ko", "en", "zh", "mn", "other"] },
+    "translations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "lang": { "type": "string", "enum": ["ko", "en", "zh", "mn"] },
+          "title": { "type": "string", "nullable": true },
+          "body": { "type": "string" },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "term": { "type": "string" },
+                "original": { "type": "string" },
+                "explanation": { "type": "string" },
+                "source": { "type": "string", "enum": ["dictionary", "ai"] }
+              },
+              "required": ["term", "original", "explanation", "source"]
+            }
+          }
+        },
+        "required": ["lang", "body", "notes"]
+      }
+    }
+  },
+  "required": ["source_lang", "translations"]
+}

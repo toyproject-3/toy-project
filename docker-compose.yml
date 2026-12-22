@@ -1,0 +1,78 @@
+# 수룡이랑: 서버 한 대(EC2)에 BE + AI + MySQL을 한 번에 띄우는 설정
+#   실행:  docker compose up -d --build
+#   로그:  docker compose logs -f backend
+#   중지:  docker compose down        (DB 데이터는 mysql-data 볼륨에 남아요)
+# 비밀값(키·비밀번호)은 같은 폴더의 .env 파일에서 읽어요. .env는 GitHub에 올리지 마세요.
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+      TZ: Asia/Seoul
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # 처음 DB를 만들 때 한 번만 schema.sql 실행 (테이블 9개 생성)
+      - ./backend/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    # 외부 포트를 열지 않음 → 같은 서버 안의 backend만 접속
+
+  ai:
+    build: ./ai
+    restart: unless-stopped
+    environment:
+      PORT: "8000"
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      GEMINI_MODEL: ${GEMINI_MODEL}
+      AI_MOCK: ${AI_MOCK:-false}
+    # 외부 포트를 열지 않음 → backend만 http://ai:8000 으로 호출
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      ai:
+        condition: service_started
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/sungshin_guide?characterEncoding=UTF-8&serverTimezone=Asia/Seoul&useSSL=false&allowPublicKeyRetrieval=true
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      DEV_LOGIN_ENABLED: ${DEV_LOGIN_ENABLED:-true}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      DDAY_SCHEDULES: ${DDAY_SCHEDULES:-}   # 비워두면 application.yml 기본 일정
+      SHOW_SQL: "false"
+      AI_MODE: http
+      AI_BASE_URL: http://ai:8000
+
+  # HTTPS: 443(https)으로 받아서 backend:8080으로 넘겨줌. 인증서 자동 발급·갱신
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"     # 인증서 발급 확인용 + http → https 자동 이동
+      - "443:443"
+    environment:
+      API_DOMAIN: ${API_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data        # 발급받은 인증서 보관 (재시작해도 다시 발급 안 받게)
+      - caddy-config:/config
+
+volumes:
+  mysql-data:
+  caddy-data:
+  caddy-config:
