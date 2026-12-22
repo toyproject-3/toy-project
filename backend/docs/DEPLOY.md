@@ -3,15 +3,15 @@
 ## 구성
 
 ```
-                     ┌──────────────── EC2 (Ubuntu, t3.small) ─────────────────┐
-FE ──── HTTP :8080 ──▶ backend (Spring Boot) ──▶ mysql (MySQL 8, 볼륨에 데이터) │
-                     │        │                                                 │
-                     │        └──▶ ai (FastAPI: translate_content / chat_answer) ──▶ Gemini API
-                     └──────────────────────────────────────────────────────────┘
+                        ┌───────────────────── EC2 (Ubuntu) · Docker Compose ─────────────────────┐
+FE (Vercel) ── HTTPS ──▶ caddy (:443, 인증서 자동) ──▶ backend (Spring Boot) ──▶ mysql (MySQL 8)   │
+                        │                                    │                                     │
+                        │                                    └──▶ ai (FastAPI) ──────────────────────▶ Gemini API
+                        └─────────────────────────────────────────────────────────────────────────┘
 ```
 
-- 서버 한 대에 **Docker Compose**로 컨테이너 3개를 띄웁니다 ([`../../docker-compose.yml`](../../docker-compose.yml)).
-- 외부에 열린 포트는 backend(8080)뿐입니다. ai와 mysql은 컨테이너 내부망에서만 접근합니다.
+- 서버 한 대에 **Docker Compose**로 컨테이너 4개(caddy·backend·ai·mysql)를 띄웁니다 ([`../../docker-compose.yml`](../../docker-compose.yml)).
+- 외부 요청은 caddy(80·443)가 HTTPS로 받아 backend로 넘깁니다. ai와 mysql은 컨테이너 내부망에서만 접근합니다.
 - Gemini API 키는 서버의 `.env`에만 있고, FE는 AI를 직접 호출하지 않습니다.
 - 각 서비스의 Dockerfile: [`backend/Dockerfile`](../Dockerfile), [`ai/Dockerfile`](../../ai/Dockerfile)
 
