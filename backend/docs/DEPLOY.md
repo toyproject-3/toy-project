@@ -54,6 +54,15 @@ sudo docker compose up -d --build
 - 알림은 일정 7일 전·1일 전·당일에, 서버 시작 직후 + 매일 9~22시 정각에 확인해서 만듭니다. 여러 번 확인해도 같은 알림은 한 번만 생깁니다.
 - 시연이 끝나면 `.env`에서 `DDAY_SCHEDULES` 줄을 지우고 다시 `sudo docker compose up -d`
 
+## 시연 전 데이터 초기화 (`backend/scripts/`)
+테이블 구조는 두고 데이터만 비운 뒤, API를 호출해 시연용 질문·답변·댓글을 넣습니다 (번역도 실제 AI로 생성).
+`docker compose down -v`는 HTTPS 인증서 볼륨까지 지우므로 쓰지 않습니다.
+```bash
+sudo docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" sungshin_guide' < backend/scripts/reset_demo.sql
+python3 backend/scripts/seed_demo.py     # DEV_LOGIN_ENABLED=true 일 때, 2~3분
+```
+- 사용자도 모두 지워지므로, 팀원은 다시 Google 로그인 + 온보딩을 해야 합니다.
+
 ## HTTPS (Caddy)
 Vercel(https) 페이지에서 http API를 부르면 브라우저가 막기 때문에(Mixed Content) BE도 https가 필요합니다.
 - `caddy` 컨테이너가 443으로 받아 `backend:8080`으로 넘겨주고, Let's Encrypt 인증서를 자동 발급·갱신합니다.
